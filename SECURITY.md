@@ -4,10 +4,11 @@
 
 | Version | Prise en charge |
 | --- | --- |
+| [Dernière version Android publique](https://github.com/GhostPunishR/RavenEmu/releases/latest) (`com.ravenemu`) | Oui, version stable prise en charge |
 | Branche `main` (application native) | Oui, version de développement |
 | Préversions de la bêta retirée (`android-beta-N`) | Non maintenues |
 
-Aucune version publique de l'application native n'est encore publiée. Les versions publiques, à partir de 1.0.0, seront les releases `vX.Y.Z` de `com.ravenemu`, signées par la clé de RavenEmu ; la plus récente sera prise en charge. L'APK de développement `com.ravenemu.dev`, signé avec la clé de débogage, n'est pas une version stable. Voir [RELEASING.md](RELEASING.md).
+Les versions Android publiques `vX.Y.Z` sont signées avec la clé de RavenEmu. Pour recevoir les correctifs, utilisez la dernière version publique. L'APK de développement `com.ravenemu.dev`, signé avec une clé de débogage, n'est pas une version stable. Voir [RELEASING.md](RELEASING.md).
 
 ## Signaler une vulnérabilité
 

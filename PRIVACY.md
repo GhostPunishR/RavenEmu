@@ -2,6 +2,8 @@
 
 Date d’entrée en vigueur : 23 novembre 2026
 
+Dernière mise à jour : 3 décembre 2026 (droits et contact)
+
 ## Champ d’application
 
 Cette politique décrit le fonctionnement de l’application Android RavenEmu (`com.ravenemu`), de son APK de développement (`com.ravenemu.dev`), du site officiel et des ressources GitHub du projet. Les versions publiques sont distribuées dans les Releases GitHub du projet.
@@ -84,10 +86,12 @@ RavenEmu ne cherche pas à collecter de données relatives aux enfants et ne cr�
 
 Cette politique peut être mise à jour si les fonctions de l’application, le mode de distribution ou les services utilisés changent. La date d’entrée en vigueur sera alors actualisée.
 
-## Contact
+## Vos droits et contact
+
+Pour les données personnelles dont le projet est responsable, notamment celles que vous lui communiquez dans un échange, vous pouvez demander l’accès à vos données, leur rectification ou leur effacement et, selon les conditions prévues par le droit applicable, la limitation du traitement, vous y opposer ou demander la portabilité. Lorsque le traitement repose sur votre consentement, vous pouvez le retirer. Vous pouvez aussi saisir l’autorité de protection des données compétente, comme la [CNIL](https://www.cnil.fr/fr/mes-demarches/les-droits-pour-maitriser-vos-donnees-personnelles) en France.
+
+- **Données sur l’appareil ou dans votre dossier WebDAV :** vous les gérez sur votre appareil ou auprès du fournisseur que vous avez choisi. Le projet n’a pas accès à ce dossier. Déconnecter WebDAV dans RavenEmu arrête la synchronisation mais ne supprime pas les fichiers déjà déposés.
+- **Données traitées par un service tiers pour son propre compte :** adressez la demande au service concerné, par exemple RetroAchievements pour son compte et ses succès, GitHub pour les données qu’il traite ou votre fournisseur WebDAV pour les siennes.
+- **Demande de confidentialité concernant le projet :** contactez le mainteneur [GhostPunishR](https://github.com/GhostPunishR) par le [formulaire privé GitHub](https://github.com/GhostPunishR/RavenEmu/security/advisories/new), en indiquant « Demande de confidentialité » dans le titre. Décrivez votre demande sans joindre de sauvegarde, de mot de passe ni de jeton. N’utilisez pas les issues publiques pour exercer vos droits ou partager des informations personnelles.
 
 Pour une question générale, utilisez les issues sans publier de donnée sensible.
-
-Pour un problème de confidentialité nécessitant un échange privé, utilisez [un avis de sécurité privé](https://github.com/GhostPunishR/RavenEmu/security/advisories/new) et précisez qu’il s’agit d’une demande de confidentialité.
-
-
