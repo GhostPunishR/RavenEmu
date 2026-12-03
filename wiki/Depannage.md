@@ -1,18 +1,17 @@
 # Dépannage
 
-Les vérifications suivantes concernent l'application Android native. Commencez par relever le **commit du build**, votre appareil et la version Android.
+Les vérifications suivantes concernent l'application Android native. Commencez par relever le **numéro de version de RavenEmu** (ou le commit pour un APK de développement), votre appareil et la version Android.
 
 ## Le téléchargement Android est introuvable
 
-- L'application native n'a pas encore de version publique : son APK est un artefact des [compilations de `main`](https://github.com/GhostPunishR/RavenEmu/actions/workflows/ci-applications.yml?query=branch%3Amain+is%3Asuccess), visible une fois connecté à GitHub.
-- Ouvrez la dernière compilation réussie, section « Artifacts », et téléchargez `ravenemu-android-dev-arm64`. Il est gardé 7 jours.
-- Les préversions `android-beta-N` des Releases sont celles de la bêta retirée.
+- Ouvrez la [dernière version officielle](https://github.com/GhostPunishR/RavenEmu/releases/latest) et choisissez `RavenEmu-X.Y.Z.apk` dans « Assets ». Le téléchargement ne nécessite pas de compte GitHub.
+- Les préversions `android-beta-N` et les artefacts GitHub Actions sont distincts de la version officielle. Voir [Installation](https://github.com/GhostPunishR/RavenEmu/blob/main/wiki/Installation.md) pour l'APK de développement.
 
 ## L'APK ne s'installe pas
 
-Vérifiez Android 8.0 minimum, un téléphone ARM64, l'espace libre et l'autorisation d'installer depuis la source utilisée. Extrayez `android-debug.apk` du ZIP de l'artefact avant de l'installer.
+Vérifiez Android 8.0 minimum, un téléphone ARM64, l'espace libre et l'autorisation d'installer depuis la source utilisée. L'APK officiel s'ouvre directement : il n'est pas nécessaire d'extraire un ZIP.
 
-L'APK de développement (`com.ravenemu.dev`) s'installe à côté de la bêta. Chaque compilation est signée avec sa clé de débogage : si une mise à jour est refusée, **exportez vos sauvegardes avant de désinstaller**. Voir [Installation](https://github.com/GhostPunishR/RavenEmu/blob/main/wiki/Installation.md).
+Si Android refuse une mise à jour, vérifiez que vous utilisez l'APK officiel et que sa version n'est pas plus ancienne que celle déjà installée. **Exportez vos sauvegardes avant toute désinstallation.** Si vous passez de la bêta ou de RavenEmu Dev à la version officielle, consultez les [étapes de transfert](https://github.com/GhostPunishR/RavenEmu/blob/main/wiki/Installation.md#reprendre-ses-sauvegardes).
 
 ## Un jeu n'apparaît pas
 
@@ -31,7 +30,7 @@ L'application ne télécharge aucune jaquette : choisissez une image dans la fic
 
 ## Écran noir ou jeu lent
 
-- Utilisez un build récent de la nouvelle version, pas l'ancien APK Test.
+- Essayez la [dernière version officielle](https://github.com/GhostPunishR/RavenEmu/releases/latest), pas un ancien APK de test.
 - Démarrez sans charger un état ancien ou incompatible.
 - Notez la console, la région/révision et le résultat avec un autre jeu autorisé.
 - Affichez les performances dans **Paramètres → Général**.

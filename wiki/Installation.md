@@ -1,22 +1,25 @@
 # Installation
 
-L'application Android native n'a pas encore de version publique. Chaque compilation réussie de `main` produit un **APK de développement**, artefact GitHub Actions qu'il faut un compte GitHub pour télécharger.
+## Installer la version officielle
 
-1. Connecté à GitHub, ouvrez la [dernière compilation réussie de `main`](https://github.com/GhostPunishR/RavenEmu/actions/workflows/ci-applications.yml?query=branch%3Amain+is%3Asuccess), puis sa section « Artifacts ».
-2. Téléchargez `ravenemu-android-dev-arm64` et extrayez `android-debug.apk` du ZIP. L'artefact est gardé 7 jours.
-3. Installez l'APK, puis importez vos propres ROM.
+RavenEmu fonctionne sur un téléphone ARM64 (`arm64-v8a`) sous Android 8.0 ou plus récent.
 
-| Élément | Valeur |
-| --- | --- |
-| Nom affiché | RavenEmu Dev |
-| Identifiant Android | `com.ravenemu.dev` |
-| Système | Android 8.0 et plus, téléphone ARM64 (`arm64-v8a`) |
-| Signature | Clé de débogage de la compilation : ce n'est pas une version publique signée |
+1. Ouvrez la [dernière version officielle](https://github.com/GhostPunishR/RavenEmu/releases/latest), sans compte GitHub.
+2. Dans « Assets », téléchargez `RavenEmu-X.Y.Z.apk`, signé avec la clé de RavenEmu. Les sources correspondantes et le fichier de sommes de contrôle `SHA256SUMS.txt` sont disponibles au même endroit.
+3. Ouvrez l'APK et, si Android le demande, autorisez l'installation depuis la source utilisée. Lancez RavenEmu et [importez vos propres ROM](https://github.com/GhostPunishR/RavenEmu/blob/main/wiki/Premiers-pas.md).
 
-L'APK de développement s'installe **à côté** de la bêta `com.ravenemu.preview`, sans lire ni modifier ses données. Pour reprendre vos parties, exportez vos sauvegardes depuis la bêta (`.sav`, `.srm` ou archive ZIP), puis importez-les depuis la fiche du jeu dans l'application native. Les états instantanés de la bêta ne s'importent pas.
+## Reprendre ses sauvegardes
 
-Les versions publiques, à partir de **RavenEmu 1.0.0**, paraîtront dans les [Releases](https://github.com/GhostPunishR/RavenEmu/releases) sous le nom `RavenEmu-X.Y.Z.apk`, avec leurs sources et leurs empreintes `SHA256SUMS.txt`. Leur identifiant est `com.ravenemu`, signé par la clé de RavenEmu : elles s'installent à côté de l'APK de développement et de la bêta, sans lire leurs données. Exportez vos sauvegardes, ou utilisez **Paramètres → Sauvegardes cloud**, pour les reprendre.
+La version officielle (`com.ravenemu`) s'installe à côté de l'ancienne bêta (`com.ravenemu.preview`) et de la version de développement (`com.ravenemu.dev`). Elle ne récupère pas leurs données automatiquement.
 
-Les anciennes préversions `android-beta-N` restent dans les [Releases](https://github.com/GhostPunishR/RavenEmu/releases), mais la bêta n'est plus développée.
+1. Dans l'ancienne application, exportez les **sauvegardes de cartouche** des jeux à conserver (fichiers `.sav` ou `.srm`). Gardez une copie en dehors du stockage privé de cette application.
+2. Dans la version officielle, importez la même ROM, puis importez la sauvegarde depuis la fiche du jeu. Les états instantanés de la bêta ne sont pas compatibles.
+3. Vérifiez que vous retrouvez votre progression avant de désinstaller l'ancienne application.
 
-Voir [RELEASING.md](https://github.com/GhostPunishR/RavenEmu/blob/main/RELEASING.md) et [Premiers pas](https://github.com/GhostPunishR/RavenEmu/blob/main/wiki/Premiers-pas.md).
+Voir [Sauvegardes et états](https://github.com/GhostPunishR/RavenEmu/blob/main/wiki/Sauvegardes-et-etats.md) pour les options d'export et d'import.
+
+## APK de développement
+
+Pour tester un changement non publié, connectez-vous à GitHub et ouvrez la [dernière compilation réussie de `main`](https://github.com/GhostPunishR/RavenEmu/actions/workflows/ci-applications.yml?query=branch%3Amain+is%3Asuccess). Dans « Artifacts », téléchargez `ravenemu-android-dev-arm64` et extrayez `android-debug.apk` du ZIP. L'artefact est conservé 7 jours. Cet APK utilise une clé de débogage, pas la clé de la version officielle.
+
+Voir [RELEASING.md](https://github.com/GhostPunishR/RavenEmu/blob/main/RELEASING.md) pour le processus de distribution.

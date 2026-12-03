@@ -2,7 +2,7 @@
 
 ## État actuel
 
-L'application native n'a **pas encore de version publique**. Sa première version, **RavenEmu 1.0.0**, est prête à être publiée par un tag `v1.0.0` du propriétaire (voir [Publier une version](#publier-une-version)). Les dernières préversions publiées, `android-beta-N` (identifiant `com.ravenemu.preview`), sont celles de la bêta retirée le 6 novembre 2026 ; elles restent sur la page des [Releases](https://github.com/GhostPunishR/RavenEmu/releases). Voir [CHANGELOG.md](CHANGELOG.md).
+L'application Android native est disponible dans les [Releases GitHub](https://github.com/GhostPunishR/RavenEmu/releases/latest). Chaque version publiée fournit l'APK signé, l'archive des sources correspondantes et `SHA256SUMS.txt`. Les préversions `android-beta-N` (identifiant `com.ravenemu.preview`) restent accessibles dans l'historique des [Releases](https://github.com/GhostPunishR/RavenEmu/releases). Voir [CHANGELOG.md](CHANGELOG.md).
 
 ## Identifiants et version
 
@@ -24,7 +24,7 @@ Chaque chiffre a un sens ([AGENTS.md](AGENTS.md#numéros-de-version)) :
 
 Augmenter un chiffre remet à zéro ceux qui le suivent : `1.4.2` devient `1.4.3` pour un correctif, `1.5.0` pour une mise à jour majeure, `2.0.0` pour une nouvelle version stable.
 
-Les trois applications s'installent côte à côte et aucune ne lit les données d'une autre : la bêta `com.ravenemu.preview`, l'APK de développement `com.ravenemu.dev` et la version publiée `com.ravenemu`. Les sauvegardes de l'APK de développement ne passent donc pas toutes seules dans `com.ravenemu`. Pour les reprendre, exportez-les depuis la fiche du jeu puis importez-les, ou utilisez **Paramètres → Sauvegardes cloud** dans les deux applications.
+Les trois applications s'installent côte à côte et aucune ne lit les données d'une autre : la bêta `com.ravenemu.preview`, l'APK de développement `com.ravenemu.dev` et la version publiée `com.ravenemu`. Pour reprendre une partie commencée dans la bêta ou dans l'APK de développement, exportez la sauvegarde de cartouche, puis importez-la depuis la fiche du même jeu dans `com.ravenemu`. Voir [Installation](wiki/Installation.md#reprendre-ses-sauvegardes).
 
 ## APK de développement
 
@@ -67,7 +67,7 @@ Seul le propriétaire publie : **un tag `vX.Y.Z` qu'il pousse, ou la publication
 
 1. **Valider sur appareil** l'APK Release signé de `main` ([Avant de distribuer](#avant-de-distribuer)).
 2. **Préparer la version** par une pull request vers `main` :
-   - `ravenemuVersion=X.Y.Z` dans `gradle.properties` (déjà `1.0.0` pour la première) ;
+   - `ravenemuVersion=X.Y.Z` dans `gradle.properties` ;
    - dans [CHANGELOG.md](CHANGELOG.md), renommer `## Non publié` en `## X.Y.Z - AAAA-MM-JJ`, à la date de publication. Son texte devient les notes de la release, et ses liens vers les fichiers du dépôt y pointent sur le tag.
 3. **Lancer la publication**, une fois la pull request fusionnée, de l'une de ces deux façons :
    - **sans git** : onglet **Actions → RavenEmu / Release → Run workflow**, branche `main`, version `X.Y.Z`. Le workflow crée le tag `vX.Y.Z` sur le commit de `main` qu'il a compilé et signé, et refuse un tag qui existe déjà ;
@@ -75,8 +75,9 @@ Seul le propriétaire publie : **un tag `vX.Y.Z` qu'il pousse, ou la publication
 
      ```bash
      git switch main && git pull
-     git tag -a v1.0.0 -m "RavenEmu 1.0.0"
-     git push origin v1.0.0
+     # Remplacez X.Y.Z par la version à publier.
+     git tag -a vX.Y.Z -m "RavenEmu X.Y.Z"
+     git push origin vX.Y.Z
      ```
 
    N'utilisez pas le formulaire « Draft a new release » de GitHub : il créerait une release sans APK, et le workflow échouerait ensuite sur la release déjà existante.
@@ -90,7 +91,7 @@ Recommandé : dans **Settings → Rules → Rulesets** du dépôt GitHub, réser
 
 ## Avant de distribuer
 
-Le reste relève **uniquement d'une décision explicite de GhostPunishR** ([ARCHITECTURE.md](ARCHITECTURE.md), section 8). L'identifiant publié (`com.ravenemu`), la version (`1.0.0`) et le workflow de publication sont choisis ; avant de taguer :
+Le reste relève **uniquement d'une décision explicite de GhostPunishR** ([ARCHITECTURE.md](ARCHITECTURE.md), section 8). Avant de taguer une version :
 
 - relever l'exécution, le commit et le résultat des jobs ;
 - tester installation, navigation Android (trois boutons et gestes), portrait et paysage, audio, commandes, sauvegardes, reprise et transferts sur appareil, avec l'APK Release signé ;

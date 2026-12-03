@@ -8,7 +8,7 @@ Depuis le 6 novembre 2026, cette application remplace la bêta Kotlin/Compose, r
 
 | Plateforme | État actuel |
 |---|---|
-| Android 8.0 et plus, ARM64 | En développement : bibliothèque, lecteur GB/GBC/GBA, son, commandes tactiles et manettes, skins Delta, câble link sur un téléphone, codes de triche, sauvegardes et RetroAchievements raccordés. APK de développement, sans version publique pour l'instant |
+| Android 8.0 et plus, ARM64 | Disponible : [télécharger l'APK officiel](https://github.com/GhostPunishR/RavenEmu/releases/latest) |
 | PC (Windows, Linux, macOS) | Préversion, dans le dépôt [RavenEmuDSK](https://github.com/GhostPunishR/RavenEmuDSK) |
 
 Pas encore dans l'application native : le câble link sans fil entre deux téléphones, l'avance rapide, le retour arrière et la capture d'écran. La compatibilité GBC/GBA, les performances sur téléphone et les déblocages RetroAchievements nécessitent encore des validations. Un build réussi n'atteste pas du fonctionnement de chaque jeu.
@@ -33,7 +33,7 @@ Pas encore dans l'application native : le câble link sans fil entre deux télé
 
 ## Version et données
 
-L'application native n'a pas encore de version publique ; le [changelog](https://github.com/GhostPunishR/RavenEmu/blob/main/CHANGELOG.md) décrit son contenu. L'APK de développement a l'identifiant `com.ravenemu.dev`, et la première version publique, RavenEmu 1.0.0, aura `com.ravenemu` : chacun s'installe à côté de la bêta `com.ravenemu.preview` sans lire ses données. Exportez les sauvegardes de la bêta pour les importer dans l'application native.
+La [dernière version publique](https://github.com/GhostPunishR/RavenEmu/releases/latest) s'installe sous l'identifiant `com.ravenemu`, à côté de la version de développement (`com.ravenemu.dev`) et de l'ancienne bêta (`com.ravenemu.preview`). Leurs données restent séparées : pour retrouver votre progression, exportez vos sauvegardes de cartouche depuis l'ancienne application, puis importez-les dans RavenEmu. Voir [Installation](https://github.com/GhostPunishR/RavenEmu/blob/main/wiki/Installation.md) et le [changelog](https://github.com/GhostPunishR/RavenEmu/blob/main/CHANGELOG.md).
 
 ## Liens officiels
 
