@@ -30,7 +30,7 @@ Aucun jeu fictif ni capture inventée n'est présenté. Les écrans des cartes �
 
 ## Contenu
 
-L'application Android native n'a pas encore de version publique. Son APK de développement est l'artefact `ravenemu-android-dev-arm64` du workflow `ci-applications.yml`, gardé 7 jours et téléchargeable avec un compte GitHub. Le site le dit tel quel ; quand une release existera, remplacez le lien vers les compilations par celui des Releases. Les préversions `android-beta-N` de la bêta retirée restent dans les [Releases](https://github.com/GhostPunishR/RavenEmu/releases), sans être présentées comme l'application actuelle.
+L'application Android native est disponible sur les [Releases GitHub](https://github.com/GhostPunishR/RavenEmu/releases/latest) : APK signé pour Android 8.0 ou plus sur un téléphone ARM64, sources correspondantes et fichier `SHA256SUMS.txt`, téléchargeables sans compte. Le site pointe vers la dernière version publique. L'artefact `ravenemu-android-dev-arm64` du workflow `ci-applications.yml` (7 jours, compte GitHub requis) est réservé aux tests et distinct de la version officielle. Les anciennes préversions `android-beta-N` restent dans l'[historique des Releases](https://github.com/GhostPunishR/RavenEmu/releases).
 
 La version PC vient du dépôt [RavenEmuDSK](https://github.com/GhostPunishR/RavenEmuDSK). Elle n'a pas encore de release : ses paquets sont les artefacts `RavenEmuDSK-Windows`, `RavenEmuDSK-Linux` et `RavenEmuDSK-macOS` de son workflow `build.yml`, téléchargeables avec un compte GitHub. Le site le dit tel quel ; quand une release PC existera, remplacez le lien vers les compilations par celui des Releases.
 
