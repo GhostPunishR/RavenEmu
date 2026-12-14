@@ -215,6 +215,25 @@ public final class RomLibrary {
     }
 
     public static Entry importRom(File files, String name, byte[] rom) throws IOException {
+        ImportResult result = storeRom(files, name, rom);
+        if (result == null) throw new IOException("Bibliothèque complète");
+        return result.entry;
+    }
+
+    enum Change { ADDED, REPAIRED, DUPLICATE }
+
+    static final class ImportResult {
+        final Entry entry;
+        final Change change;
+
+        ImportResult(Entry entry, Change change) {
+            this.entry = entry;
+            this.change = change;
+        }
+    }
+
+    /** Null when a new entry cannot fit. A full catalogue still allows repairs. */
+    static ImportResult storeRom(File files, String name, byte[] rom) throws IOException {
         String system = detectSystem(name);
         if (system == null || rom == null || rom.length == 0 || rom.length > MAX_ROM_BYTES)
             throw new IOException("ROM GB/GBC/GBA non valide");
@@ -224,14 +243,21 @@ public final class RomLibrary {
         }
     }
 
-    private static Entry addToIndex(File files, String name, byte[] rom, String system, String key)
+    private static ImportResult addToIndex(File files, String name, byte[] rom, String system, String key)
             throws IOException {
         List<Entry> games = readIndex(files);
-        for (Entry existing : games)
-            if (existing.key.equals(key)) return existing;
-        if (games.size() >= MAX_GAMES) throw new IOException("Bibliothèque complète");
         File path = romFile(files, key);
-        if (!path.exists()) atomicWrite(path, rom);
+        for (Entry existing : games) {
+            if (!existing.key.equals(key)) continue;
+            if (existing.size != rom.length || !existing.system.equals(system))
+                throw new IOException("Entrée de catalogue incohérente");
+            if (matches(path, rom)) return new ImportResult(existing, Change.DUPLICATE);
+            atomicWrite(path, rom);
+            if (!matches(path, rom)) throw new IOException("Réparation de la ROM impossible");
+            return new ImportResult(existing, Change.REPAIRED);
+        }
+        if (games.size() >= MAX_GAMES) return null;
+        if (!matches(path, rom)) atomicWrite(path, rom);
         Entry added = new Entry(key, safeTitle(name), system, rom.length,
                 RomMetadata.cartridgeTitle(system, rom));
         games.add(added);
@@ -252,7 +278,23 @@ public final class RomLibrary {
         byte[] metadata = json.toString().getBytes(StandardCharsets.UTF_8);
         if (metadata.length > MAX_INDEX_BYTES) throw new IOException("Catalogue trop volumineux");
         atomicWrite(indexFile(files), metadata);
-        return added;
+        return new ImportResult(added, Change.ADDED);
+    }
+
+    /** Compare against the bytes that produced the key without allocating a second ROM. */
+    private static boolean matches(File path, byte[] rom) throws IOException {
+        if (!path.isFile() || path.length() != rom.length) return false;
+        try (InputStream input = new java.io.FileInputStream(path)) {
+            byte[] buffer = new byte[16 * 1024];
+            int offset = 0;
+            while (offset < rom.length) {
+                int count = input.read(buffer, 0, Math.min(buffer.length, rom.length - offset));
+                if (count < 0) return false;
+                for (int i = 0; i < count; i++)
+                    if (buffer[i] != rom[offset++]) return false;
+            }
+            return input.read() == -1;
+        }
     }
 
     public static byte[] readRom(File files, Entry entry) throws IOException {

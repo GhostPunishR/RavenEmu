@@ -1,6 +1,8 @@
 package com.ravenemu.app.data.library;
 
+import com.ravenemu.app.data.saves.SaveRepository;
 import java.io.ByteArrayInputStream;
+import java.nio.file.Files;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
@@ -94,6 +96,47 @@ public final class FolderImportTest {
         assertEquals(0, result.added);
         assertEquals(1, result.duplicate);
         assertEquals("Déjà là.gb", RomLibrary.list(files).get(0).title);
+    }
+
+    @Test public void reimportRestoresMissingRomWithoutChangingTitleOrSaves() throws Exception {
+        RomLibrary.Entry entry = RomLibrary.importRom(files, "Original.gb", gb(7));
+        SaveRepository.write(files, entry.key, "srm", new byte[]{1, 2});
+        SaveRepository.write(files, entry.key, "state", new byte[]{3});
+        File copy = new File(files, "native-library/" + entry.key + ".rom");
+        assertTrue(copy.delete());
+        RomLibrary.Entry again = RomLibrary.importRom(files, "Autre.gb", gb(7));
+        assertEquals(entry.title, again.title);
+        assertEquals(1, RomLibrary.list(files).size());
+        assertArrayEquals(gb(7), RomLibrary.readRom(files, again));
+        assertArrayEquals(new byte[]{1, 2}, SaveRepository.read(files, again.key, "srm"));
+        assertArrayEquals(new byte[]{3}, SaveRepository.read(files, again.key, "state"));
+    }
+
+    @Test public void folderRepairsSameLengthCorruptionThenCountsHealthyDuplicate() throws Exception {
+        RomLibrary.Entry entry = RomLibrary.importRom(files, "Original.gb", gb(7));
+        File copy = new File(files, "native-library/" + entry.key + ".rom");
+        Files.write(copy.toPath(), gb(8));
+        FakeTree tree = new FakeTree().folder(null, "root")
+                .file("root", "Copie.gb", gb(7)).file("root", "Autre.gb", gb(7));
+        FolderImport.Result result = FolderImport.run(files, tree, roms -> {});
+        assertEquals(0, result.added);
+        assertEquals(1, result.repaired);
+        assertEquals(1, result.duplicate);
+        assertArrayEquals(gb(7), RomLibrary.readRom(files, entry));
+    }
+
+    @Test public void fullLibrarySkipsNewGamesButRepairsTruncatedRom() throws Exception {
+        for (int i = 0; i < RomLibrary.MAX_GAMES; i++) RomLibrary.importRom(files, i + ".gb", gb(i));
+        RomLibrary.Entry entry = RomLibrary.importRom(files, "Original.gb", gb(7));
+        File copy = new File(files, "native-library/" + entry.key + ".rom");
+        Files.write(copy.toPath(), new byte[]{1});
+        FakeTree tree = new FakeTree().folder(null, "root")
+                .file("root", "Nouveau.gba", gba(2)).file("root", "Copie.gb", gb(7));
+        FolderImport.Result result = FolderImport.run(files, tree, roms -> {});
+        assertTrue(result.limited);
+        assertEquals(0, result.added);
+        assertEquals(1, result.repaired);
+        assertArrayEquals(gb(7), RomLibrary.readRom(files, entry));
     }
 
     @Test public void deepFoldersAndLoopsStopAtTheBetasLimits() throws Exception {
