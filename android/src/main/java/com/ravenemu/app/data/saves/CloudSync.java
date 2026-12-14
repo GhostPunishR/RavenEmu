@@ -16,7 +16,7 @@ import javax.net.ssl.SSLException;
  * then the list is replaced only if nobody changed it meanwhile; otherwise
  * the whole sync starts again from the new list. A save taken from the cloud
  * is checked against its SHA-256 before it replaces this phone's, which is
- * kept aside first. Nothing is deleted but the cloud's oldest versions. */
+ * kept aside first. Old files stay in the folder: another device may reuse them. */
 public final class CloudSync {
     /** At most this many passes when another device writes at the same time. */
     static final int ATTEMPTS = 3;
@@ -127,7 +127,6 @@ public final class CloudSync {
             else if (fetched.status == 404) manifest = CloudManifest.empty();
             else throw failure(fetched.status);
             Map<String, byte[]> sent = new LinkedHashMap<>();
-            List<String> dropped = new ArrayList<>();
             for (String key : keys) {
                 byte[] local;
                 try {
@@ -140,10 +139,16 @@ public final class CloudSync {
                 CloudManifest.Entry entry = manifest.get(key);
                 String cloud = entry == null ? null : entry.sha256;
                 CloudSyncPlan.Action action = CloudSyncPlan.decide(phone, base.get(key), cloud);
-                if (action == CloudSyncPlan.Action.CONFLICT) {
+                boolean conflict = action == CloudSyncPlan.Action.CONFLICT;
+                if (conflict) {
                     Resolution answer = resolutions.get(key);
                     if (answer != null && answer.phoneSha256.equals(phone) && answer.cloudSha256.equals(cloud))
                         action = answer.keepPhone ? CloudSyncPlan.Action.UPLOAD : CloudSyncPlan.Action.DOWNLOAD;
+                }
+                if (action == CloudSyncPlan.Action.UPLOAD && fetched.status == 200 && fetched.etag == null) {
+                    problem = "Envoi impossible sans ETag fort du serveur. Les sauvegardes locales sont conservées.";
+                    if (!conflict) continue;
+                    action = CloudSyncPlan.Action.CONFLICT;
                 }
                 switch (action) {
                     case NONE:
@@ -152,7 +157,7 @@ public final class CloudSync {
                     case UPLOAD:
                         int status = store.put(CloudManifest.fileName(key, phone), local, null, false);
                         if (status != 200 && status != 201 && status != 204) throw failure(status);
-                        dropped.addAll(manifest.put(key, phone, local.length, now, device));
+                        manifest.put(key, phone, local.length, now, device);
                         sent.put(key, local);
                         break;
                     case DOWNLOAD:
@@ -174,14 +179,8 @@ public final class CloudSync {
             if (status != 200 && status != 201 && status != 204) throw failure(status);
             for (Map.Entry<String, byte[]> save : sent.entrySet()) base.put(save.getKey(), sha256(save.getValue()));
             uploaded = sent.size();
-            // The oldest versions: the list no longer names them.
-            for (String name : dropped) {
-                try {
-                    store.delete(name);
-                } catch (IOException kept) {
-                    // A file left behind costs space only.
-                }
-            }
+            // A concurrent restore can reference any earlier file immediately after this PUT.
+            // Even another GET would leave a race before DELETE.
             return true;
         }
 

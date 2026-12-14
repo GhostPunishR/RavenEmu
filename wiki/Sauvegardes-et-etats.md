@@ -41,7 +41,9 @@ Google Drive n'est pas encore proposé : il apparaîtra dans une prochaine versi
 | Seul le cloud a changé, ou le téléphone n'a rien | Celle du cloud remplace celle du téléphone, mise de côté d'abord |
 | Les deux ont changé (ou première synchronisation avec deux sauvegardes différentes) | **Conflit** : rien n'est remplacé, vous choisissez |
 
-Un conflit apparaît dans **Paramètres → Sauvegardes cloud**, avec les dates et l'appareil qui a envoyé la version du cloud. **Garder ce téléphone** envoie la vôtre ; **Prendre le cloud** la remplace. Aucune version n'est effacée : la sauvegarde remplacée sur le téléphone est gardée dans le stockage privé (cinq versions par jeu), et le dossier garde les **deux versions précédentes** de chaque jeu, dans des fichiers `ravenemu-<jeu>-<version>.srm` décrits par `ravenemu-saves.json`.
+Un conflit apparaît dans **Paramètres → Sauvegardes cloud**, avec les dates et l'appareil qui a envoyé la version du cloud. **Garder ce téléphone** envoie la vôtre ; **Prendre le cloud** la remplace. Aucune version n'est effacée : la sauvegarde remplacée sur le téléphone est gardée dans le stockage privé (cinq versions par jeu), et la liste `ravenemu-saves.json` référence les **deux versions précédentes** de chaque jeu en plus de la version actuelle.
+
+Les fichiers `ravenemu-<jeu>-<version>.srm` plus anciens restent dans le dossier, car un autre appareil peut les réutiliser. Prévoyez de l’espace pour ces versions. Si le serveur WebDAV ne fournit pas de marqueur de version fort (ETag) pour la liste existante, RavenEmu peut recevoir les sauvegardes mais bloque les envois pour éviter d’écraser des changements concurrents.
 
 Un jeu est reconnu par l'empreinte de sa ROM : la synchronisation ne concerne que deux copies de la **même ROM exacte**. **Déconnexion** oublie l'adresse et le mot de passe sur l'appareil, sans rien supprimer, ni sur le téléphone ni dans le cloud.
 
