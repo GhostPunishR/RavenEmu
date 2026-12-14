@@ -23,8 +23,7 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.util.ArrayList;
-import java.util.List;
+import java.nio.file.Files;
 import java.util.concurrent.ExecutorService;
 
 /** The game sheet's « Sauvegardes » section, after the beta's
@@ -202,7 +201,7 @@ final class SaveTransferUi {
         io.execute(() -> {
             String problem = null;
             try {
-                if (gamesWithSaves(files, false).isEmpty())
+                if (!hasSave(files))
                     problem = "Aucun jeu de la bibliothèque n'a de sauvegarde à exporter.";
             } catch (IOException unreadable) {
                 problem = "Export impossible : " + reason(unreadable);
@@ -227,11 +226,22 @@ final class SaveTransferUi {
         io.execute(() -> {
             String message;
             try {
-                List<SaveTransfer.Game> games = gamesWithSaves(files, true);
+                // Do not truncate the selected document if any source is unreadable.
+                File archive = File.createTempFile("saves-", ".zip", host.getCacheDir());
                 int count;
-                try (OutputStream out = host.getContentResolver().openOutputStream(uri, "wt")) {
-                    if (out == null) throw new IOException("Destination d'export inaccessible.");
-                    count = SaveTransfer.exportLibrary(games, out);
+                try {
+                    count = SaveTransfer.exportLibrary(RomLibrary.list(files), entry -> {
+                        byte[] battery = SaveRepository.read(files, entry.key, "srm");
+                        if (battery == null) return null;
+                        String sha = SaveTransfer.sha256(RomLibrary.readRom(files, entry));
+                        return new SaveTransfer.Game(entry.title, entry.system, sha, battery);
+                    }, Files.newOutputStream(archive.toPath()));
+                    try (OutputStream out = host.getContentResolver().openOutputStream(uri, "wt")) {
+                        if (out == null) throw new IOException("Destination d'export inaccessible.");
+                        Files.copy(archive.toPath(), out);
+                    }
+                } finally {
+                    Files.deleteIfExists(archive.toPath());
                 }
                 message = count == 1 ? "Sauvegardes d'un jeu exportées" : "Sauvegardes de " + count + " jeux exportées";
             } catch (IOException | RuntimeException failure) {
@@ -242,17 +252,10 @@ final class SaveTransferUi {
         });
     }
 
-    /** The library's games that have a save; with `hashed`, each one's ROM
-     * read once for the SHA-256 the archive names it by. */
-    private static List<SaveTransfer.Game> gamesWithSaves(File files, boolean hashed) throws IOException {
-        List<SaveTransfer.Game> games = new ArrayList<>();
-        for (RomLibrary.Entry entry : RomLibrary.list(files)) {
-            byte[] battery = SaveRepository.read(files, entry.key, "srm");
-            if (battery == null) continue;
-            String sha = hashed ? SaveTransfer.sha256(RomLibrary.readRom(files, entry)) : null;
-            games.add(new SaveTransfer.Game(entry.title, sha, battery));
-        }
-        return games;
+    private static boolean hasSave(File files) throws IOException {
+        for (RomLibrary.Entry entry : RomLibrary.list(files))
+            if (SaveRepository.read(files, entry.key, "srm") != null) return true;
+        return false;
     }
 
     private void preview(String key, Uri uri) {
@@ -268,7 +271,7 @@ final class SaveTransferUi {
                 SaveTransfer.Payload payload;
                 try (InputStream in = host.getContentResolver().openInputStream(uri)) {
                     if (in == null) throw new IOException("Sauvegarde inaccessible.");
-                    payload = SaveTransfer.read(in, name, romSha);
+                    payload = SaveTransfer.read(in, name, romSha, game.system);
                 }
                 byte[] current = SaveRepository.read(files, key, "srm");
                 ui(() -> { busy = false; showReview(game, payload, current); });

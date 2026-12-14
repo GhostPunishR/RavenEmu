@@ -437,7 +437,7 @@ public final class HomeActivityTest {
         assertEquals("Sauvegardes d'un jeu exportées", ShadowToast.getTextOfLatestToast());
         // The beta reads it back: the game Alpha.gb only, bound to its ROM bytes.
         String sha = SaveTransfer.sha256(new byte[0x180]);
-        SaveTransfer.Payload back = SaveTransfer.read(new ByteArrayInputStream(written.toByteArray()), "x.zip", sha);
+        SaveTransfer.Payload back = SaveTransfer.read(new ByteArrayInputStream(written.toByteArray()), "x.zip", sha, "gb");
         assertArrayEquals(new byte[]{7, 8}, back.battery);
     }
 

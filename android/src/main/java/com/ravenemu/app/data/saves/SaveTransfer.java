@@ -63,44 +63,58 @@ public final class SaveTransfer {
 
     /** A library game with a save, as the library archive names it. */
     public static final class Game {
-        final String title, romSha256;
+        final String title, system, romSha256;
         final byte[] battery;
 
-        public Game(String title, String romSha256, byte[] battery) {
+        public Game(String title, String system, String romSha256, byte[] battery) {
+            this.system = system;
             this.title = title;
             this.romSha256 = romSha256;
             this.battery = battery;
         }
     }
 
-    /** Every game's save in one archive, as the beta's exportLibrary writes
-     * it, so that both the beta and this app import it: a folder per game,
-     * « name (start of the ROM's SHA-256) », holding its manifest first, then
-     * its battery.sav. Only the cartridge saves, by the owner's choice: this
-     * app's save states are not the beta's. Returns the games written. */
-    public static int exportLibrary(List<Game> games, OutputStream output) throws IOException {
-        if (games.isEmpty()) throw new IOException("Aucun jeu de la bibliothèque n'a de sauvegarde à exporter.");
+    /** Load one game on demand, or return null if it has no cartridge save. */
+    public interface GameLoader<T> {
+        Game load(T entry) throws IOException;
+    }
+
+    /** Stream one game at a time in the beta layout. The extra system field
+     * distinguishes identical ROM bytes used on different platforms.
+     * Takes ownership of output, including when a source cannot be read. */
+    public static <T> int exportLibrary(Iterable<T> entries, GameLoader<T> loader, OutputStream output)
+            throws IOException {
         Set<String> folders = new HashSet<>();
-        ZipOutputStream zip = new ZipOutputStream(output);
-        for (Game game : games) {
-            if (game.romSha256 == null || !game.romSha256.matches("[0-9a-f]{64}") || game.battery == null
-                    || game.battery.length == 0 || game.battery.length > MAX_BATTERY)
-                throw new IOException("Sauvegarde invalide : " + game.title + ".");
-            String base = libraryFolder(game.title, game.romSha256), folder = base;
-            for (int suffix = 2; !folders.add(folder); suffix++) folder = base + " " + suffix;
-            JSONObject manifest;
-            try {
-                manifest = new JSONObject().put("format", FORMAT).put("version", VERSION)
-                        .put("romSha256", game.romSha256)
-                        .put("entries", new JSONObject().put("battery.sav", sha256(game.battery)));
-            } catch (JSONException impossible) {
-                throw new IOException("Manifeste impossible à écrire.", impossible);
+        try (ZipOutputStream zip = new ZipOutputStream(output)) {
+            for (T entry : entries) {
+                Game game = loader.load(entry);
+                if (game != null) writeGame(zip, folders, game);
             }
-            put(zip, folder + "/manifest.json", manifest.toString().getBytes(StandardCharsets.UTF_8));
-            put(zip, folder + "/battery.sav", game.battery);
+            if (folders.isEmpty()) throw new IOException("Aucun jeu de la bibliothèque n'a de sauvegarde à exporter.");
         }
-        zip.finish();
-        return games.size();
+        return folders.size();
+    }
+
+    private static void writeGame(ZipOutputStream zip, Set<String> folders, Game game) throws IOException {
+        if (!validSystem(game.system) || game.romSha256 == null || !game.romSha256.matches("[0-9a-f]{64}")
+                || game.battery == null || game.battery.length == 0 || game.battery.length > MAX_BATTERY)
+            throw new IOException("Sauvegarde invalide : " + game.title + ".");
+        String base = libraryFolder(game.title, game.romSha256), folder = base;
+        for (int suffix = 2; !folders.add(folder); suffix++) folder = base + " " + suffix;
+        JSONObject manifest;
+        try {
+            manifest = new JSONObject().put("format", FORMAT).put("version", VERSION)
+                    .put("romSha256", game.romSha256).put("system", game.system)
+                    .put("entries", new JSONObject().put("battery.sav", sha256(game.battery)));
+        } catch (JSONException impossible) {
+            throw new IOException("Manifeste impossible à écrire.", impossible);
+        }
+        put(zip, folder + "/manifest.json", manifest.toString().getBytes(StandardCharsets.UTF_8));
+        put(zip, folder + "/battery.sav", game.battery);
+    }
+
+    private static boolean validSystem(String system) {
+        return "gb".equals(system) || "gbc".equals(system) || "gba".equals(system);
     }
 
     /** Readable and unique: the ROM's name, then the start of its SHA-256. */
@@ -135,7 +149,7 @@ public final class SaveTransfer {
     /** Reads `input` as `filename` for the game whose ROM bytes hash to
      * `romSha256` (needed for an archive only); IOException with the reason,
      * in the beta's words, when the file cannot be imported. */
-    public static Payload read(InputStream input, String filename, String romSha256) throws IOException {
+    public static Payload read(InputStream input, String filename, String romSha256, String system) throws IOException {
         String name = filename == null ? "" : filename.toLowerCase(Locale.ROOT);
         boolean archive = isArchive(name), raw = name.endsWith(SAV) || name.endsWith(SRM);
         if (!archive && !raw)
@@ -156,10 +170,11 @@ public final class SaveTransfer {
         if (!archive) return new Payload(readLimited(buffered, MAX_BATTERY), true, new int[0]);
         if (romSha256 == null || !romSha256.matches("[0-9a-f]{64}"))
             throw new IOException("Identifiant de ROM invalide.");
-        return fromArchive(entries(buffered, romSha256), romSha256);
+        if (!validSystem(system)) throw new IOException("Plateforme invalide.");
+        return fromArchive(entries(buffered, romSha256, system), romSha256, system);
     }
 
-    private static Payload fromArchive(Map<String, byte[]> entries, String romSha256) throws IOException {
+    private static Payload fromArchive(Map<String, byte[]> entries, String romSha256, String system) throws IOException {
         byte[] manifestBytes = entries.remove("manifest.json");
         if (manifestBytes == null)
             throw new IOException("Cette archive n'est pas une sauvegarde de cette version de RavenEmu.");
@@ -170,6 +185,8 @@ public final class SaveTransfer {
                 throw new IOException("Format de sauvegarde non pris en charge.");
             if (!romSha256.equals(manifest.getString("romSha256")))
                 throw new IOException("Cette sauvegarde appartient à une autre ROM : import refusé.");
+            if (manifest.has("system") && !system.equals(manifest.getString("system")))
+                throw new IOException("Cette sauvegarde appartient à une autre plateforme.");
             declared = manifest.getJSONObject("entries");
         } catch (JSONException malformed) {
             throw new IOException("Format de sauvegarde non pris en charge.");
@@ -198,7 +215,7 @@ public final class SaveTransfer {
      * a folder per game, each starting with its manifest, and only the
      * target's folder is kept; a single game's package has its files at the
      * root. */
-    private static Map<String, byte[]> entries(InputStream input, String romSha256) throws IOException {
+    private static Map<String, byte[]> entries(InputStream input, String romSha256, String system) throws IOException {
         Map<String, byte[]> entries = new LinkedHashMap<>();
         Boolean library = null;
         String selected = null;
@@ -221,8 +238,9 @@ public final class SaveTransfer {
                     // Another game, or the target's folder before its manifest.
                     scanned += bytes.length;
                     if (scanned > MAX_LIBRARY) throw new IOException("Archive trop volumineuse une fois décompressée.");
-                    if (selected != null || !name.equals("manifest.json")
-                            || !romSha256.equals(manifestKey(bytes))) continue;
+                    if (!name.equals("manifest.json") || !matches(bytes, romSha256, system)) continue;
+                    if (selected != null)
+                        throw new IOException("Plusieurs sauvegardes correspondent à ce jeu : import refusé.");
                     selected = folder;
                 }
                 if (entries.containsKey(name)) throw new IOException("Fichier inattendu ou doublon dans l'archive.");
@@ -279,11 +297,14 @@ public final class SaveTransfer {
         return FORMAT.equals(format) || "RavenEmu-V3-GB-Saves".equals(format);
     }
 
-    private static String manifestKey(byte[] bytes) {
+    private static boolean matches(byte[] bytes, String sha, String system) {
         try {
-            return new JSONObject(new String(bytes, StandardCharsets.UTF_8)).getString("romSha256");
+            JSONObject manifest = new JSONObject(new String(bytes, StandardCharsets.UTF_8));
+            // An old manifest has no platform. It must be the sole candidate.
+            return sha.equals(manifest.getString("romSha256"))
+                    && (!manifest.has("system") || system.equals(manifest.getString("system")));
         } catch (JSONException malformed) {
-            return null;
+            return false;
         }
     }
 

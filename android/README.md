@@ -548,8 +548,12 @@ This is an integration prototype, not a release candidate.
   the core's fresh SRAM, then written back at the core's size; a game without
   SRAM keeps the file unread.
 - The library's ⋮ menu exports every game's SRAM in the beta's library
-  archive (lot S-2): one folder per game, bound to the ROM's SHA-256, which
-  both this app and the beta import. Native save states are not included.
+  archive layout (lot S-2). Each version 1 manifest now pairs the ROM's
+  SHA-256 with its `system` (`gb`, `gbc`, `gba`). A legacy manifest without
+  a system still matches by hash. Import refuses multiple matching folders
+  before confirmation. Export writes one game's SRAM at a time to a temporary
+  ZIP in private cache before copying it to the selected document. The cache
+  needs room for the archive. Native save states remain excluded.
 - « Importer un dossier » (lot S-3) copies the GB, GBC and GBA ROMs of a
   chosen folder and its subfolders, within the beta's limits, then shows the
   beta's summary (`data/library/FolderImport`, `platform/DocumentTree`,
