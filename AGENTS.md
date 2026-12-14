@@ -180,6 +180,124 @@ un sens fixé par le propriétaire :
    par une mesure de performance. Exceptions : en-têtes tiers
    (`libretro.h`), fichiers générés et tables de données.
 
+## Organisation des sources, nommage et simplicité
+
+- Avant toute création, inspecter l'arborescence, les AGENTS.md locaux et les
+  implémentations existantes. Réutiliser les composants et chemins réels ;
+  ne pas créer un doublon pour éviter de modifier l'existant. Tout nouveau
+  fichier doit avoir une responsabilité identifiable et être intégré aux
+  imports, packages, cibles CMake, ressources ou tests concernés.
+- Conserver les frontières d'ARCHITECTURE.md et les conventions existantes :
+  classes Java en PascalCase, packages par domaine fonctionnel sous
+  `com.ravenemu.app`, fichiers C et en-têtes en snake_case, identifiants
+  techniques explicites en anglais. Respecter les noms imposés par Android,
+  JNI, Libretro, Gradle et CMake.
+- Éviter les noms vagues (`utils`, `helpers`, `misc`, `manager` sans domaine)
+  et les suffixes artificiels (`_new`, `_backup`, `_temp`, `v2`) ;
+  ne pas renommer un contrat existant pour le seul style. Ne créer ni
+  dossiers vides, ni couches anticipées, ni dépendances circulaires.
+- Écrire le plus petit code correct, lisible, sûr et maintenable. Réutiliser
+  les API et primitives existantes avant d'ajouter une abstraction. Éviter
+  wrappers sans valeur, duplication, branches hypothétiques, commentaires
+  redondants et fonctions factices. Préférer un flux direct lorsque possible.
+- Appliquer les seuils et le découpage de la section Qualité technique et
+  validation obligatoire. Mesurer les lignes réelles ; aucun contournement
+  par minification, compression de lignes ou fragmentation artificielle.
+  Traiter aussi les responsabilités mélangées et la complexité en dessous
+  des seuils. Limiter le refactor aux composants concernés, dans un commit
+  distinct conformément à cette section. Ne jamais sacrifier les contrats,
+  les validations, les erreurs, les tests ou les performances pour réduire
+  la taille du code.
+- Vérifier les signatures, options, symboles JNI, contrats Libretro et API
+  Android à partir des sources, en-têtes et documentations de référence
+  correspondant aux versions réellement utilisées. Ne jamais inventer
+  une API, une commande, un chemin, une dépendance ou un résultat.
+- Pour toute chaîne visible, suivre le mécanisme de localisation existant,
+  privilégier les ressources Android adaptées et préserver les traductions
+  déjà disponibles ; éviter de dupliquer la logique selon la langue.
+
+## Sécurité, robustesse et performance
+
+- Traiter les ROMs, archives, états, skins, jaquettes et données réseau
+  comme des entrées non fiables. Valider tailles, chemins, formats,
+  limites et compatibilité avant utilisation, y compris au passage JNI.
+  Tester les entrées invalides, tronquées ou corrompues lorsque pertinent.
+- Préserver les données lors des échecs et interruptions : écritures
+  atomiques, validation avant remplacement, migrations explicites et
+  réversibles. Ne jamais supprimer une protection pour faire passer un test.
+- Appliquer le moindre privilège ; ne jamais versionner ni journaliser de
+  secrets, jetons, clés de signature ou données personnelles inutiles.
+  Ne pas lancer d'opération destructive sans demande explicite.
+- Respecter les contraintes temps réel et le fil d'émulation définis dans
+  ARCHITECTURE.md. Éviter allocations, E/S bloquantes, verrous inutiles et
+  boucles coûteuses dans les chemins critiques audio/vidéo ; mesurer avant
+  et après toute optimisation significative. Libérer les ressources,
+  callbacks et tâches selon leur cycle de vie, y compris en cas d'erreur.
+- Préserver les licences, copyrights, attributions et sources
+  correspondantes ; respecter les épinglages par SHA et l'intégrité de la
+  construction décrits dans CONTRIBUTING.md et ARCHITECTURE.md. Ne pas
+  introduire un composant tiers sans nécessité ni vérification de licence.
+
+## Workflow des agents et Quality Gate
+
+<!-- CorvusSoftware:START -->
+Si les skills CorvusSoftware sont disponibles, utiliser `aicode-develop`
+comme orchestrateur avec un budget proportionné au risque, un contexte
+ciblé, un plan, `aicode-test-intelligence`, `aicode-review` et
+`aicode-quality-gate`. Sinon appliquer les mêmes règles manuellement.
+Ne jamais supposer qu'un outil, un accès ou une skill existe.
+
+1. Lire les instructions et les contrats, inspecter Git et l'arborescence,
+   préserver les modifications utilisateur, identifier les dépendances
+   et les tests existants. Pour une tâche complexe, cartographier les
+   frontières, les invariants et les risques.
+2. Définir les critères d'acceptation et un plan proportionné, avec les
+   chemins des nouveaux fichiers lorsqu'ils sont connus. Implémenter
+   le plus petit incrément réel ; aucun TODO bloquant, faux résultat de
+   production, exception silencieuse ou fonctionnalité seulement affichée.
+3. Sélectionner des validations adaptées au périmètre : règles du dépôt,
+   tests Java/JVM, lint et compilation Android, tests C/Libretro et
+   RavenCore, tests de régression, scénarios invalides et appareil
+   physique selon les risques. Utiliser uniquement des commandes vérifiées
+   dans le dépôt, notamment CONTRIBUTING.md et les workflows.
+4. Relire le diff : responsabilités, contrats, imports, JNI, CMake,
+   concurrence, sécurité, données, performances et licences selon le
+   changement. Corriger les findings critiques ou hauts à haute confiance ;
+   demander une review indépendante si disponible pour les changements
+   risqués. Distinguer les échecs préexistants des régressions introduites.
+5. Quality Gate : `PASS` seulement si les critères et les preuves
+   nécessaires sont satisfaits ; `PARTIAL` si une preuve indispensable
+   reste indisponible ; `BLOCKED` si une vérification obligatoire échoue,
+   un critère manque ou un risque critique/haut crédible reste ouvert.
+   Ne pas déclarer une fonctionnalité validée, paritaire ou jouable sans
+   preuve adaptée. Le rapport précise les changements, décisions,
+   commandes réellement exécutées, résultats et limites. Un PASS
+   n'autorise ni fusion ni publication.
+6. Si utile, maintenir une mémoire `.aicode/` compacte avec des faits
+   durables vérifiés, sans secrets, copies de code, fichiers vides ni
+   hypothèses présentées comme faits.
+<!-- CorvusSoftware:END -->
+
+## Git, documentation et intégration continue
+
+- Commits atomiques, messages explicites de type Conventional Commits ;
+  préserver l'historique et les modifications utilisateur. Aucun force
+  push ni rebase destructif sans accord. Respecter la branche dédiée et
+  la pull request vers `main` ; ne jamais fusionner avec un Quality Gate
+  BLOCKED.
+- Documenter les contrats, décisions significatives, configurations et
+  migrations dans le même changement que leur mise en oeuvre, selon les
+  emplacements RavenEmu définis plus haut. Ne jamais modifier le README
+  officiel ou le logo sans autorisation explicite, ni présenter une
+  fonctionnalité prévue comme disponible.
+- Conserver une CI reproductible : versions et révisions épinglées,
+  permissions minimales, contrôles et tests existants. Une règle écrite
+  ne constitue pas un contrôle automatique ; distinguer les règles
+  documentées de celles effectivement imposées par la CI.
+- Respecter le contrôle des tirets cadratins dans le wiki prévu par
+  CONTRIBUTING.md ; préférer le tiret ASCII dans les nouveaux textes et
+  messages de commit sans reformater les fichiers protégés ou tiers.
+
 ## État et périmètre actuel
 
 Le frontend C est dans `frontend/`. L'application native est dans
