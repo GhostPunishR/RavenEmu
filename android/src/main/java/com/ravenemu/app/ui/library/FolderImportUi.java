@@ -127,6 +127,8 @@ final class FolderImportUi {
         int pad = Math.round(22 * density);
         body.setPadding(pad, Math.round(8 * density), pad, 0);
         body.addView(line("Jeux ajoutés : " + result.added, 14, theme.text, density));
+        if (result.repaired > 0)
+            body.addView(line("ROM réparées : " + result.repaired, 14, theme.text, density));
         body.addView(line("Doublons ignorés : " + result.duplicate, 14, theme.text, density));
         body.addView(line("ROM invalides : " + result.invalid, 14, theme.text, density));
         if (result.unreadable > 0)
@@ -134,9 +136,10 @@ final class FolderImportUi {
         body.addView(line("Autres fichiers ignorés : " + result.otherFiles, 13, theme.muted, density));
         body.addView(line("Dossiers parcourus : " + result.folders, 13, theme.muted, density));
         if (result.limited)
-            body.addView(line("Parcours arrêté par une limite de sécurité ou de stockage. "
+            body.addView(line("Limite de sécurité ou de stockage atteinte. "
                     + "Les jeux déjà ajoutés sont conservés.", 13, SaveTransferUi.DANGER, density));
-        body.addView(line("Les jeux existants, leurs sauvegardes et la partie en cours n'ont pas été modifiés.",
+        body.addView(line(result.repaired > 0 ? "Les sauvegardes et la partie en cours restent inchangées."
+                : "Les jeux existants, leurs sauvegardes et la partie en cours n'ont pas été modifiés.",
                 12, theme.secondary, density));
         summary = new AlertDialog.Builder(host).setTitle("Importation du dossier terminée").setView(body)
                 .setPositiveButton("Terminer", null).create();

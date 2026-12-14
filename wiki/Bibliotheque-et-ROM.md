@@ -8,6 +8,8 @@ Le bouton **+** ouvre le sélecteur de documents Android. Les extensions `.gb`, 
 
 Chaque ROM correctement chargée est copiée dans l'espace privé de l'application. L'index conserve ses métadonnées et sa console. Son empreinte **SHA-256** identifie le contenu : importer la même ROM ne crée pas de doublon, même si son nom change.
 
+Si la copie privée disparaît ou devient illisible à cause de données tronquées ou modifiées, réimportez le fichier original pour la même console. L'application répare la copie sans changer le titre, les sauvegardes ni les états. Cette réparation fonctionne aussi par dossier, même lorsque la bibliothèque est pleine.
+
 Le choix GB/GBC utilise l'octet `0x143` de l'en-tête : `0x80` ou `0xC0` sélectionnent Game Boy Color. Voir [Consoles et compatibilité](https://github.com/GhostPunishR/RavenEmu/blob/main/wiki/Consoles-et-compatibilite.md).
 
 ## Import d'un dossier
@@ -24,7 +26,7 @@ Le parcours est borné à :
 | ROM candidates | 256 |
 | Données lues | 256 Mio |
 
-Le bilan distingue jeux ajoutés, doublons, ROM invalides, éléments illisibles et fichiers ignorés. Une limite atteinte est signalée. Importez un sous-dossier séparément si nécessaire.
+Le bilan distingue jeux ajoutés, ROM réparées, doublons, ROM invalides, éléments illisibles et fichiers ignorés. Une limite atteinte est signalée. Importez un sous-dossier séparément si nécessaire.
 
 L'application n'obtient pas d'accès global au stockage ni d'autorisation permanente sur le dossier : elle garde ses propres copies. Déplacer ou supprimer l'original ne retire donc pas automatiquement le jeu importé.
 
