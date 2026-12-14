@@ -124,7 +124,7 @@ public final class PlayerActivityTest {
         assertTrue(controls.showsMenu());
         assertEquals(View.GONE, ((View) ReflectionHelpers.getField(activity, "headerMenu")).getVisibility());
         assertEquals("One Menu on screen", 1, countShown(activity.getWindow().getDecorView(), "Menu du jeu"));
-        android.widget.FrameLayout.LayoutParams picture = (android.widget.FrameLayout.LayoutParams)
+        ViewGroup.MarginLayoutParams picture = (ViewGroup.MarginLayoutParams)
                 ((View) ReflectionHelpers.getField(activity, "pictureFrame")).getLayoutParams();
         assertEquals("The picture clears the control columns", Math.round(controls.sideWidth()), picture.leftMargin);
         assertEquals(picture.leftMargin, picture.rightMargin);
@@ -449,7 +449,7 @@ public final class PlayerActivityTest {
         assertTrue("Journaled before it is sent", journaledFirst[0]);
         assertEquals(AchievementsHttp.NO_ANSWER, FakeAchievements.answers.get(1)[2]);
         assertEquals(1, AwardJournal.open(app).forAccount("Raven").size());
-        // The player closes, as a rotation does.
+        // The player closes before a new launch.
         ActivityController<PlayerActivity> controller = activities.remove(activities.size() - 1);
         controller.pause().stop().destroy();
         io(activity).submit(() -> {}).get(5, TimeUnit.SECONDS);
@@ -1226,8 +1226,7 @@ public final class PlayerActivityTest {
             assertEquals(View.GONE, controls.getVisibility());
             DeltaSkinLayout layout = skin.layout();
             assertEquals("The whole skin, at its 2:1 aspect", layout.panel.width(), layout.panel.height() * 2, 1);
-            android.widget.FrameLayout.LayoutParams area =
-                    (android.widget.FrameLayout.LayoutParams) picture.getLayoutParams();
+            ViewGroup.MarginLayoutParams area = (ViewGroup.MarginLayoutParams) picture.getLayoutParams();
             assertEquals("The picture in the screen's output frame", Math.round(layout.gameArea.width()), area.width);
             assertEquals(Math.round(layout.gameArea.left), area.leftMargin);
             assertEquals(Math.round(layout.gameArea.top), area.topMargin);
