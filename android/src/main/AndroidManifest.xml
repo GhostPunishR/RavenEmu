@@ -25,6 +25,7 @@
         <!-- Experimental JNI video player, launched from the Java RavenEmu-style
              library game-details sheet. It is not a second launcher. -->
         <activity android:name=".ui.player.PlayerActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout"
             android:exported="false"
             android:screenOrientation="unspecified"/>
     </application>

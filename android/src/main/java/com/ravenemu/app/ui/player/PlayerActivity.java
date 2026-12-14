@@ -93,8 +93,7 @@ public final class PlayerActivity extends Activity implements GLSurfaceView.Rend
     RomLibrary.Entry[] linkEntries;
     int linkFocus;
     TextView linkSwitch;
-    /** Portrait: the Delta skin chosen for the game's console, drawn over the
-     * picture's column instead of the touch controls; null in landscape. */
+    /** The Delta skin for the current orientation. */
     DeltaSkinView skinView;
     /** The picture and the achievements over it: the skin's game area when it shows. */
     FrameLayout pictureFrame;
@@ -102,7 +101,7 @@ public final class PlayerActivity extends Activity implements GLSurfaceView.Rend
      * banners and indicators cover it whole while a skin is shown. */
     FrameLayout skinStage;
     /** Landscape: where the picture sits beside the classic controls. */
-    FrameLayout.LayoutParams classicLandscapePicture;
+    LinearLayout.LayoutParams classicLandscapePicture;
     /** UI thread: the open game's system, for its console's skin; null before a game. */
     String loadedSystem;
     /** Settings → Vidéo → Pixels entiers, as the renderer draws the picture. */
@@ -340,41 +339,7 @@ public final class PlayerActivity extends Activity implements GLSurfaceView.Rend
             // GL thread, as rcheevos asks when Hardcore starts during a game.
             if (!NativeBridge.resetGame()) postStatus("Le redémarrage du jeu a échoué.");
         });
-        if (getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE) {
-            FrameLayout stage = new FrameLayout(this);
-            root.addView(stage, new LinearLayout.LayoutParams(-1, 0, 1));
-            FrameLayout.LayoutParams video = new FrameLayout.LayoutParams(-1, -1);
-            // The columns of the controls beside the picture, the strip of
-            // Select, Start and Menu under it.
-            video.leftMargin = video.rightMargin = dp(gameControls.sideWidth());
-            video.bottomMargin = dp(GameControlsView.BOTTOM_STRIP);
-            classicLandscapePicture = video;
-            stage.addView(screen, video);
-            // The whole stage, so a control can be moved beside or over the picture.
-            stage.addView(gameControls, new FrameLayout.LayoutParams(-1, -1));
-            // A skin's landscape representation covers the whole stage and
-            // places the picture in its screen frame.
-            skinView = skinPart.newSkinView(true);
-            stage.addView(skinView, new FrameLayout.LayoutParams(-1, -1));
-            skinStage = stage;
-        } else {
-            // The picture over the touch controls; a Delta skin covers both
-            // and gives the picture its place.
-            FrameLayout stage = new FrameLayout(this);
-            LinearLayout column = new LinearLayout(this);
-            column.setOrientation(LinearLayout.VERTICAL);
-            column.addView(screen, new LinearLayout.LayoutParams(-1, 0, 1));
-            // The controls' room below the picture; the controls themselves
-            // cover the whole stage, so that one can be moved over the picture.
-            column.addView(gameControls.footprint(), new LinearLayout.LayoutParams(-1, -2));
-            stage.addView(column, new FrameLayout.LayoutParams(-1, -1));
-            stage.addView(gameControls, new FrameLayout.LayoutParams(-1, -1));
-            skinView = skinPart.newSkinView(false);
-            stage.addView(skinView, new FrameLayout.LayoutParams(-1, -1));
-            root.addView(stage, new LinearLayout.LayoutParams(-1, 0, 1));
-            skinStage = stage;
-        }
-        pictureFrame = screen;
+        attachPlayerStage(root, screen);
         // Reserve actual status bar, cutout, nav buttons and keyboard space.
         // Android 15 edge-to-edge would otherwise overlay the toolbar/footer.
         SystemBarInsets.install(this, root);
@@ -414,6 +379,36 @@ public final class PlayerActivity extends Activity implements GLSurfaceView.Rend
                 }
             });
         }
+    }
+
+    private void attachPlayerStage(LinearLayout root, FrameLayout screen) {
+        // A single column keeps the GL view attached across rotations. The
+        // controls' footprint measures zero in landscape.
+        skinStage = new FrameLayout(this);
+        LinearLayout column = new LinearLayout(this);
+        column.setOrientation(LinearLayout.VERTICAL);
+        pictureFrame = screen;
+        column.addView(screen, new LinearLayout.LayoutParams(-1, 0, 1));
+        column.addView(gameControls.footprint(), new LinearLayout.LayoutParams(-1, -2));
+        skinStage.addView(column, new FrameLayout.LayoutParams(-1, -1));
+        skinStage.addView(gameControls, new FrameLayout.LayoutParams(-1, -1));
+        skinPart.placeForOrientation(gameControls.isLandscape());
+        root.addView(skinStage, new LinearLayout.LayoutParams(-1, 0, 1));
+    }
+
+    @Override public void onConfigurationChanged(Configuration configuration) {
+        super.onConfigurationChanged(configuration);
+        if (skinStage == null || disposed.get()) return;
+        displayPart.sendDisplay();
+        skinStage.requestApplyInsets();
+        boolean landscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE;
+        if (landscape == (classicLandscapePicture != null)) return;
+
+        skinPart.finishMovingControls();
+        inputPart.releaseInput();
+        gameControls.setControlLayout(ControlLayout.load(this, landscape));
+        skinPart.placeForOrientation(landscape);
+        skinPart.refreshSkin();
     }
 
     int dp(float value) {

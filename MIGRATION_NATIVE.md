@@ -1963,3 +1963,18 @@ et l'utiliser à la place du carillon.
   oublie l'attente, cri pour un succès et une fin de jeu mais pas pour le
   lancement, silence avec Son des succès ou le son du jeu coupés, cri seul sans
   popup). `UnlockChimeTest` est retiré avec le carillon.
+
+## Rotation du lecteur Android et session en mémoire
+
+Les constats antérieurs sur la recréation à chaque rotation décrivent
+l'ancien lecteur. Lors d'un passage portrait/paysage, PlayerActivity gère
+le changement de configuration et conserve la vue GL, la file du fil
+d'émulation et la session en cours. Les contrôles relâchent les touches,
+terminent une édition éventuelle et reprennent les positions choisies
+pour la nouvelle orientation. Le skin est rechargé pour cette orientation.
+
+PlayerRotationTest vérifie l'aller-retour avec un pont JNI simulé. Sur
+appareil, vérifier le jeu en cours, les deux jeux liés, les skins, le
+menu ouvert, le son et les capteurs après plusieurs rotations. Une
+destruction réelle de l'activité ou du processus reste distincte et ne
+restaure pas automatiquement l'état CPU.

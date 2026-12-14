@@ -50,6 +50,29 @@ final class PlayerSkins {
         });
     }
 
+    /** Only the skin depends on orientation at construction. Retain the
+     * GL surface, its event queue and the live core, including linked games. */
+    void placeForOrientation(boolean landscape) {
+        if (activity.skinView != null) {
+            ++activity.skinRequest;
+            showClassicControls();
+            activity.skinStage.removeView(activity.skinView);
+        }
+        LinearLayout.LayoutParams picture = new LinearLayout.LayoutParams(-1, 0, 1);
+        activity.classicLandscapePicture = landscape ? picture : null;
+        if (landscape) {
+            picture.leftMargin = picture.rightMargin = activity.dp(activity.gameControls.sideWidth());
+            picture.bottomMargin = activity.dp(GameControlsView.BOTTOM_STRIP);
+        }
+        activity.pictureFrame.setLayoutParams(picture);
+        activity.gameControls.footprint().requestLayout();
+        activity.gameControls.requestLayout();
+        activity.skinView = newSkinView(landscape);
+        activity.skinView.setEnabled(!activity.gamePaused);
+        activity.skinStage.addView(activity.skinView, new FrameLayout.LayoutParams(-1, -1));
+        updateHeaderMenu();
+    }
+
     DeltaSkinView newSkinView(boolean landscape) {
         DeltaSkinView view = new DeltaSkinView(activity, new DeltaSkinView.Listener() {
             @Override public void onButtons(int mask) { activity.inputPart.setTouchButtons(mask); }
@@ -72,17 +95,10 @@ final class PlayerSkins {
         updateHeaderMenu();
         int width = (int) Math.round(layout.gameArea.width()), height = (int) Math.round(layout.gameArea.height());
         int left = (int) Math.round(layout.gameArea.left), top = (int) Math.round(layout.gameArea.top);
-        if (activity.pictureFrame.getLayoutParams() instanceof FrameLayout.LayoutParams) {
-            FrameLayout.LayoutParams area = new FrameLayout.LayoutParams(width, height);
-            area.leftMargin = left;
-            area.topMargin = top;
-            activity.pictureFrame.setLayoutParams(area);
-        } else {
-            LinearLayout.LayoutParams area = new LinearLayout.LayoutParams(width, height);
-            area.leftMargin = left;
-            area.topMargin = top;
-            activity.pictureFrame.setLayoutParams(area);
-        }
+        LinearLayout.LayoutParams area = new LinearLayout.LayoutParams(width, height);
+        area.leftMargin = left;
+        area.topMargin = top;
+        activity.pictureFrame.setLayoutParams(area);
         // As in the beta, the banners use the whole skin, not the picture alone.
         placeAchievementOverlay(activity.skinStage);
     }
