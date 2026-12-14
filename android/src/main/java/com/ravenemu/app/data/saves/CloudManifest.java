@@ -95,8 +95,8 @@ public final class CloudManifest {
     public int size() { return saves.length(); }
 
     /** The save sent now becomes the game's; the one before it joins the
-     * history. Returns the files that fall out of the history, to delete. */
-    public List<String> put(String key, String sha256, long size, long modified, String device) {
+     * history. Only the list is trimmed, never the underlying files. */
+    public void put(String key, String sha256, long size, long modified, String device) {
         if (!KEY.matcher(key).matches() || !KEY.matcher(sha256).matches() || size <= 0
                 || size > SaveRepository.BATTERY_LIMIT_BYTES)
             throw new IllegalArgumentException("Invalid cloud save");
@@ -114,11 +114,9 @@ public final class CloudManifest {
                 entry = new JSONObject();
                 saves.put(key, entry);
             }
-            List<String> dropped = new ArrayList<>();
-            while (history.size() > HISTORY) dropped.add(fileName(key, history.remove(history.size() - 1)));
+            while (history.size() > HISTORY) history.remove(history.size() - 1);
             entry.put("sha256", sha256).put("size", size).put("modified", modified)
                     .put("device", clip(device)).put("history", new JSONArray(history));
-            return dropped;
         } catch (JSONException impossible) {
             throw new IllegalStateException(impossible);
         }

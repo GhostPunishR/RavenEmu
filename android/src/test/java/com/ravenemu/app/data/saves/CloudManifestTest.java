@@ -6,7 +6,6 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.Collections;
-import java.util.List;
 import org.json.JSONObject;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -27,12 +26,10 @@ public final class CloudManifestTest {
 
     @Test public void eachVersionHasItsOwnFileAndTheTwoBeforeItStay() throws Exception {
         CloudManifest manifest = CloudManifest.empty();
-        assertEquals(Collections.emptyList(), manifest.put(GAME, V1, 8192, 10, "Pixel 8"));
-        assertEquals(Collections.emptyList(), manifest.put(GAME, V2, 8192, 20, "Pixel 8"));
-        assertEquals(Collections.emptyList(), manifest.put(GAME, V3, 8192, 30, "Galaxy S24"));
-        // The fourth version pushes the first out: its file can go.
-        List<String> dropped = manifest.put(GAME, V4, 8192, 40, "Galaxy S24");
-        assertEquals(Collections.singletonList(CloudManifest.fileName(GAME, V1)), dropped);
+        manifest.put(GAME, V1, 8192, 10, "Pixel 8");
+        manifest.put(GAME, V2, 8192, 20, "Pixel 8");
+        manifest.put(GAME, V3, 8192, 30, "Galaxy S24");
+        manifest.put(GAME, V4, 8192, 40, "Galaxy S24");
         CloudManifest.Entry entry = CloudManifest.parse(manifest.toBytes()).get(GAME);
         assertEquals(V4, entry.sha256);
         assertEquals(40, entry.modified);
@@ -45,7 +42,7 @@ public final class CloudManifestTest {
         CloudManifest manifest = CloudManifest.empty();
         manifest.put(GAME, V1, 100, 1, "A");
         manifest.put(GAME, V2, 100, 2, "A");
-        assertEquals(Collections.emptyList(), manifest.put(GAME, V2, 100, 3, "A"));
+        manifest.put(GAME, V2, 100, 3, "A");
         assertEquals(Collections.singletonList(V1.substring(0, 16)), manifest.get(GAME).history);
         // Going back to an older version takes it out of the history.
         manifest.put(GAME, V1, 100, 4, "A");

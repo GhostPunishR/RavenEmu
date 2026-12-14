@@ -1092,6 +1092,10 @@ dans le cloud, par **WebDAV comme RetroArch**, et seulement les
   d'autres octets. La liste n'est remplacée que si personne ne l'a changée
   (`If-Match` sur son ETag ; `If-None-Match: *` pour la créer) ; sinon la
   synchronisation repart de la nouvelle liste (trois passes au plus).
+  Sans ETag fort sur la liste WebDAV existante, les téléchargements restent
+  possibles et les envois sont bloqués. Sortir de l’historique ne supprime
+  plus le fichier distant. Un autre appareil pourrait le référencer à
+  nouveau entre la mise à jour de la liste et la suppression.
 - **Côté téléphone** (`CloudSaves`) : lectures et remplacements sur
   `SaveStorage.IO`, après la dernière écriture du lecteur ; une sauvegarde
   reçue est vérifiée (taille et SHA-256) puis remplace l'ancienne, mise de

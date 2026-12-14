@@ -189,7 +189,7 @@ public final class CloudSyncTest {
         assertNotNull(list.get(MARIO));
     }
 
-    @Test public void onlyTheOldestVersionsAreDeleted() throws Exception {
+    @Test public void leavingTheHistoryNeverDeletesAFileAnotherDeviceCanRestore() throws Exception {
         CloudSyncState state = CloudSyncState.empty("a");
         for (int version = 1; version <= 4; version++) {
             phone.saves.put(ZELDA, save("v" + version));
@@ -197,9 +197,46 @@ public final class CloudSyncTest {
         }
         assertTrue(cloud.files.containsKey(CloudManifest.fileName(ZELDA, CloudSync.sha256(save("v2")))));
         assertTrue(cloud.files.containsKey(CloudManifest.fileName(ZELDA, CloudSync.sha256(save("v3")))));
-        assertFalse(cloud.files.containsKey(CloudManifest.fileName(ZELDA, CloudSync.sha256(save("v1")))));
+        assertTrue(cloud.files.containsKey(CloudManifest.fileName(ZELDA, CloudSync.sha256(save("v1")))));
         long deletes = cloud.log.stream().filter(line -> line.startsWith("DELETE")).count();
-        assertEquals(1, deletes);
+        assertEquals(0, deletes);
+        CloudSyncState other = sync(tablet, CloudSyncState.empty("a"), 5);
+        tablet.saves.put(ZELDA, save("v1"));
+        assertEquals(1, sync(tablet, other, 6).lastUploaded);
+        assertEquals(1, sync(phone, state, 7).lastDownloaded);
+        assertArrayEquals(save("v1"), phone.saves.get(ZELDA));
+    }
+
+    @Test public void existingListWithoutETagAllowsDownloadsButNoWrites() {
+        tablet.saves.put(MARIO, save("tablet"));
+        assertEquals(1, sync(tablet, CloudSyncState.empty("a"), 1).lastUploaded);
+        cloud.noEtags = true;
+        cloud.log.clear();
+        phone.saves.put(ZELDA, save("mine"));
+        CloudSyncState blocked = sync(phone, CloudSyncState.empty("a"), 2);
+        assertTrue(blocked.lastError.contains("ETag"));
+        assertEquals(0, blocked.lastUploaded);
+        assertNull(blocked.base(ZELDA));
+        assertArrayEquals(save("mine"), phone.saves.get(ZELDA));
+        assertArrayEquals(save("tablet"), phone.saves.get(MARIO));
+        assertFalse(cloud.log.stream().anyMatch(line -> line.startsWith("PUT ")));
+        cloud.noEtags = false;
+        assertEquals(1, sync(phone, blocked, 3).lastUploaded);
+    }
+
+    @Test public void refusingAnUnsafeUploadKeepsTheConflictVisible() {
+        tablet.saves.put(ZELDA, save("tablet"));
+        sync(tablet, CloudSyncState.empty("a"), 1);
+        phone.saves.put(ZELDA, save("phone"));
+        CloudSyncState state = sync(phone, CloudSyncState.empty("a"), 2);
+        CloudSyncState.Conflict pending = state.conflicts.get(0);
+        cloud.noEtags = true;
+        CloudSync.Resolution keep = new CloudSync.Resolution(true, pending.phoneSha256, pending.cloudSha256);
+        CloudSyncState blocked = new CloudSync(cloud, phone, "Pixel").run(state, LIBRARY,
+                Collections.singletonMap(ZELDA, keep), 3);
+        assertTrue(blocked.lastError.contains("ETag"));
+        assertEquals(ZELDA, blocked.conflicts.get(0).key);
+        assertEquals(0, blocked.lastUploaded);
     }
 
     @Test public void theServersRefusalsAreToldInFrench() {

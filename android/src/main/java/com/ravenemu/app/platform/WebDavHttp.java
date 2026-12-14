@@ -72,10 +72,15 @@ public class WebDavHttp implements CloudStore {
                 if (declared > maxBytes) throw new IOException("Fichier du cloud trop volumineux");
                 try (InputStream stream = connection.getInputStream()) { body = read(stream, maxBytes); }
             }
-            return new Fetched(status, body, connection.getHeaderField("ETag"));
+            return new Fetched(status, body, strongETag(connection.getHeaderField("ETag")));
         } finally {
             connection.disconnect();
         }
+    }
+
+    /** If-Match needs one strong validator. In particular, "*" would allow any version. */
+    static String strongETag(String value) {
+        return value != null && value.matches("\"[!#-~\\x80-\\xff]*\"") ? value : null;
     }
 
     @Override public int put(String name, byte[] body, String ifMatch, boolean create) throws IOException {

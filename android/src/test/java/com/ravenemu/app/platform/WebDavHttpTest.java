@@ -178,4 +178,13 @@ public final class WebDavHttpTest {
         }
         assertTrue(requests.isEmpty());
     }
+
+    @Test public void onlyOneStrongEntityTagCanGuardAWrite() {
+        assertNull(WebDavHttp.strongETag(null));
+        assertNull(WebDavHttp.strongETag(""));
+        assertNull(WebDavHttp.strongETag("*"));
+        assertNull(WebDavHttp.strongETag("W/\"weak\""));
+        assertNull(WebDavHttp.strongETag("\"a\", \"b\""));
+        assertEquals("\"v1\"", WebDavHttp.strongETag("\"v1\""));
+    }
 }
