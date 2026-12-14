@@ -123,10 +123,10 @@ public final class SaveTransferTest {
     @Test public void theLibraryArchiveIsTheBetasAndEachGameReadsItsOwnSaveBack() throws Exception {
         String other = SaveTransfer.sha256(new byte[]{1}), third = SaveTransfer.sha256(new byte[]{2});
         ByteArrayOutputStream out = new ByteArrayOutputStream();
-        assertEquals(3, SaveTransfer.exportLibrary(Arrays.asList(
-                new SaveTransfer.Game("Jeu.gb", ROM_SHA, BATTERY),
-                new SaveTransfer.Game("dossier/Autre.gbc", other, new byte[]{42}),
-                new SaveTransfer.Game("Poké:mon?.gba", third, new byte[]{7})), out));
+        assertEquals(3, export(Arrays.asList(
+                new SaveTransfer.Game("Jeu.gb", "gb", ROM_SHA, BATTERY),
+                new SaveTransfer.Game("dossier/Autre.gbc", "gbc", other, new byte[]{42}),
+                new SaveTransfer.Game("Poké:mon?.gba", "gba", third, new byte[]{7})), out));
         byte[] archive = out.toByteArray();
         assertEquals(Arrays.asList(
                 "Jeu (" + ROM_SHA.substring(0, 8) + ")/manifest.json", "Jeu (" + ROM_SHA.substring(0, 8) + ")/battery.sav",
@@ -134,8 +134,8 @@ public final class SaveTransferTest {
                 "Poké_mon_ (" + third.substring(0, 8) + ")/manifest.json",
                 "Poké_mon_ (" + third.substring(0, 8) + ")/battery.sav"), names(archive));
         assertArrayEquals(BATTERY, read(archive, "RavenEmu-sauvegardes.zip", ROM_SHA).battery);
-        assertArrayEquals(new byte[]{42}, read(archive, "RavenEmu-sauvegardes.zip", other).battery);
-        assertArrayEquals(new byte[]{7}, read(archive, "RavenEmu-sauvegardes.zip", third).battery);
+        assertArrayEquals(new byte[]{42}, readSystem(archive, other, "gbc").battery);
+        assertArrayEquals(new byte[]{7}, readSystem(archive, third, "gba").battery);
         refused(archive, "x.zip", SaveTransfer.sha256(new byte[]{3}), "Cette archive ne contient aucune sauvegarde de ce jeu.");
     }
 
@@ -143,28 +143,64 @@ public final class SaveTransferTest {
         String first = "aaaaaaaa" + String.join("", Collections.nCopies(56, "0"));
         String second = "aaaaaaaa" + String.join("", Collections.nCopies(56, "1"));
         ByteArrayOutputStream out = new ByteArrayOutputStream();
-        SaveTransfer.exportLibrary(Arrays.asList(new SaveTransfer.Game("Jeu.gb", first, new byte[]{1}),
-                new SaveTransfer.Game("Jeu.gbc", second, new byte[]{2})), out);
+        export(Arrays.asList(new SaveTransfer.Game("Jeu.gb", "gb", first, new byte[]{1}),
+                new SaveTransfer.Game("Jeu.gbc", "gbc", second, new byte[]{2})), out);
         List<String> names = names(out.toByteArray());
         assertEquals("Jeu (aaaaaaaa) 2/manifest.json", names.get(2));
-        assertArrayEquals(new byte[]{2}, read(out.toByteArray(), "x.zip", second).battery);
+        assertArrayEquals(new byte[]{2}, readSystem(out.toByteArray(), second, "gbc").battery);
         assertEquals("Jeu (aaaaaaaa)", SaveTransfer.libraryFolder(".gb", first));
     }
 
     @Test public void anEmptyLibraryOrAnInvalidSaveWritesNoArchive() {
         try {
-            SaveTransfer.exportLibrary(new ArrayList<>(), new ByteArrayOutputStream());
+            export(new ArrayList<>(), new ByteArrayOutputStream());
             fail();
         } catch (IOException expected) {
             assertEquals("Aucun jeu de la bibliothèque n'a de sauvegarde à exporter.", expected.getMessage());
         }
         try {
-            SaveTransfer.exportLibrary(Arrays.asList(new SaveTransfer.Game("Jeu.gb", ROM_SHA, new byte[0])),
+            export(Arrays.asList(new SaveTransfer.Game("Jeu.gb", "gb", ROM_SHA, new byte[0])),
                     new ByteArrayOutputStream());
             fail();
         } catch (IOException expected) {
             assertEquals("Sauvegarde invalide : Jeu.gb.", expected.getMessage());
         }
+    }
+
+    @Test public void identicalRomBytesOnTwoPlatformsKeepBothSavesAndStreamInOrder() throws Exception {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        int count = SaveTransfer.exportLibrary(Arrays.asList("gb", "gbc", "gba"), system -> {
+            if ("gb".equals(system)) return new SaveTransfer.Game("Jeu.gb", system, ROM_SHA, BATTERY);
+            assertTrue("The first save must already be written", out.size() > 0);
+            if ("gbc".equals(system)) return new SaveTransfer.Game("Jeu.gbc", system, ROM_SHA, new byte[]{42});
+            return null;
+        }, out);
+        assertEquals(2, count);
+        byte[] zip = out.toByteArray();
+        assertArrayEquals(BATTERY, readSystem(zip, ROM_SHA, "gb").battery);
+        assertArrayEquals(new byte[]{42}, readSystem(zip, ROM_SHA, "gbc").battery);
+        assertThrows(IOException.class, () -> readSystem(zip, ROM_SHA, "gba"));
+    }
+
+    @Test public void ambiguousLegacyFoldersAndWrongSinglePlatformAreRefused() throws Exception {
+        Map<String, byte[]> saves = Collections.singletonMap("battery.sav", BATTERY);
+        Map<String, byte[]> archive = pkg("A/", ROM_SHA, saves, SaveTransfer.FORMAT);
+        archive.putAll(pkg("B/", ROM_SHA, Collections.singletonMap("battery.sav", new byte[]{42}),
+                SaveTransfer.FORMAT));
+        refused(zip(archive), "x.zip", ROM_SHA, "Plusieurs sauvegardes correspondent à ce jeu : import refusé.");
+
+        Map<String, byte[]> single = pkg("", ROM_SHA, saves, SaveTransfer.FORMAT);
+        JSONObject manifest = new JSONObject(new String(single.get("manifest.json"), StandardCharsets.UTF_8));
+        single.put("manifest.json", manifest.put("system", "gbc").toString().getBytes(StandardCharsets.UTF_8));
+        refused(zip(single), "x.zip", ROM_SHA, "Cette sauvegarde appartient à une autre plateforme.");
+    }
+
+    private static int export(List<SaveTransfer.Game> games, ByteArrayOutputStream out) throws IOException {
+        return SaveTransfer.exportLibrary(games, game -> game, out);
+    }
+
+    private static SaveTransfer.Payload readSystem(byte[] bytes, String sha, String system) throws IOException {
+        return SaveTransfer.read(new ByteArrayInputStream(bytes), "x.zip", sha, system);
     }
 
     private static List<String> names(byte[] archive) throws IOException {
@@ -176,7 +212,7 @@ public final class SaveTransferTest {
     }
 
     private static SaveTransfer.Payload read(byte[] bytes, String name, String sha) throws IOException {
-        return SaveTransfer.read(new ByteArrayInputStream(bytes), name, sha);
+        return SaveTransfer.read(new ByteArrayInputStream(bytes), name, sha, "gb");
     }
 
     private static void refused(byte[] bytes, String name, String sha, String reason) {
