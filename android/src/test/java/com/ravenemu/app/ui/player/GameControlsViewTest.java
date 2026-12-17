@@ -625,16 +625,17 @@ public final class GameControlsViewTest {
         assertEquals("No button", 0, current());
 
         stylus.clear();
+        // Above the L, Menu and R row, which starts 248 px down this stage.
         View dpad = labelled("Croix directionnelle");
         touch(MotionEvent.ACTION_DOWN, 2, centerX(dpad), centerY(dpad) - 40);
         assertEquals(NativeBridge.UP, current());
         touch(MotionEvent.ACTION_POINTER_DOWN | (1 << MotionEvent.ACTION_POINTER_INDEX_SHIFT),
-                new int[]{2, 3}, new float[]{centerX(dpad), 210}, new float[]{centerY(dpad) - 40, 270});
-        assertEquals(List.of("0.750,0.900"), stylus);
+                new int[]{2, 3}, new float[]{centerX(dpad), 210}, new float[]{centerY(dpad) - 40, 240});
+        assertEquals(List.of("0.750,0.800"), stylus);
         assertEquals(NativeBridge.UP, current());
         touch(MotionEvent.ACTION_POINTER_UP | (1 << MotionEvent.ACTION_POINTER_INDEX_SHIFT),
-                new int[]{2, 3}, new float[]{centerX(dpad), 210}, new float[]{centerY(dpad) - 40, 270});
-        assertEquals(List.of("0.750,0.900", "up"), stylus);
+                new int[]{2, 3}, new float[]{centerX(dpad), 210}, new float[]{centerY(dpad) - 40, 240});
+        assertEquals(List.of("0.750,0.800", "up"), stylus);
         assertEquals(NativeBridge.UP, current());
         touch(MotionEvent.ACTION_UP, 2, centerX(dpad), centerY(dpad) - 40);
         assertEquals(0, current());

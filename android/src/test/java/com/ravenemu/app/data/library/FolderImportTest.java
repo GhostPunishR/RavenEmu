@@ -190,7 +190,8 @@ public final class FolderImportTest {
         assertFalse(result.limited);
         List<String> titles = new ArrayList<>();
         for (RomLibrary.Entry entry : RomLibrary.list(files)) titles.add(entry.title + ":" + entry.system);
-        assertEquals(List.of("Démo.nds:nds", "Alpha.gb:gb"), titles);
+        // The library lists its games by title.
+        assertEquals(List.of("Alpha.gb:gb", "Démo.nds:nds"), titles);
     }
 
     @Test public void aDsGameLargerThanItsLargestCardIsNotCopied() throws Exception {
