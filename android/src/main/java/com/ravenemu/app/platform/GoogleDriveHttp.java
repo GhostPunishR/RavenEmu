@@ -22,10 +22,8 @@ import org.json.JSONObject;
  * the Drive API v3 (REST over HTTPS). With the drive.file scope RavenEmu sees
  * only the folders and files it created, never the rest of the Drive.
  *
- * Drive has no conditional write as WebDAV's If-Match: a file's ETag here is
- * its id and version, compared just before it is replaced. Two devices
- * writing the list in the same instant may still overwrite each other; the
- * saves themselves are never lost, as each is its own file (CloudSync).
+ * This transport does not implement atomic conditional writes. Never pass a
+ * Drive file version off as a server-enforced validator.
  * Blocking: worker threads only. */
 public class GoogleDriveHttp implements CloudStore {
     public static final String FOLDER = "RavenEmu";
@@ -62,16 +60,13 @@ public class GoogleDriveHttp implements CloudStore {
 
     /** A file of the folder, as a search lists it. */
     private static final class Item {
-        final String id, version;
+        final String id;
         final long size;
 
-        Item(String id, String version, long size) {
+        Item(String id, long size) {
             this.id = id;
-            this.version = version;
             this.size = size;
         }
-
-        String etag() { return id + "/" + version; }
     }
 
     private final Tokens tokens;
@@ -108,16 +103,16 @@ public class GoogleDriveHttp implements CloudStore {
         if (item == null) return new Fetched(404, null, null);
         if (item.size > maxBytes) throw new IOException("Fichier du cloud trop volumineux");
         Response answer = call("GET", API + "files/" + item.id + "?alt=media", null, null, maxBytes);
-        if (answer.status == 200) return new Fetched(200, answer.body, item.etag());
+        if (answer.status == 200) return new Fetched(200, answer.body, null);
         return new Fetched(status(answer), null, null);
     }
 
     @Override public int put(String name, byte[] body, String ifMatch, boolean create) throws IOException {
         checkName(name);
+        if (ifMatch != null || create)
+            throw new IOException("Google Drive : écriture conditionnelle non disponible");
         String folder = folder(true);
         Item item = find(folder, name);
-        if (ifMatch != null && (item == null || !item.etag().equals(ifMatch))) return 412;
-        if (ifMatch == null && create && item != null) return 412;
         String type = name.endsWith(".json") ? "application/json; charset=UTF-8" : "application/octet-stream";
         if (item != null) {
             Map<String, String> headers = new LinkedHashMap<>();
@@ -184,12 +179,11 @@ public class GoogleDriveHttp implements CloudStore {
     /** The oldest file of that name in the folder, or null. */
     private Item find(String folder, String name) throws IOException {
         JSONArray found = search("name = '" + name + "' and '" + folder + "' in parents and trashed = false",
-                "id,version,size");
+                "id,size");
         if (found.length() == 0) return null;
         try {
             JSONObject file = found.getJSONObject(0);
-            return new Item(checkId(file.getString("id")), file.optString("version", "0"),
-                    Long.parseLong(file.optString("size", "0")));
+            return new Item(checkId(file.getString("id")), Long.parseLong(file.optString("size", "0")));
         } catch (JSONException | NumberFormatException unreadable) {
             throw new IOException("Réponse de Google Drive illisible");
         }

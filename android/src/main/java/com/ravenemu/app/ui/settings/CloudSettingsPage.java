@@ -310,8 +310,12 @@ final class CloudSettingsPage implements CloudSyncRunner.Listener {
         if (state.refused) return when + "\n" + state.lastError + "\nSynchronisation automatique suspendue : "
                 + "touchez « Synchroniser maintenant » une fois le problème réglé, ou reconnectez-vous.";
         if (!state.lastError.isEmpty()) return when + "\n" + state.lastError;
-        if (state.lastUploaded == 0 && state.lastDownloaded == 0) return when + " · tout est à jour";
-        return when + " · " + count(state.lastUploaded, "envoyée") + ", " + count(state.lastDownloaded, "reçue");
+        if (state.lastUploaded == 0 && state.lastDownloaded == 0 && state.lastDeferred == 0)
+            return state.conflicts.isEmpty() ? when + " · tout est à jour" : when + " · conflits à régler";
+        String result = when + " · " + count(state.lastUploaded, "envoyée") + ", "
+                + count(state.lastDownloaded, "reçue");
+        return state.lastDeferred == 0 ? result : result + ", " + state.lastDeferred
+                + (state.lastDeferred == 1 ? " sauvegarde en attente" : " sauvegardes en attente");
     }
 
     private static String count(int number, String participle) {

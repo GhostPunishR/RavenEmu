@@ -185,7 +185,7 @@ public final class GoogleDriveHttpTest {
     }
 
     @Test public void theFirstWriteCreatesTheRavenEmuFolderAtTheRootOnce() throws IOException {
-        assertEquals(201, store.put("ravenemu-saves.json", bytes("{}"), null, true));
+        assertEquals(201, store.put("ravenemu-saves.json", bytes("{}"), null, false));
         assertEquals(201, store.put("ravenemu-abc-0123.srm", bytes("save"), null, false));
         FakeDrive.File folder = drive.named(GoogleDriveHttp.FOLDER);
         assertNotNull(folder);
@@ -203,25 +203,14 @@ public final class GoogleDriveHttpTest {
         assertEquals(3, drive.files.size());
     }
 
-    @Test public void writesAreConditionalAsWebDavOnes() throws IOException {
-        assertEquals(201, store.put("ravenemu-saves.json", bytes("{\"v\":1}"), null, true));
-        assertEquals("The list exists: creating it again is refused",
-                412, store.put("ravenemu-saves.json", bytes("{}"), null, true));
-        CloudStore.Fetched first = store.get("ravenemu-saves.json", 1024);
-        assertEquals(200, first.status);
-        assertArrayEquals(bytes("{\"v\":1}"), first.body);
-        assertNotNull(first.etag);
-        // Another device replaces the list meanwhile: the old ETag is refused.
-        FakeDrive.File list = drive.named("ravenemu-saves.json");
-        list.content = bytes("{\"v\":2}");
-        list.version++;
-        assertEquals(412, store.put("ravenemu-saves.json", bytes("{\"v\":3}"), first.etag, false));
-        assertArrayEquals(bytes("{\"v\":2}"), list.content);
-        CloudStore.Fetched second = store.get("ravenemu-saves.json", 1024);
-        assertEquals(200, store.put("ravenemu-saves.json", bytes("{\"v\":3}"), second.etag, false));
-        assertArrayEquals(bytes("{\"v\":3}"), list.content);
-        assertEquals("A file that disappeared does not match either",
-                412, store.put("ravenemu-other.json", bytes("{}"), second.etag, false));
+    @Test public void conditionalWritesAreRefusedBeforeAnyRequest() throws IOException {
+        assertFalse(store.supportsConditionalWrites());
+        assertThrows(IOException.class, () -> store.put("ravenemu-saves.json", bytes("{}"), null, true));
+        assertThrows(IOException.class, () -> store.put("ravenemu-saves.json", bytes("{}"), "old", false));
+        assertTrue(drive.log.isEmpty());
+        assertTrue(drive.files.isEmpty());
+        store.put("ravenemu-saves.json", bytes("{}"), null, false);
+        assertNull(store.get("ravenemu-saves.json", 1024).etag);
     }
 
     @Test public void deletingRemovesOnlyThatFile() throws IOException {
@@ -248,7 +237,7 @@ public final class GoogleDriveHttpTest {
 
     @Test public void aRefusedTokenIsReplacedOnceThenTheAccountMustReconnect() throws IOException {
         drive.validToken = "token-2";
-        assertEquals(201, store.put("ravenemu-saves.json", bytes("{}"), null, true));
+        assertEquals(201, store.put("ravenemu-saves.json", bytes("{}"), null, false));
         assertEquals(List.of("token-1"), tokens.refused);
         drive.validToken = "revoked";
         try {
@@ -260,7 +249,7 @@ public final class GoogleDriveHttpTest {
     }
 
     @Test public void driveErrorsBecomeTheStatusesTheSyncExplains() throws IOException {
-        store.put("ravenemu-saves.json", bytes("{}"), null, true);
+        store.put("ravenemu-saves.json", bytes("{}"), null, false);
         drive.overrideFor = "POST UPLOAD/files?uploadType=multipart";
         drive.override = FakeDrive.error(403, "storageQuotaExceeded");
         assertEquals(507, store.put("ravenemu-a-1.srm", bytes("a"), null, false));
@@ -300,7 +289,7 @@ public final class GoogleDriveHttpTest {
     }
 
     @Test public void everyRequestCarriesTheTokenAndReachesGoogleOnly() throws IOException {
-        store.put("ravenemu-saves.json", bytes("{}"), null, true);
+        store.put("ravenemu-saves.json", bytes("{}"), null, false);
         store.put("ravenemu-saves.json", bytes("{\"v\":1}"), null, false);
         store.get("ravenemu-saves.json", 1024);
         store.delete("ravenemu-saves.json");

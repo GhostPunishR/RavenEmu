@@ -1,5 +1,11 @@
 # Journal des modifications de RavenEmu
 
+## Non publié
+
+- **Sauvegardes** : l’import redemande confirmation si la sauvegarde a changé depuis l’aperçu. Si certains jeux sont illisibles, l’export ZIP peut conserver les autres après confirmation explicite.
+- **WebDAV** : les téléchargements reportés s’affichent comme « en attente ». La synchronisation ne garde plus en mémoire les sauvegardes déjà envoyées.
+- **Google Drive** reste désactivé tant que l’écriture du manifeste partagé n’est pas protégée contre les mises à jour concurrentes.
+
 ## 1.1.1 - 2026-11-23
 
 Correctif (règles de numérotation d'[AGENTS.md](AGENTS.md#numéros-de-version)).

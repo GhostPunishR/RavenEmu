@@ -21,6 +21,9 @@ public final class FakeCloudStore implements CloudStore {
     public Runnable beforeListPut;
     /** No ETag in the answers, as some servers. */
     public boolean noEtags;
+    public boolean noConditionalWrites;
+
+    @Override public boolean supportsConditionalWrites() { return !noConditionalWrites; }
 
     @Override public Fetched get(String name, int maxBytes) {
         log.add("GET " + name);

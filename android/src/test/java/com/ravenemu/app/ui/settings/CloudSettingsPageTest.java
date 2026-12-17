@@ -182,28 +182,19 @@ public final class CloudSettingsPageTest {
         assertTrue(google.calls.isEmpty());
     }
 
-    @Test public void googleDriveSignInCreatesTheFolderThenSyncsTheLibrarysSaves() throws Exception {
+    @Test public void googleDriveCannotSignInWithoutSafeManifestWrites() throws Exception {
         RomLibrary.Entry game = RomLibrary.importRom(files, "Alpha.gb", new byte[0x180]);
         SaveRepository.write(files, game.key, "srm", "progress".getBytes(StandardCharsets.UTF_8));
         PlaybackSettingsActivity activity = open();
         googleButton(activity).performClick();
         settle(activity);
-        CloudAccount stored = CloudAccount.load(context);
-        assertNotNull(stored);
-        assertTrue(stored.isGoogleDrive());
-        assertEquals("player@example.com", stored.user);
-        assertEquals("No password is kept for Google Drive", "", stored.password);
-        CloudManifest list = CloudManifest.parse(FakeGoogleDrive.folder.files.get(CloudManifest.FILE));
-        CloudManifest.Entry entry = list.get(game.key);
-        assertNotNull("The first sync sent the save", entry);
+        assertFalse(CloudAccount.stored(context));
+        assertTrue(FakeGoogleDrive.folder.files.isEmpty());
+        assertTrue(FakeWebDav.folder.log.isEmpty());
         assertArrayEquals("progress".getBytes(StandardCharsets.UTF_8),
-                FakeGoogleDrive.folder.files.get(CloudManifest.fileName(game.key, entry.sha256)));
-        assertTrue("Nothing reaches a WebDAV folder", FakeWebDav.folder.log.isEmpty());
-        assertNotNull(text(activity, "player@example.com · dossier RavenEmu"));
-        assertNotNull(find(activity, view -> view instanceof TextView
-                && ((TextView) view).getText().toString().contains("1 sauvegarde envoyée")));
-        assertEquals("The sync asks Play services for the account's tokens",
-                java.util.Arrays.asList("authorize", "tokens player@example.com"), google.calls);
+                SaveRepository.read(files, game.key, "srm"));
+        assertTrue(((TextView) find(activity, view -> "cloud.error".equals(view.getTag())))
+                .getText().toString().contains("écritures concurrentes"));
     }
 
     @Test public void googlesConsentScreenCancelledStoresNothingUntilAccepted() throws Exception {
@@ -231,8 +222,9 @@ public final class CloudSettingsPageTest {
         googleButton(activity).performClick();
         settle(activity);
         googleResult(activity, Activity.RESULT_OK, new Intent());
-        assertTrue(CloudAccount.load(context).isGoogleDrive());
-        assertNotNull(FakeGoogleDrive.folder.files.get(CloudManifest.FILE));
+        settle(activity);
+        assertFalse(CloudAccount.stored(context));
+        assertTrue(FakeGoogleDrive.folder.files.isEmpty());
     }
 
     @Test public void withoutGooglePlayServicesNothingIsStored() throws Exception {
@@ -250,8 +242,9 @@ public final class CloudSettingsPageTest {
     }
 
     @Test public void signingOutOfGoogleDriveForgetsTheAccountAndKeepsTheDrivesCopy() throws Exception {
+        CloudAccount.googleDrive("player@example.com", true).save(context);
+        FakeGoogleDrive.folder.files.put(CloudManifest.FILE, CloudManifest.empty().toBytes());
         PlaybackSettingsActivity activity = open();
-        googleButton(activity).performClick();
         settle(activity);
         assertTrue(CloudAccount.stored(context));
         described(activity, "Se déconnecter du cloud").performClick();
