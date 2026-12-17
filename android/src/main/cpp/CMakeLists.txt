@@ -19,6 +19,7 @@ FetchContent_GetProperties(ravencore)
 
 add_library(raven_android SHARED
     jni/bridge.c
+    jni/battery_bridge.c
     jni/achievements_bridge.c
     jni/shader_bridge.c
     hardware/audio/audio_pipeline.c
