@@ -141,7 +141,10 @@ public final class GameControlsViewTest {
         assertEquals("Aligned with shoulder buttons", centerY(l), centerY(menu), 0.5f);
         assertTrue("No overlap with L", l.getRight() < menu.getLeft());
         assertTrue("No overlap with R", menu.getRight() < r.getLeft());
-        assertEquals("Only the seven game controls and the menu", 8, controls.getChildCount());
+        int shown = 0;
+        for (int i = 0; i < controls.getChildCount(); i++)
+            if (controls.getChildAt(i).getVisibility() == View.VISIBLE) shown++;
+        assertEquals("Only the seven game controls and the menu", 8, shown);
 
         assertTrue(touch(MotionEvent.ACTION_DOWN, 12, centerX(menu), centerY(menu)));
         assertTrue(touch(MotionEvent.ACTION_UP, 12, centerX(menu), centerY(menu)));
@@ -548,6 +551,129 @@ public final class GameControlsViewTest {
         apply(ControlSettings.DEFAULTS.withScale(80));
         assertTrue(controls.sideWidth() < normal);
         assertEquals(Math.round(120 * 0.8f), labelled("Croix directionnelle").getWidth());
+    }
+
+    /** The Nintendo DS: X above, Y on the left, A on the right and B below,
+     * beside the D-pad; L and R above, as on the GBA. */
+    @Test public void theNintendoDsHasItsFourButtonsInADiamond() {
+        open(320, false, () -> {});
+        assertEquals(View.GONE, labelled("X").getVisibility());
+        assertEquals(View.GONE, labelled("Écran tactile").getVisibility());
+        controls.setConsole("nds");
+        relayout();
+        View x = labelled("X"), y = labelled("Y"), a = labelled("A"), b = labelled("B");
+        View dpad = labelled("Croix directionnelle");
+        assertEquals(View.VISIBLE, x.getVisibility());
+        assertEquals(View.VISIBLE, labelled("L").getVisibility());
+        assertEquals(View.VISIBLE, labelled("R").getVisibility());
+        assertTrue(x.getBottom() <= b.getTop());
+        assertTrue(y.getRight() <= a.getLeft());
+        assertEquals(centerX(x), centerX(b), 1f);
+        assertEquals(centerY(y), centerY(a), 1f);
+        assertTrue("Clear of the D-pad", y.getLeft() > dpad.getRight());
+        double apart = Math.hypot(centerX(x) - centerX(y), centerY(x) - centerY(y));
+        assertTrue("Round buttons that do not touch", apart >= x.getWidth());
+        touch(MotionEvent.ACTION_DOWN, 4, centerX(x), centerY(x));
+        assertEquals(NativeBridge.X, current());
+        touch(MotionEvent.ACTION_UP, 4, centerX(x), centerY(x));
+        touch(MotionEvent.ACTION_DOWN, 5, centerX(y), centerY(y));
+        assertEquals(NativeBridge.Y, current());
+        touch(MotionEvent.ACTION_UP, 5, centerX(y), centerY(y));
+        assertEquals(0, current());
+
+        controls.setConsole("gba");
+        relayout();
+        assertEquals(View.GONE, x.getVisibility());
+        assertEquals(View.VISIBLE, labelled("L").getVisibility());
+        assertTrue("A and B at their places", a.getTop() < b.getTop() && a.getLeft() > b.getLeft());
+    }
+
+    @Test @Config(qualifiers = "en-rUS-w914dp-h411dp-land-mdpi")
+    public void inLandscapeTheDiamondTakesTheRightColumn() {
+        open(914, false, () -> {});
+        controls.setConsole("nds");
+        int stage = 355;
+        controls.measure(View.MeasureSpec.makeMeasureSpec(914, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(stage, View.MeasureSpec.EXACTLY));
+        controls.layout(0, 0, 914, stage);
+        View x = labelled("X"), y = labelled("Y"), a = labelled("A"), b = labelled("B");
+        View dpad = labelled("Croix directionnelle");
+        int column = 914 - Math.round(controls.sideWidth());
+        assertTrue(y.getLeft() >= column && a.getRight() <= 914);
+        float diamond = (x.getTop() + b.getBottom()) / 2f / stage;
+        float middle = (dpad.getTop() + dpad.getBottom()) / 2f / stage;
+        assertEquals("Level with the D-pad", middle, diamond, 0.02f);
+        assertTrue("Clear of the strip", b.getBottom() < stage - GameControlsView.BOTTOM_STRIP);
+        assertTrue(x.getBottom() <= b.getTop() && y.getRight() <= a.getLeft());
+    }
+
+    /** The lower half of the picture is the DS's touch screen: a finger on it
+     * is the stylus, at fractions of the whole picture, even while another
+     * holds the D-pad. */
+    @Test public void theLowerScreenOfThePictureTakesTheStylus() {
+        List<String> stylus = new ArrayList<>();
+        openDsStage(320, 568, 300, stylus);
+        // The picture, 320 by 300, holds the 2:3 frame 200 wide from x = 60.
+        assertFalse("The upper screen is not touched", touch(MotionEvent.ACTION_DOWN, 1, 160, 75));
+        assertFalse("Nor beside the picture", touch(MotionEvent.ACTION_DOWN, 1, 30, 225));
+        assertTrue(stylus.isEmpty());
+        assertTrue(touch(MotionEvent.ACTION_DOWN, 1, 160, 225));
+        touch(MotionEvent.ACTION_MOVE, 1, 110, 180);
+        touch(MotionEvent.ACTION_MOVE, 1, 110, 40);
+        touch(MotionEvent.ACTION_UP, 1, 110, 40);
+        assertEquals(List.of("0.500,0.750", "0.250,0.600", "0.250,0.500", "up"), stylus);
+        assertEquals("No button", 0, current());
+
+        stylus.clear();
+        View dpad = labelled("Croix directionnelle");
+        touch(MotionEvent.ACTION_DOWN, 2, centerX(dpad), centerY(dpad) - 40);
+        assertEquals(NativeBridge.UP, current());
+        touch(MotionEvent.ACTION_POINTER_DOWN | (1 << MotionEvent.ACTION_POINTER_INDEX_SHIFT),
+                new int[]{2, 3}, new float[]{centerX(dpad), 210}, new float[]{centerY(dpad) - 40, 270});
+        assertEquals(List.of("0.750,0.900"), stylus);
+        assertEquals(NativeBridge.UP, current());
+        touch(MotionEvent.ACTION_POINTER_UP | (1 << MotionEvent.ACTION_POINTER_INDEX_SHIFT),
+                new int[]{2, 3}, new float[]{centerX(dpad), 210}, new float[]{centerY(dpad) - 40, 270});
+        assertEquals(List.of("0.750,0.900", "up"), stylus);
+        assertEquals(NativeBridge.UP, current());
+        touch(MotionEvent.ACTION_UP, 2, centerX(dpad), centerY(dpad) - 40);
+        assertEquals(0, current());
+    }
+
+    @Test public void aPausedOrEditedGameLiftsTheStylus() {
+        List<String> stylus = new ArrayList<>();
+        openDsStage(320, 568, 300, stylus);
+        touch(MotionEvent.ACTION_DOWN, 1, 160, 225);
+        controls.setEnabled(false);
+        assertEquals(List.of("0.500,0.750", "up"), stylus);
+        assertFalse(touch(MotionEvent.ACTION_DOWN, 1, 160, 225));
+        controls.setEnabled(true);
+        controls.setEditing(true);
+        assertFalse(touch(MotionEvent.ACTION_DOWN, 1, 160, 225));
+        controls.setEditing(false);
+        controls.setConsole("gba");
+        assertFalse("Not a DS game", touch(MotionEvent.ACTION_DOWN, 1, 160, 225));
+        assertEquals(2, stylus.size());
+    }
+
+    /** The player's stage: the picture at its top, the controls over it all. */
+    private void openDsStage(int width, int height, int pictureHeight, List<String> stylus) {
+        host = Robolectric.buildActivity(Activity.class).setup().visible();
+        android.widget.FrameLayout stage = new android.widget.FrameLayout(host.get());
+        View picture = new View(host.get());
+        stage.addView(picture, new android.widget.FrameLayout.LayoutParams(width, pictureHeight));
+        controls = new GameControlsView(host.get(), changes::add, () -> {});
+        stage.addView(controls, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        controls.setConsole("nds");
+        controls.setTouchPicture(picture, false);
+        controls.setTouchListener((down, x, y) -> stylus.add(down
+                ? String.format(java.util.Locale.ROOT, "%.3f,%.3f", x, y) : "up"));
+        controls.setEnabled(true);
+        host.get().setContentView(stage, new ViewGroup.LayoutParams(width, height));
+        shadowOf(Looper.getMainLooper()).idle();
+        stage.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY));
+        stage.layout(0, 0, width, height);
     }
 
     private void open(int width, boolean shoulders) {

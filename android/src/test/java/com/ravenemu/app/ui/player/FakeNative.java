@@ -32,6 +32,9 @@ public final class FakeNative {
     static int appliedEffect = -1, appliedResampler = -1;
     static String[] openOptions, liveOptions;
     static String openCore;
+    /** A Nintendo DS game: the file the core read; the stylus as last set. */
+    static String openFile;
+    static final List<String> touches = new ArrayList<>();
     static float displayRate;
     static double fps;
     static String message;
@@ -61,6 +64,8 @@ public final class FakeNative {
         settingsApplies = 0; appliedSettings = null; appliedEffect = -1; appliedResampler = -1;
         openOptions = liveOptions = null;
         openCore = null;
+        openFile = null;
+        touches.clear();
         displayRate = 0f;
         fps = 59.727500569606;
         message = null;
@@ -81,6 +86,16 @@ public final class FakeNative {
         else if (sramSize == 0) battery = null;
         else { battery = new byte[sramSize]; Arrays.fill(battery, (byte)0x7f); }
         openCore = system; openOptions = coreOptions.clone(); return null;
+    }
+    /** A DS game read from its file; its SRAM, 1 MiB in RavenCore, as openRom's. */
+    @Implementation protected static String openRomFile(String nativeDir, String filesDir, String system,
+                                                        String romFile, String title, String[] coreOptions) {
+        String failure = openRom(nativeDir, filesDir, system, new byte[0], title, coreOptions);
+        openFile = romFile;
+        return failure;
+    }
+    @Implementation protected static void setTouch(boolean down, float x, float y) {
+        touches.add(down ? String.format(java.util.Locale.ROOT, "%.3f,%.3f", x, y) : "up");
     }
     /** RavenCore's link subsystem: two players, each with a 2-byte SRAM. */
     @Implementation protected static String openLinked(String nativeDir, String filesDir, String system,

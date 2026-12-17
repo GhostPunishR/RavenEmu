@@ -22,9 +22,12 @@ final class GamepadMapper {
         KEYS.put(KeyEvent.KEYCODE_DPAD_RIGHT, NativeBridge.RIGHT);
         KEYS.put(KeyEvent.KEYCODE_BUTTON_A, NativeBridge.A);
         KEYS.put(KeyEvent.KEYCODE_BUTTON_B, NativeBridge.B);
+        // The Nintendo DS's; the Game Boy family ignores them.
+        KEYS.put(KeyEvent.KEYCODE_BUTTON_X, NativeBridge.X);
+        KEYS.put(KeyEvent.KEYCODE_BUTTON_Y, NativeBridge.Y);
         KEYS.put(KeyEvent.KEYCODE_BUTTON_START, NativeBridge.START);
         KEYS.put(KeyEvent.KEYCODE_BUTTON_SELECT, NativeBridge.SELECT);
-        // Shoulders and triggers both reach L/R (GBA); a GB game ignores them.
+        // Shoulders and triggers both reach L/R (GBA, DS); a GB game ignores them.
         KEYS.put(KeyEvent.KEYCODE_BUTTON_L1, NativeBridge.L);
         KEYS.put(KeyEvent.KEYCODE_BUTTON_R1, NativeBridge.R);
         KEYS.put(KeyEvent.KEYCODE_BUTTON_L2, NativeBridge.L);

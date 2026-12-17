@@ -63,7 +63,8 @@ final class PlayerAchievementSession {
 
     void refreshAchievementAccount(boolean force) {
         final RomLibrary.Entry entry = activity.activeEntry;
-        if (entry == null || activity.disposed.get()) return;
+        // No RetroAchievements for a console without them: the Nintendo DS.
+        if (entry == null || activity.disposed.get() || PlayerAchievements.console(entry.system) == 0) return;
         activity.submitIo(() -> {
             final AchievementAccount account = AchievementAccount.load(activity);
             final boolean hardcore = AchievementSettings.load(activity).hardcore;

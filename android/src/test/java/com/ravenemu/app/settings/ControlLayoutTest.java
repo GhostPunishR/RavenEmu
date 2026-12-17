@@ -63,4 +63,20 @@ public final class ControlLayoutTest {
         assertEquals(4000f, ControlLayout.DEFAULT.with(2, 1e9f, Float.NaN).dx(2), 0f);
         assertEquals(0f, ControlLayout.DEFAULT.with(2, 1e9f, Float.NaN).dy(2), 0f);
     }
+
+    /** A layout saved before the Nintendo DS keeps its places; X and Y at theirs. */
+    @Test public void aLayoutOfSevenControlsKeepsItsPlaces() {
+        preferences.edit().putString("controls.layout.portrait", "0,0,12.5,-40,0,0,0,0,0,0,0,0,3,0").commit();
+        ControlLayout read = ControlLayout.load(context, false);
+        assertEquals(12.5f, read.dx(1), 0f);
+        assertEquals(-40f, read.dy(1), 0f);
+        assertEquals(3f, read.dx(6), 0f);
+        assertEquals(0f, read.dx(7), 0f);
+        assertEquals(0f, read.dy(8), 0f);
+        assertEquals(9, ControlLayout.CONTROLS.length);
+        ControlLayout moved = read.with(8, -6f, 2f);
+        moved.save(context, false);
+        assertEquals(moved, ControlLayout.load(context, false));
+        assertEquals(18, ControlLayout.load(context, false).toString().split(",").length);
+    }
 }

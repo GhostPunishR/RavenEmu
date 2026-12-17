@@ -35,6 +35,10 @@ import android.view.ViewGroup;
  * and A/B large, a little below the middle of the columns beside the
  * picture, B lower and to the left of A; L and R in the top corners; Select and Start under the picture; the
  * menu in the bottom right corner, where neo-retropad puts its menu_toggle.
+ *
+ * The Nintendo DS adds X and Y: its four buttons in a diamond where A and B
+ * are (X above, Y on the left, A on the right, B below), L and R as on the
+ * GBA, and its touch screen under every control (TouchScreenView).
  */
 final class GameControlsView extends ViewGroup {
     interface Listener { void onButtonsChanged(int mask); }
@@ -49,14 +53,15 @@ final class GameControlsView extends ViewGroup {
     private final Handler main = new Handler(Looper.getMainLooper());
     private final SparseArray<Runnable> accessibleReleases = new SparseArray<>();
     private final TouchDpad dpad;
-    private final TouchButton a, b, select, start, leftShoulder, rightShoulder;
+    private final TouchButton a, b, select, start, leftShoulder, rightShoulder, xButton, yButton;
     private final GameMenuButton menuButton;
+    private final TouchScreenView touchScreen;
     private final Runnable onMenu;
     /** See footprint(); null until asked for. */
     private View footprint;
     /** The menu's width in dp, between L and R and at the top centre. */
     private static final float MENU_WIDTH = 52f;
-    private boolean shoulders;
+    private boolean shoulders, nintendoDs;
     private int accessibleMask;
     private int reportedMask;
     ControlSettings settings = ControlSettings.DEFAULTS;
@@ -85,6 +90,9 @@ final class GameControlsView extends ViewGroup {
         setClipChildren(false);
         setClipToPadding(false);
         setBackgroundColor(Color.TRANSPARENT);
+        // The lowest child: every control drawn over it wins.
+        touchScreen = new TouchScreenView(this);
+        addView(touchScreen);
         // In ControlLayout.CONTROLS order.
         dpad = new TouchDpad(this);
         a = new TouchButton(this, 1, "A", NativeBridge.A, TouchButton.ROUND);
@@ -93,6 +101,8 @@ final class GameControlsView extends ViewGroup {
         start = new TouchButton(this, 4, "START", NativeBridge.START, TouchButton.PILL);
         leftShoulder = new TouchButton(this, 5, "L", NativeBridge.L, TouchButton.SHOULDER);
         rightShoulder = new TouchButton(this, 6, "R", NativeBridge.R, TouchButton.SHOULDER);
+        xButton = new TouchButton(this, 7, "X", NativeBridge.X, TouchButton.ROUND);
+        yButton = new TouchButton(this, 8, "Y", NativeBridge.Y, TouchButton.ROUND);
         menuButton = new GameMenuButton(this, onMenu);
         addView(dpad);
         addView(a);
@@ -101,9 +111,13 @@ final class GameControlsView extends ViewGroup {
         addView(start);
         addView(leftShoulder);
         addView(rightShoulder);
+        addView(xButton);
+        addView(yButton);
         addView(menuButton);
         leftShoulder.setVisibility(GONE);
         rightShoulder.setVisibility(GONE);
+        xButton.setVisibility(GONE);
+        yButton.setVisibility(GONE);
         menuButton.setVisibility(GONE);
     }
 
@@ -120,6 +134,29 @@ final class GameControlsView extends ViewGroup {
         menuButton.setVisibility(onMenu != null ? VISIBLE : GONE);
         requestLayout();
     }
+
+    /** The open game's console: L and R on the GBA and the Nintendo DS; X, Y
+     * and the touch screen on the DS. */
+    void setConsole(String system) {
+        boolean ds = "nds".equals(system);
+        if (ds != nintendoDs) {
+            releaseAll();
+            nintendoDs = ds;
+            xButton.setVisibility(ds ? VISIBLE : GONE);
+            yButton.setVisibility(ds ? VISIBLE : GONE);
+            touchScreen.setVisibility(ds ? VISIBLE : GONE);
+            requestLayout();
+        }
+        setShoulders(ds || "gba".equals(system));
+    }
+
+    /** Where the touch screen sends the stylus: NativeBridge.setTouch. */
+    void setTouchListener(TouchScreenView.Listener listener) { touchScreen.setListener(listener); }
+
+    /** The DS's picture: `view` is where the renderer draws. */
+    void setTouchPicture(View view, boolean integer) { touchScreen.setPicture(view, integer); }
+
+    void setIntegerScale(boolean integer) { touchScreen.setIntegerScale(integer); }
 
     /** A new size or spacing lays the controls out again, releasing them. */
     void setSettings(ControlSettings next) {
@@ -205,6 +242,7 @@ final class GameControlsView extends ViewGroup {
             main.removeCallbacks(accessibleReleases.valueAt(i));
         accessibleReleases.clear();
         accessibleMask = 0;
+        touchScreen.release();
         for (int i = 0; i < getChildCount(); i++) {
             if (!(getChildAt(i) instanceof TouchControl)) continue;
             TouchControl child = (TouchControl) getChildAt(i);
@@ -292,10 +330,13 @@ final class GameControlsView extends ViewGroup {
         float widthDp = width / getResources().getDisplayMetrics().density;
         setMeasuredDimension(width, resolveSize(dp(desiredHeight(widthDp)), heightSpec));
         measureControls(width, getMeasuredHeight(), false);
+        touchScreen.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
+                MeasureSpec.makeMeasureSpec(getMeasuredHeight(), MeasureSpec.EXACTLY));
     }
 
     @Override protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
         measureControls(right - left, bottom - top, true);
+        touchScreen.layout(0, 0, right - left, bottom - top);
     }
 
     private void measureControls(int widthPx, int heightPx, boolean layout) {
@@ -318,9 +359,15 @@ final class GameControlsView extends ViewGroup {
             float padTop = Math.max(top, Math.min(bottom - 8f - pad, centre - pad / 2f));
             float faceTop = Math.max(top, Math.min(bottom - 8f - faceH, centre - faceH / 2f));
             place(dpad, padLeft, padTop, pad, pad, layout);
-            // A higher and on the right, B lower and to its left, as on the console.
-            place(a, faceLeft + faceW - button, faceTop, button, button, layout);
-            place(b, faceLeft, faceTop + faceH - button, button, button, layout);
+            if (nintendoDs) {
+                float diamond = Math.min(landscapePad(), room);
+                float diamondTop = Math.max(top, Math.min(bottom - 8f - diamond, centre - diamond / 2f));
+                placeDiamond(width - side + (side - diamond) / 2f, diamondTop, diamond, 1f, layout);
+            } else {
+                // A higher and on the right, B lower and to its left, as on the console.
+                place(a, faceLeft + faceW - button, faceTop, button, button, layout);
+                place(b, faceLeft, faceTop + faceH - button, button, button, layout);
+            }
             place(select, width / 2 - 101, bottom + 2, 84, 40, layout);
             place(start, width / 2 + 17, bottom + 2, 84, 40, layout);
             place(leftShoulder, 16, 4, 96, 40, layout);
@@ -333,8 +380,14 @@ final class GameControlsView extends ViewGroup {
             float actionWidth = Math.min(144f, Math.max(60f, width - 44f - size));
             float gap = Math.min(50f, Math.max(8f, width - 168f));
             place(dpad, 16, offset + row * scale, size, size * scale, layout);
-            place(a, width - 28 - button, offset + row * scale, button, button * scale, layout);
-            place(b, width - 28 - actionWidth, offset + (row + size - button) * scale, button, button * scale, layout);
+            if (nintendoDs) {
+                float diamond = Math.min(size, Math.max(60f, width - 48f - size));
+                placeDiamond(width - 16 - diamond, offset + row * scale, diamond, scale, layout);
+            } else {
+                place(a, width - 28 - button, offset + row * scale, button, button * scale, layout);
+                place(b, width - 28 - actionWidth, offset + (row + size - button) * scale, button,
+                        button * scale, layout);
+            }
             place(select, (width - 168 - gap) / 2, offset + (row + size + rows) * scale, 84, 40 * scale, layout);
             place(start, (width + gap) / 2, offset + (row + size + rows) * scale, 84, 40 * scale, layout);
             place(leftShoulder, 16, offset, 96, 40 * scale, layout);
@@ -343,6 +396,16 @@ final class GameControlsView extends ViewGroup {
             // the GBA, alone on the GB/GBC, above the D-pad and A/B on both.
             place(menuButton, (width - MENU_WIDTH) / 2, offset, MENU_WIDTH, 40 * scale, layout);
         }
+    }
+
+    /** The DS's four buttons in a `side` square: X above, Y on the left, A on
+     * the right, B below, as small as they must be not to touch. */
+    private void placeDiamond(float left, float top, float side, float scale, boolean layout) {
+        float button = Math.min(diameter(), side / 2.5f), middle = (side - button) / 2f;
+        place(xButton, left + middle, top, button, button * scale, layout);
+        place(yButton, left, top + middle * scale, button, button * scale, layout);
+        place(a, left + side - button, top + middle * scale, button, button * scale, layout);
+        place(b, left + middle, top + (side - button) * scale, button, button * scale, layout);
     }
 
     /** At its default place moved by the player's offset, never outside this view. */

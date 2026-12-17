@@ -34,6 +34,8 @@ final class PlayerRomLoader {
     /** What the saves' executor read for one game, handed to the GL thread. */
     private static final class GameLoad {
         byte[] rom, battery;
+        /** A Nintendo DS game: the checked file the native side reads; rom is null. */
+        java.io.File romFile;
         List<CheatList.Cheat> cheats;
         String core, stateVariant, nativeDir, dataDir;
         String[] coreOptions;
@@ -60,7 +62,8 @@ final class PlayerRomLoader {
     /** IO thread: the game's files and the settings it opens with. */
     private GameLoad readGame(RomLibrary.Entry entry) throws IOException {
         GameLoad game = new GameLoad();
-        game.rom = RomLibrary.readRom(activity.getFilesDir(), entry);
+        if (RomLibrary.streamed(entry.system)) game.romFile = RomLibrary.verifiedFile(activity.getFilesDir(), entry);
+        else game.rom = RomLibrary.readRom(activity.getFilesDir(), entry);
         game.battery = SaveRepository.read(activity.getFilesDir(), entry.key, "srm");
         try {
             game.cheats = CheatRepository.read(activity.getFilesDir(), entry.key);
@@ -98,12 +101,15 @@ final class PlayerRomLoader {
     private void openGame(RomLibrary.Entry entry, GameLoad game) {
         if (activity.disposed.get()) return;
         activity.undoState = null;
-        String failure = NativeBridge.openRom(game.nativeDir, game.dataDir,
-                game.core, game.rom, entry.title, game.coreOptions);
+        String failure = game.romFile != null
+                ? NativeBridge.openRomFile(game.nativeDir, game.dataDir, game.core, game.romFile.getAbsolutePath(),
+                        entry.title, game.coreOptions)
+                : NativeBridge.openRom(game.nativeDir, game.dataDir, game.core, game.rom, entry.title, game.coreOptions);
         if (failure == null && game.battery != null && !NativeBridge.restoreBattery(game.battery)) {
             failure = fitBattery(game.battery);
         }
-        // Once the SRAM is in: the ROM is identified by its hash.
+        // Once the SRAM is in: the ROM is identified by its hash. A DS game,
+        // without ROM bytes here, has none.
         if (failure == null) activity.achievements.start(game.http, game.account, game.journal,
                 entry.system, game.rom, game.hardcore);
         else activity.achievements.stop();
@@ -171,7 +177,7 @@ final class PlayerRomLoader {
                 activity.gameFps = fps;
                 activity.displayPart.applyDisplayMode();
                 activity.inputPart.releaseInput();
-                activity.gameControls.setShoulders("gba".equals(entry.system));
+                activity.gameControls.setConsole(entry.system);
                 activity.skinPart.updateHeaderMenu();
                 activity.loadedSystem = entry.system;
                 activity.skinPart.showPictureTo(activity.achievementOverlay, entry.system);

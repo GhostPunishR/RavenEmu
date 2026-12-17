@@ -3,6 +3,7 @@ package com.ravenemu.app.ui.player;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import com.ravenemu.app.data.library.RomLibrary;
 import com.ravenemu.app.data.skins.DeltaSkin;
 import com.ravenemu.app.data.skins.DeltaSkinException;
 import com.ravenemu.app.data.skins.DeltaSkins;
@@ -21,6 +22,12 @@ final class PlayerSkins {
      * the settings, it may have changed); classic controls without one. */
     void refreshSkin() {
         if (activity.skinView == null || activity.loadedSystem == null || activity.disposed.get()) return;
+        if (RomLibrary.streamed(activity.loadedSystem)) {
+            // No Delta skin for the Nintendo DS: its controls over the touch screen.
+            ++activity.skinRequest;
+            showClassicControls();
+            return;
+        }
         final DeltaSkin.Console console = DeltaSkins.console(activity.loadedSystem);
         final boolean haptics = ControlSettings.load(activity).haptics;
         final int request = ++activity.skinRequest;
@@ -104,10 +111,17 @@ final class PlayerSkins {
     }
 
     /** The game's picture to RetroAchievements' overlay, so that its corner is
-     * the picture's: RavenCore's frame is 240 by 160 on the GBA, 160 by 144 on
-     * the Game Boy and the Game Boy Color. */
+     * the picture's, and to the DS's touch screen: RavenCore's frame is 256
+     * by 384 on the DS, its two screens one above the other, 240 by 160 on
+     * the GBA, 160 by 144 on the Game Boy and the Game Boy Color. */
     void showPictureTo(AchievementOverlay overlay, String system) {
         if (overlay == null || activity.surface == null) return;
+        if ("nds".equals(system)) {
+            overlay.setPicture(activity.surface, TouchScreenView.FRAME_WIDTH, TouchScreenView.FRAME_HEIGHT,
+                    activity.integerScale);
+            activity.gameControls.setTouchPicture(activity.surface, activity.integerScale);
+            return;
+        }
         final boolean gba = "gba".equals(system);
         overlay.setPicture(activity.surface, gba ? 240 : 160, gba ? 160 : 144, activity.integerScale);
     }

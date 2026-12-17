@@ -9,8 +9,10 @@ import java.util.Locale;
  * default place, one layout for portrait and one for landscape. The view
  * keeps every control inside its own bounds. */
 public final class ControlLayout {
-    /** The controls, in the order of the offsets. */
-    public static final String[] CONTROLS = {"dpad", "a", "b", "select", "start", "l", "r"};
+    /** The controls, in the order of the offsets; X and Y are the Nintendo DS's. */
+    public static final String[] CONTROLS = {"dpad", "a", "b", "select", "start", "l", "r", "x", "y"};
+    /** Before the Nintendo DS: seven controls, the DS's X and Y at their places. */
+    private static final int FORMER_CONTROLS = 7;
     public static final ControlLayout DEFAULT = new ControlLayout(new float[CONTROLS.length * 2]);
     /** Far beyond any screen: a larger stored value is not a layout. */
     private static final float LIMIT = 4000f;
@@ -55,11 +57,12 @@ public final class ControlLayout {
         return landscape ? "controls.layout.landscape" : "controls.layout.portrait";
     }
 
-    /** Fourteen numbers, two per control; anything else is the default layout. */
+    /** Two numbers per control, or the former fourteen; anything else is the
+     * default layout. */
     static ControlLayout parse(String stored) {
         String[] parts = stored.split(",", -1);
-        if (parts.length != CONTROLS.length * 2) return DEFAULT;
-        float[] offsets = new float[parts.length];
+        if (parts.length != CONTROLS.length * 2 && parts.length != FORMER_CONTROLS * 2) return DEFAULT;
+        float[] offsets = new float[CONTROLS.length * 2];
         try {
             for (int i = 0; i < parts.length; i++) {
                 float offset = Float.parseFloat(parts[i].trim());

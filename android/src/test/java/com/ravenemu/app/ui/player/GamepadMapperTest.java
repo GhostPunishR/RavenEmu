@@ -25,6 +25,16 @@ public final class GamepadMapperTest {
         assertEquals(NativeBridge.START | NativeBridge.R, mapper.mask());
     }
 
+    /** The Nintendo DS's X and Y, from the controller's own. */
+    @Test public void xAndYReachTheCore() {
+        GamepadMapper mapper = new GamepadMapper();
+        assertTrue(mapper.key(KeyEvent.KEYCODE_BUTTON_X, DOWN, 0));
+        assertTrue(mapper.key(KeyEvent.KEYCODE_BUTTON_Y, DOWN, 0));
+        assertEquals(NativeBridge.X | NativeBridge.Y, mapper.mask());
+        assertTrue(mapper.key(KeyEvent.KEYCODE_BUTTON_X, UP, 0));
+        assertEquals(NativeBridge.Y, mapper.mask());
+    }
+
     @Test public void keyRepeatDoesNotPressAgainAndOtherKeysStayWithTheSystem() {
         GamepadMapper mapper = new GamepadMapper();
         assertFalse(mapper.key(KeyEvent.KEYCODE_BUTTON_B, DOWN, 3));
