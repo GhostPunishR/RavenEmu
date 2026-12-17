@@ -2,7 +2,7 @@
 
 ## RavenEmu et RavenCore
 
-Copyright (C) 2026 GhostPunishR. Licence GNU Affero General Public License, version 3 (onglet « AGPLv3 »). RavenCore reste le moteur d’émulation GB, GBC et GBA.
+Copyright (C) 2026 GhostPunishR. Licence GNU Affero General Public License, version 3 (onglet « AGPLv3 »). RavenCore reste le moteur d’émulation GB, GBC, GBA et Nintendo DS. Son processeur ARM et son cœur Nintendo DS sont écrits pour RavenCore d’après la documentation publique GBATEK, sans code, table ni donnée d’un autre émulateur et sans BIOS ni firmware de Nintendo.
 
 - [RavenEmu](https://github.com/GhostPunishR/RavenEmu)
 - [RavenCore](https://github.com/GhostPunishR/RavenCore)
@@ -26,7 +26,7 @@ RavenEmu n’est pas le frontend officiel de RetroArch. Le portage ciblé de ces
 
 ## Interface Libretro (libretro.h)
 
-Copyright (C) 2010-2024 The RetroArch team. Licence MIT (onglet « MIT »). Source : `libretro-common@a3194c18ba65ef89734e1898a2f61403c255d368`, via `RavenCore@25982804f3502f2c3397829cfe720c139c635f38`. L’ABI Libretro est indépendante du frontend RetroArch.
+Copyright (C) 2010-2024 The RetroArch team. Licence MIT (onglet « MIT »). Source : `libretro-common@a3194c18ba65ef89734e1898a2f61403c255d368`, via `RavenCore@0aaa9faa1c0987c9f5a62e6788f1053b5cc365e3`. L’ABI Libretro est indépendante du frontend RetroArch.
 
 ## Effets d’écran Lissage net et Grille LCD
 

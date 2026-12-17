@@ -151,8 +151,8 @@ The test SDK is resolved through Gradle;
 the application remains Java-only, without Kotlin or Compose.
 
 The build should package `libraven_android.so`,
-`libravenemu_gbc_libretro.so` (Game Boy Color, which runs Game Boy games too) and
-`libravenemu_gba_libretro.so`. They are compiled for ARM64 only. The cores take
+`libravenemu_gbc_libretro.so` (Game Boy Color, which runs Game Boy games too),
+`libravenemu_gba_libretro.so` and `libravenemu_nds_libretro.so` (Nintendo DS). They are compiled for ARM64 only. The cores take
 the `lib` prefix in the APK only: Android installs from a non-debuggable
 (Release) APK nothing but `lib*.so`, and the player loads these names.
 

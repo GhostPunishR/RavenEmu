@@ -28,8 +28,9 @@ cmake --build build/native-frontend --parallel 2
 ctest --test-dir build/native-frontend --output-on-failure
 ```
 
-La compilation complète construit aussi les deux cores Libretro de RavenCore
-(`ravenemu_gbc_libretro` pour la Game Boy Color et la Game Boy, `ravenemu_gba_libretro`) et
+La compilation complète construit aussi les trois cores Libretro de RavenCore
+(`ravenemu_gbc_libretro` pour la Game Boy Color et la Game Boy, `ravenemu_gba_libretro`,
+`ravenemu_nds_libretro` pour la Nintendo DS) et
 les tests des pilotes natifs (`tests/hardware/`) et du pont JNI (`tests/jni/`).
 
 Un core est une bibliothèque partagée (`.so`) et doit être chargé par un frontend.
