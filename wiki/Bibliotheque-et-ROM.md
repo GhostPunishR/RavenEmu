@@ -4,7 +4,7 @@ Cette page décrit l'application Android native.
 
 ## Import d'un fichier
 
-Le bouton **+** ouvre le sélecteur de documents Android. Les extensions `.gb`, `.gbc` et `.gba` sont acceptées. Les fichiers vides, invalides ou de plus de **32 Mio** sont refusés.
+Le bouton **+** ouvre le sélecteur de documents Android. Les extensions `.gb`, `.gbc`, `.gba` et `.nds` sont acceptées. Les fichiers vides, invalides ou de plus de **32 Mio** sont refusés, **512 Mio** pour un jeu Nintendo DS. Un jeu DS est copié par morceaux, sans être chargé entier en mémoire, puis vérifié avant d'entrer dans la bibliothèque.
 
 Chaque ROM correctement chargée est copiée dans l'espace privé de l'application. L'index conserve ses métadonnées et sa console. Son empreinte **SHA-256** identifie le contenu : importer la même ROM ne crée pas de doublon, même si son nom change.
 
@@ -24,9 +24,9 @@ Le parcours est borné à :
 | Dossiers | 128 |
 | Profondeur | 8 niveaux |
 | ROM candidates | 256 |
-| Données lues | 256 Mio |
+| Données lues | 256 Mio, plus 4 Gio de jeux Nintendo DS |
 
-Le bilan distingue jeux ajoutés, ROM réparées, doublons, ROM invalides, éléments illisibles et fichiers ignorés. Une limite atteinte est signalée. Importez un sous-dossier séparément si nécessaire.
+Un jeu Nintendo DS n'est copié que s'il reste au moins 256 Mio libres sur l'appareil après lui. Le bilan distingue jeux ajoutés, ROM réparées, doublons, ROM invalides, éléments illisibles et fichiers ignorés. Une limite atteinte est signalée. Importez un sous-dossier séparément si nécessaire.
 
 L'application n'obtient pas d'accès global au stockage ni d'autorisation permanente sur le dossier : elle garde ses propres copies. Déplacer ou supprimer l'original ne retire donc pas automatiquement le jeu importé.
 

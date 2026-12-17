@@ -59,6 +59,9 @@ documentation et le README sur l'application native.
   publication restent à décider ([RELEASING.md](RELEASING.md)).
 - **iOS** : retiré sur décision du propriétaire, à reconstruire sur l'API C
   du frontend si un jour il est demandé.
+- **Nintendo DS** (nouveauté, pas un écart de la bêta) : voir
+  [le lot DS-1](#nintendo-ds-lot-ds-1--ravennds-dans-lapplication) pour ce
+  qui reste à faire.
 
 ## Jalons et critères d'acceptation
 
@@ -1963,6 +1966,75 @@ et l'utiliser à la place du carillon.
   oublie l'attente, cri pour un succès et une fin de jeu mais pas pour le
   lancement, silence avec Son des succès ou le son du jeu coupés, cri seul sans
   popup). `UnlockChimeTest` est retiré avec le carillon.
+
+## Nintendo DS, lot DS-1 : RavenNDS dans l'application
+
+Demande du propriétaire (17 décembre 2026) : intégrer le cœur Nintendo DS de
+RavenCore à RavenEmu pour l'essayer, avec une catégorie DS dans la
+bibliothèque et l'icône de la console. La DS n'existait pas dans la bêta :
+c'est une nouveauté, pas un travail de parité.
+
+- **RavenCore** épinglé à `0aaa9fa` (RavenCore #96 : codes Action Replay DS
+  et cartouches à infrarouge). Le cœur `ravenemu_nds_libretro`, écrit pour
+  RavenCore d'après GBATEK, est construit et empaqueté avec les deux autres
+  (`libravenemu_nds_libretro.so`), contrôlé par la CI comme eux. Les états
+  instantanés pris avant ce changement ne se rechargent pas, comme à chaque
+  nouvelle révision de RavenCore ; les sauvegardes de cartouche ne changent pas.
+- **Frontend C** : `raven_frontend_load_rom_file` ouvre un jeu depuis son
+  fichier, projeté en lecture seule (`mmap`), jusqu'à 512 Mio, sans copie ;
+  le cœur garde ses données à lui. Tests : `raven_frontend_rom_file` (faux
+  cœur : fichier absent, vide, trop grand, dossier) et
+  `raven_frontend_nds_core` (le vrai cœur sur une ROM DS de 4 Kio écrite pour
+  le test : 256 × 384, cadence, fréquence audio, pointeur lu, disposition
+  côte à côte, état et SRAM de 1 Mio).
+- **Pont JNI** : `openRomFile`, et `setTouch` pour l'écran tactile. Le point
+  passe par l'entrée atomique (`raven_input`) et le core le lit comme le
+  pointeur Libretro au début de chaque image ; une touche plus brève qu'une
+  image arrive quand même au jeu. L'état d'un jeu DS pèse 8,3 Mo : les
+  images préventives sont coupées au-delà de 2 Mio d'état, avec un message
+  si elles étaient demandées.
+- **Bibliothèque** : les fichiers `.nds` ont leur page « Nintendo DS », avec un
+  pictogramme propre à RavenEmu (console ouverte sur ses deux écrans, croix et
+  boutons), sur les jaquettes et dans la barre des consoles. Un jeu DS est
+  copié en flux à côté de la bibliothèque pendant que son identité (SHA-256
+  avec la plateforme, comme les autres) est calculée et son en-tête vérifié
+  comme le cœur le vérifie (CRC16, binaires ARM9 et ARM7 dans la ROM et en
+  mémoire), puis déplacé en place. L'import de dossier copie les jeux DS dans
+  un budget de 4 Gio et tant que 256 Mio restent libres. L'export des
+  sauvegardes lit la ROM par morceaux pour la nommer. Pas de câble link.
+- **Lecteur** : le jeu est relu (taille et empreinte) avant chaque partie,
+  puis ouvert depuis son fichier. Commandes classiques : A, B, X et Y en
+  losange, L et R ; X et Y se déplacent comme les autres boutons (la
+  disposition enregistrée passe de 7 à 9 commandes, l'ancienne se lit telle
+  quelle). Les manettes envoient X et Y. L'écran tactile est la moitié basse
+  de l'image, placée comme le rendu la dessine (`AchievementOverlay.fit`) ; un
+  doigt y fait le stylet pendant qu'un autre tient la croix, un bouton posé
+  dessus reste prioritaire, et la pause, le menu ou le déplacement des boutons
+  relèvent le stylet.
+- Tests : `RomLibraryStreamTest`, `RomMetadataTest`, `FolderImportTest`,
+  `LinkCableTest` (import, en-tête, doublons, réparation, pas de câble),
+  `GameControlsViewTest` (losange en portrait et paysage, écran tactile,
+  deux doigts, pause), `PlayerNintendoDsTest` (jeu ouvert depuis son
+  fichier, commandes, fichier abîmé refusé), `ControlLayoutTest`,
+  `GamepadMapperTest`, `ConsoleSettingsTest`, `RavenIconTest`, et
+  `test_input_driver` côté C.
+
+Écarts restants, à faire :
+
+- **Validation sur téléphone** : image, son, cadence, tactile et sauvegardes
+  avec des jeux DS libres (homebrew) ; aucune ROM commerciale n'est fournie
+  ni téléchargée.
+- **Disposition des écrans** : l'un au-dessus de l'autre seulement ; le cœur
+  sait aussi côte à côte, inversés ou un seul écran
+  (`ravenemu_nds_screen_layout`), sans réglage dans l'application.
+- **Réglages** : langue de la console (en français, la langue que le
+  frontend annonce au cœur) et rendu 3D sur un second fil (actif), sans
+  page dans **Paramètres**.
+- **Couvercle** (L2 dans RavenCore), **microphone** : pas de commande.
+- **Skins Delta** et **RetroAchievements** : pas pour la DS ; le lecteur
+  prend les commandes classiques et ne lit pas la ROM pour les succès.
+- **Jeux chiffrés** : le cœur refuse les ROM dont la zone sécurisée est
+  encore chiffrée, qui demanderaient le BIOS de Nintendo.
 
 ## Rotation du lecteur Android et session en mémoire
 

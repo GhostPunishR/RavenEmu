@@ -8,8 +8,11 @@ Cette page décrit le lecteur de l'application Android native.
 |---|---|
 | Game Boy et Game Boy Color | Croix directionnelle, A, B, Start et Select |
 | Game Boy Advance | Les mêmes commandes, avec L et R |
+| Nintendo DS | Croix, A, B, X et Y en losange, L, R, Start, Select et l'écran du bas tactile |
 
 La croix prend en charge le glissement et les diagonales. Les boutons sont relâchés quand le lecteur est fermé ou que l'application passe en arrière-plan.
+
+En Nintendo DS, l'écran du bas de l'image répond au doigt comme le stylet : un doigt le touche pendant qu'un autre tient la croix ou un bouton. Le toucher est relâché quand le jeu est en pause ou que les commandes sont déplacées. Une manette Android envoie aussi X et Y. Les skins `.deltaskin` ne sont pas encore proposés pour la DS : ses commandes restent les commandes classiques.
 
 En portrait, le bouton **Menu** est seul au centre d'une rangée au-dessus de la croix et de A/B, pour les trois consoles : entre L et R en Game Boy Advance.
 

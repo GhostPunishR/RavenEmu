@@ -1,6 +1,6 @@
 # RavenEmu
 
-Bienvenue dans la documentation de **RavenEmu**, émulateur Game Boy, Game Boy Color et Game Boy Advance. L'application Android est native : une interface Java, un frontend C et les cores Libretro des moteurs C++20 du dépôt [RavenCore](https://github.com/GhostPunishR/RavenCore). Le projet se construit depuis la [racine du dépôt](https://github.com/GhostPunishR/RavenEmu).
+Bienvenue dans la documentation de **RavenEmu**, émulateur Game Boy, Game Boy Color et Game Boy Advance, avec la Nintendo DS à l'essai. L'application Android est native : une interface Java, un frontend C et les cores Libretro des moteurs C++20 du dépôt [RavenCore](https://github.com/GhostPunishR/RavenCore). Le projet se construit depuis la [racine du dépôt](https://github.com/GhostPunishR/RavenEmu).
 
 Depuis le 6 novembre 2026, cette application remplace la bêta Kotlin/Compose, retirée du dépôt avec l'application iOS.
 
@@ -11,7 +11,7 @@ Depuis le 6 novembre 2026, cette application remplace la bêta Kotlin/Compose, r
 | Android 8.0 et plus, ARM64 | Disponible : [télécharger l'APK officiel](https://github.com/GhostPunishR/RavenEmu/releases/latest) |
 | PC (Windows, Linux, macOS) | Préversion, dans le dépôt [RavenEmuDSK](https://github.com/GhostPunishR/RavenEmuDSK) |
 
-Pas encore dans l'application native : le câble link sans fil entre deux téléphones, l'avance rapide, le retour arrière et la capture d'écran. La compatibilité GBC/GBA, les performances sur téléphone et les déblocages RetroAchievements nécessitent encore des validations. Un build réussi n'atteste pas du fonctionnement de chaque jeu.
+Pas encore dans l'application native : le câble link sans fil entre deux téléphones, l'avance rapide, le retour arrière et la capture d'écran. La compatibilité GBC/GBA et Nintendo DS, les performances sur téléphone et les déblocages RetroAchievements nécessitent encore des validations. Un build réussi n'atteste pas du fonctionnement de chaque jeu.
 
 ## Commencer
 
