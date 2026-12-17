@@ -6,7 +6,11 @@ pilotes natifs.
 
 - `src/libretro_host.c` : charge dynamiquement un core Libretro, établit les callbacks
   de vidéo, audio et commandes, charge une ROM en mémoire, exécute des images,
-  expose la SRAM et la sérialisation des états.
+  expose la SRAM et la sérialisation des états. Son état est dans
+  `src/libretro_host.h`, privé au frontend.
+- `src/core_options.c` : les options déclarées par le core et la valeur choisie
+  pour chacune.
+- `src/preemptive_frames.c` : les images préventives (voir plus bas).
 - `src/frame_clock.c` et `src/frame_pacer.c` : horloge et cadence des images.
 - `src/achievements.c` : RetroAchievements sur le SDK rcheevos (voir plus bas).
 - `include/ravenemu/` : API stable côté application (sans dépendre des

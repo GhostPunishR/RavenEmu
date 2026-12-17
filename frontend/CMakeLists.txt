@@ -15,7 +15,8 @@ FetchContent_Declare(ravencore
     GIT_SHALLOW FALSE)
 FetchContent_MakeAvailable(ravencore)
 
-add_library(raven_frontend STATIC src/libretro_host.c src/frame_clock.c src/frame_pacer.c)
+add_library(raven_frontend STATIC src/libretro_host.c src/core_options.c src/preemptive_frames.c
+    src/frame_clock.c src/frame_pacer.c)
 target_compile_features(raven_frontend PUBLIC c_std_11)
 # RavenCore's own version, for the User-Agent RetroAchievements asks clients to send.
 get_directory_property(RAVEN_CORE_VERSION DIRECTORY "${ravencore_SOURCE_DIR}" DEFINITION PROJECT_VERSION)
