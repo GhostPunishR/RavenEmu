@@ -392,6 +392,7 @@ public final class HomeActivity extends Activity implements RavenTheme.Host {
     private void showDetails(RomLibrary.Entry entry) {
         if (destroyed || (details != null && details.isShowing())) return;
         float density = getResources().getDisplayMetrics().density;
+        GameDetailsSheet dialog = new GameDetailsSheet(this);
         LinearLayout panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
         panel.setPadding(dp(20), dp(12), dp(20), dp(16));
@@ -408,6 +409,30 @@ public final class HomeActivity extends Activity implements RavenTheme.Host {
         panel.addView(title);
         panel.addView(text(pageTitle(entry.system), 13, theme.secondary));
 
+        addCoverRow(panel, entry, dialog);
+        addPlayButtons(panel, entry, dialog, density);
+        saves.addSection(panel, entry, () -> {
+            GameDetailsSheet sheet = details;
+            if (sheet != null) sheet.dismiss();
+        });
+
+        // Keep every action reachable in landscape and with large system text.
+        NestedScrollView scroll = new NestedScrollView(this);
+        scroll.addView(panel);
+        dialog.setContentView(scroll);
+        details = dialog;
+        detailsKey = entry.key;
+        dialog.setOnDismissListener(ignored -> {
+            if (details == dialog) { details = null; detailsKey = null; }
+        });
+        Button close = action("Fermer");
+        panel.addView(close, new LinearLayout.LayoutParams(-1, dp(48)));
+        close.setOnClickListener(view -> dialog.dismiss());
+        dialog.show();
+    }
+
+    /** The sheet's cover beside its two actions: another image, or none. */
+    private void addCoverRow(LinearLayout panel, RomLibrary.Entry entry, GameDetailsSheet dialog) {
         LinearLayout coverRow = new LinearLayout(this);
         coverRow.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams spacing = new LinearLayout.LayoutParams(-1, -2);
@@ -443,51 +468,6 @@ public final class HomeActivity extends Activity implements RavenTheme.Host {
         TextView removeCover = text("Retirer la jaquette", 12, theme.accent);
         removeCover.setPadding(dp(8), dp(8), 0, dp(8));
         controls.addView(removeCover);
-
-        Button play = action("Jouer");
-        play.setTextColor(theme.background);
-        play.setBackground(shape(theme.accent, 12, density));
-        LinearLayout.LayoutParams playParams = new LinearLayout.LayoutParams(-1, dp(48));
-        playParams.topMargin = dp(16);
-        panel.addView(play, playParams);
-        // The beta's second button: a game alongside, joined by the link cable.
-        Button linked = action("Jouer à deux (câble link)");
-        linked.setTextColor(theme.accent);
-        GradientDrawable linkedOutline = new GradientDrawable();
-        linkedOutline.setCornerRadius(12 * density);
-        linkedOutline.setStroke(Math.max(1, dp(1)), theme.accent);
-        linked.setBackground(linkedOutline);
-        LinearLayout.LayoutParams linkedParams = new LinearLayout.LayoutParams(-1, dp(48));
-        linkedParams.topMargin = dp(8);
-        panel.addView(linked, linkedParams);
-        saves.addSection(panel, entry, () -> {
-            GameDetailsSheet sheet = details;
-            if (sheet != null) sheet.dismiss();
-        });
-
-        // Keep every action reachable in landscape and with large system text.
-        NestedScrollView scroll = new NestedScrollView(this);
-        scroll.addView(panel);
-        GameDetailsSheet dialog = new GameDetailsSheet(this);
-        dialog.setContentView(scroll);
-        details = dialog;
-        detailsKey = entry.key;
-        dialog.setOnDismissListener(ignored -> {
-            if (details == dialog) { details = null; detailsKey = null; }
-        });
-        Button close = action("Fermer");
-        panel.addView(close, new LinearLayout.LayoutParams(-1, dp(48)));
-        close.setOnClickListener(view -> dialog.dismiss());
-        play.setOnClickListener(view -> {
-            dialog.dismiss();
-            CloudSaves.markInPlay(entry.key);
-            startActivity(new Intent(this, PlayerActivity.class)
-                    .putExtra(PlayerActivity.EXTRA_ROM_KEY, entry.key));
-        });
-        linked.setOnClickListener(view -> {
-            dialog.dismiss();
-            choosePartner(entry);
-        });
         changeCover.setOnClickListener(view -> {
             dialog.dismiss();
             selectedCoverKey = entry.key;
@@ -506,7 +486,37 @@ public final class HomeActivity extends Activity implements RavenTheme.Host {
                 });
             });
         });
-        dialog.show();
+    }
+
+    /** "Jouer", then the beta's second button: a game alongside, joined by
+     * the link cable. */
+    private void addPlayButtons(LinearLayout panel, RomLibrary.Entry entry, GameDetailsSheet dialog,
+                                float density) {
+        Button play = action("Jouer");
+        play.setTextColor(theme.background);
+        play.setBackground(shape(theme.accent, 12, density));
+        LinearLayout.LayoutParams playParams = new LinearLayout.LayoutParams(-1, dp(48));
+        playParams.topMargin = dp(16);
+        panel.addView(play, playParams);
+        Button linked = action("Jouer à deux (câble link)");
+        linked.setTextColor(theme.accent);
+        GradientDrawable linkedOutline = new GradientDrawable();
+        linkedOutline.setCornerRadius(12 * density);
+        linkedOutline.setStroke(Math.max(1, dp(1)), theme.accent);
+        linked.setBackground(linkedOutline);
+        LinearLayout.LayoutParams linkedParams = new LinearLayout.LayoutParams(-1, dp(48));
+        linkedParams.topMargin = dp(8);
+        panel.addView(linked, linkedParams);
+        play.setOnClickListener(view -> {
+            dialog.dismiss();
+            CloudSaves.markInPlay(entry.key);
+            startActivity(new Intent(this, PlayerActivity.class)
+                    .putExtra(PlayerActivity.EXTRA_ROM_KEY, entry.key));
+        });
+        linked.setOnClickListener(view -> {
+            dialog.dismiss();
+            choosePartner(entry);
+        });
     }
 
     /** A grid tile's cover, in pixels, for the library's current width
