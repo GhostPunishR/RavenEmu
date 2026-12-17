@@ -80,11 +80,13 @@ La liste est gardée dans le stockage privé de l'application, au format de Rave
 
 Les deux contiennent la même sauvegarde de cartouche ; seule l'extension change. Le fichier reprend le nom complet de la ROM.
 
-**Toute la bibliothèque** : dans le menu **⋮** de la bibliothèque, **Exporter toutes les sauvegardes (.zip)** réunit, pour chaque jeu qui en a, la sauvegarde de cartouche, les emplacements d'état occupés et leurs miniatures. Chaque jeu a son dossier, au nom de sa ROM.
+**Toute la bibliothèque** : dans le menu **⋮** de la bibliothèque, **Exporter toutes les sauvegardes (.zip)** réunit, pour chaque jeu qui en a, la sauvegarde de cartouche. Chaque jeu a son dossier, au nom de sa ROM. Les états instantanés et leurs miniatures ne sont pas inclus.
 
-Choisissez ensuite une destination avec le sélecteur Android. Chaque dossier du ZIP comporte un manifeste versionné, l'empreinte de la ROM et les sommes de contrôle des fichiers. **Il ne contient aucune ROM.** Conservez aussi votre propre copie de celles-ci.
+Choisissez ensuite une destination avec le sélecteur Android. Si une ROM ou une sauvegarde est illisible, RavenEmu indique quels jeux sont ignorés et demande votre accord avant d’écrire une archive partielle. Chaque dossier du ZIP comporte un manifeste versionné, l'empreinte de la ROM et les sommes de contrôle des fichiers. **Il ne contient aucune ROM.** Conservez aussi votre propre copie de celles-ci.
 
 ## Importer
+
+Si la sauvegarde de cartouche a changé après l’aperçu, RavenEmu demande une nouvelle confirmation avant de la remplacer.
 
 Dans la fiche du jeu cible, touchez **Importer**, puis sélectionnez :
 

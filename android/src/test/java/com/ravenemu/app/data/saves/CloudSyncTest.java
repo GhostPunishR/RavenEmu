@@ -172,9 +172,23 @@ public final class CloudSyncTest {
         assertNull(phone.saves.get(ZELDA));
         assertNull(state.base(ZELDA));
         assertEquals(0, state.lastDownloaded);
+        assertEquals(1, state.lastDeferred);
         phone.inPlay.clear();
         state = sync(phone, state, 3);
+        assertEquals(0, state.lastDeferred);
+        assertEquals(1, state.lastDownloaded);
         assertArrayEquals(save("cloud"), phone.saves.get(ZELDA));
+    }
+
+    @Test public void aStoreWithoutAtomicWritesIsNeverSyncedOrInitialized() {
+        cloud.noConditionalWrites = true;
+        phone.saves.put(ZELDA, save("local"));
+        assertNotNull(CloudSync.verify(cloud));
+        CloudSyncState state = sync(phone, CloudSyncState.empty("a"), 1);
+        assertFalse(state.lastError.isEmpty());
+        assertTrue(cloud.log.isEmpty());
+        assertTrue(cloud.files.isEmpty());
+        assertArrayEquals(save("local"), phone.saves.get(ZELDA));
     }
 
     @Test public void anUnreadableSaveIsSkippedAndTheOthersStillSync() throws Exception {

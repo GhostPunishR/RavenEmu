@@ -24,6 +24,9 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
 import java.util.concurrent.ExecutorService;
 
 /** The game sheet's « Sauvegardes » section, after the beta's
@@ -70,7 +73,6 @@ final class SaveTransferUi {
     void destroy() {
         destroyed = true;
         if (review != null) review.dismiss();
-        review = null;
     }
 
     /** Adds the section under the sheet's actions; `close` dismisses the sheet. */
@@ -224,37 +226,117 @@ final class SaveTransferUi {
         busy = true;
         File files = host.getFilesDir();
         io.execute(() -> {
-            String message;
+            File archive = null;
+            List<String> skipped = new ArrayList<>();
             try {
-                // Do not truncate the selected document if any source is unreadable.
-                File archive = File.createTempFile("saves-", ".zip", host.getCacheDir());
+                archive = File.createTempFile("saves-", ".zip", host.getCacheDir());
                 int count;
                 try {
                     count = SaveTransfer.exportLibrary(RomLibrary.list(files), entry -> {
-                        byte[] battery = SaveRepository.read(files, entry.key, "srm");
-                        if (battery == null) return null;
-                        String sha = SaveTransfer.sha256(RomLibrary.readRom(files, entry));
-                        return new SaveTransfer.Game(entry.title, entry.system, sha, battery);
+                        try {
+                            byte[] battery = SaveRepository.read(files, entry.key, "srm");
+                            if (battery == null) return null;
+                            String sha = SaveTransfer.sha256(RomLibrary.readRom(files, entry));
+                            return new SaveTransfer.Game(entry.title, entry.system, sha, battery);
+                        } catch (IOException unreadable) {
+                            skipped.add(RomLibrary.displayTitle(entry.title));
+                            return null;
+                        }
                     }, Files.newOutputStream(archive.toPath()));
-                    try (OutputStream out = host.getContentResolver().openOutputStream(uri, "wt")) {
-                        if (out == null) throw new IOException("Destination d'export inaccessible.");
-                        Files.copy(archive.toPath(), out);
-                    }
-                } finally {
-                    Files.deleteIfExists(archive.toPath());
+                } catch (SaveTransfer.EmptyLibrary empty) {
+                    if (skipped.isEmpty()) throw empty;
+                    throw new IOException("Aucune sauvegarde exportable. Jeux illisibles : " + skippedGames(skipped),
+                            empty);
                 }
-                message = count == 1 ? "Sauvegardes d'un jeu exportées" : "Sauvegardes de " + count + " jeux exportées";
+                if (skipped.isEmpty()) {
+                    copyArchive(uri, archive, count, 0);
+                } else {
+                    File staged = archive;
+                    archive = null; // The dialog (or its confirmed copy) owns the temporary file.
+                    host.runOnUiThread(() -> reviewPartialExport(uri, staged, count, skipped));
+                }
             } catch (IOException | RuntimeException failure) {
-                message = "Export impossible : " + reason(failure);
+                finishExport("Export impossible : " + reason(failure));
+            } finally {
+                discardArchive(archive);
             }
-            final String result = message;
-            ui(() -> { busy = false; toast(result); });
         });
     }
 
+    private void reviewPartialExport(Uri uri, File archive, int count, List<String> skipped) {
+        if (destroyed || host.isFinishing()) {
+            io.execute(() -> discardArchive(archive));
+            return;
+        }
+        AlertDialog dialog = new AlertDialog.Builder(host)
+                .setTitle("Exporter une archive partielle ?")
+                .setMessage("Sauvegardes exportables : " + count + ". Jeux ignorés (ROM ou sauvegarde illisible) : "
+                        + skippedGames(skipped) + ".")
+                .setNegativeButton("Annuler", null)
+                .setPositiveButton("Exporter les sauvegardes lisibles", (confirmed, which) -> {
+                    review = null; // The queued copy now owns the temporary file.
+                    io.execute(() -> {
+                        try {
+                            copyArchive(uri, archive, count, skipped.size());
+                        } finally {
+                            discardArchive(archive);
+                        }
+                    });
+                }).create();
+        review = dialog;
+        dialog.setOnDismissListener(ignored -> {
+            if (review != dialog) return;
+            review = null;
+            busy = false;
+            io.execute(() -> discardArchive(archive));
+        });
+        dialog.show();
+    }
+
+    private void copyArchive(Uri uri, File archive, int count, int skipped) {
+        try (OutputStream out = host.getContentResolver().openOutputStream(uri, "wt")) {
+            if (out == null) throw new IOException("Destination d'export inaccessible.");
+            Files.copy(archive.toPath(), out);
+        } catch (IOException | RuntimeException failure) {
+            finishExport("Export impossible : " + reason(failure));
+            return;
+        }
+        String result = count == 1 ? "Sauvegardes d'un jeu exportées" : "Sauvegardes de " + count + " jeux exportées";
+        if (skipped > 0) result += skipped == 1 ? " · 1 jeu ignoré" : " · " + skipped + " jeux ignorés";
+        finishExport(result);
+    }
+
+    private static String skippedGames(List<String> games) {
+        int shown = Math.min(5, games.size());
+        String names = String.join(", ", games.subList(0, shown));
+        return games.size() == shown ? names : names + " (et " + (games.size() - shown) + " autres)";
+    }
+
+    private static void discardArchive(File archive) {
+        if (archive == null) return;
+        try {
+            Files.deleteIfExists(archive.toPath());
+        } catch (IOException ignored) {
+            // The cache can be cleared independently of the user's export.
+        }
+    }
+
+    private void finishExport(String message) {
+        ui(() -> { busy = false; toast(message); });
+    }
+
     private static boolean hasSave(File files) throws IOException {
-        for (RomLibrary.Entry entry : RomLibrary.list(files))
-            if (SaveRepository.read(files, entry.key, "srm") != null) return true;
+        IOException unreadable = null;
+        for (RomLibrary.Entry entry : RomLibrary.list(files)) {
+            try {
+                if (SaveRepository.read(files, entry.key, "srm") != null) return true;
+            } catch (IOException failure) {
+                if (unreadable == null)
+                    unreadable = new IOException(RomLibrary.displayTitle(entry.title) + " : " + reason(failure),
+                            failure);
+            }
+        }
+        if (unreadable != null) throw unreadable;
         return false;
     }
 
@@ -274,7 +356,8 @@ final class SaveTransferUi {
                     payload = SaveTransfer.read(in, name, romSha, game.system);
                 }
                 byte[] current = SaveRepository.read(files, key, "srm");
-                ui(() -> { busy = false; showReview(game, payload, current); });
+                String expected = saveDigest(current);
+                ui(() -> { busy = false; showReview(game, payload, current, expected, false); });
             } catch (IOException | RuntimeException failure) {
                 ui(() -> { busy = false; toast("Import refusé : " + reason(failure)); });
             }
@@ -282,13 +365,17 @@ final class SaveTransferUi {
     }
 
     /** The beta's SaveImportReviewDialog. */
-    private void showReview(RomLibrary.Entry game, SaveTransfer.Payload payload, byte[] current) {
+    private void showReview(RomLibrary.Entry game, SaveTransfer.Payload payload, byte[] current,
+                            String expected, boolean changed) {
         float density = host.getResources().getDisplayMetrics().density;
         LinearLayout body = new LinearLayout(host);
         body.setOrientation(LinearLayout.VERTICAL);
         int pad = Math.round(22 * density);
         body.setPadding(pad, Math.round(8 * density), pad, 0);
         body.addView(line("Jeu : " + game.title, 14, theme.text, density));
+        if (changed)
+            body.addView(line("La sauvegarde a changé depuis l’aperçu. Vérifiez avant de reconfirmer.",
+                    13, DANGER, density));
         body.addView(line("Contenu : sauvegarde du jeu (" + payload.battery.length + " octets)",
                 14, theme.text, density));
         if (payload.skippedSlots.length > 0)
@@ -307,7 +394,7 @@ final class SaveTransferUi {
         }
         review = new AlertDialog.Builder(host).setTitle("Importer les sauvegardes ?").setView(body)
                 .setNegativeButton("Annuler", null)
-                .setPositiveButton("Confirmer l'import", (dialog, which) -> apply(game, payload))
+                .setPositiveButton("Confirmer l'import", (dialog, which) -> apply(game, payload, expected))
                 .create();
         AlertDialog shown = review;
         shown.setOnDismissListener(ignored -> { if (review == shown) review = null; });
@@ -317,7 +404,11 @@ final class SaveTransferUi {
         shown.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(theme.secondary);
     }
 
-    private void apply(RomLibrary.Entry game, SaveTransfer.Payload payload) {
+    private static String saveDigest(byte[] bytes) {
+        return bytes == null ? null : SaveTransfer.sha256(bytes);
+    }
+
+    private void apply(RomLibrary.Entry game, SaveTransfer.Payload payload, String expected) {
         if (busy) return;
         busy = true;
         File files = host.getFilesDir();
@@ -326,6 +417,12 @@ final class SaveTransferUi {
             try {
                 // Never write for a game removed meanwhile.
                 find(files, game.key);
+                byte[] current = SaveRepository.read(files, game.key, "srm");
+                String actual = saveDigest(current);
+                if (!Objects.equals(expected, actual)) {
+                    ui(() -> { busy = false; showReview(game, payload, current, actual, true); });
+                    return;
+                }
                 SaveRepository.write(files, game.key, "srm", payload.battery);
                 message = "Sauvegardes importées avec succès";
             } catch (IOException | RuntimeException failure) {

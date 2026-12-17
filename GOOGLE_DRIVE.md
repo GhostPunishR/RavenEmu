@@ -59,12 +59,16 @@ dont vous avez déclaré la clé.
 Aucun identifiant client n'est à copier dans RavenEmu : Google reconnaît
 l'application par son paquet et sa signature.
 
-## 4. Afficher l'option dans RavenEmu
+## 4. Garder la synchronisation désactivée
 
-Tant que ce projet n'existe pas, **Paramètres → Sauvegardes cloud** ne propose
-pas Google Drive. Une fois les étapes 1 à 3 faites, passez
-`ravenemuGoogleDrive=true` dans `gradle.properties` par une pull request,
-puis publiez une version ([RELEASING.md](RELEASING.md)).
+L'autorisation OAuth ne suffit pas. Le client Drive ne garantit pas une
+écriture atomique du manifeste partagé : si deux appareils le remplacent en
+même temps, l'une des mises à jour peut ne plus être référencée. RavenEmu
+bloque donc les synchronisations Drive sans toucher aux sauvegardes. WebDAV
+reste disponible.
+
+Gardez `ravenemuGoogleDrive=false` tant qu'un protocole sûr n'a pas été
+implémenté et validé sur deux appareils.
 
 ## 5. Vérifier
 
@@ -74,9 +78,7 @@ Si la connexion échoue, RavenEmu affiche la réponse de Google :
 - **« Google a refusé la connexion (code N) »** : un autre refus de Google, dont le code se cherche dans la documentation de Google Play services ;
 - **« Connexion à Google annulée »** : l'écran de Google a été fermé sans choix.
 
-Une fois la configuration faite :
-
-
-Installez l'APK Release signé, ouvrez **Paramètres → Sauvegardes cloud →
-Se connecter avec Google**, choisissez le compte et acceptez. Le dossier
-**RavenEmu** apparaît à la racine du Drive, avec `ravenemu-saves.json`.
+Après implémentation du protocole sûr, validez sur l'APK signé avec deux
+appareils et des sauvegardes distinctes : les deux mises à jour doivent rester
+accessibles après une synchronisation concurrente. La connexion OAuth seule
+ne valide pas ce scénario.

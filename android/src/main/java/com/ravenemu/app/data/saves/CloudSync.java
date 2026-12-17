@@ -44,6 +44,9 @@ public final class CloudSync {
         }
     }
 
+    private static final String UNSAFE_STORE =
+            "Synchronisation indisponible : ce stockage ne garantit pas les écritures concurrentes.";
+
     private final CloudStore store;
     private final LocalSaves saves;
     private final String device;
@@ -63,8 +66,9 @@ public final class CloudSync {
         List<CloudSyncState.Conflict> conflicts = keepKnown(state.conflicts, keys);
         String error = "";
         boolean refused = false;
-        int uploaded = 0, downloaded = 0;
+        int uploaded = 0, downloaded = 0, deferred = 0;
         try {
+            if (!store.supportsConditionalWrites()) throw new IOException(UNSAFE_STORE);
             for (int attempt = 0; ; attempt++) {
                 Pass pass = new Pass();
                 boolean done;
@@ -72,6 +76,7 @@ public final class CloudSync {
                     done = pass.run(keys, base, resolutions, now);
                 } finally {
                     downloaded += pass.downloaded;
+                    deferred = pass.deferred;
                 }
                 if (done) {
                     uploaded = pass.uploaded;
@@ -90,13 +95,14 @@ public final class CloudSync {
             error = message(failure);
             refused = failure instanceof CloudRefused;
         }
-        return new CloudSyncState(state.account, base, conflicts, now, error, refused, uploaded, downloaded);
+        return new CloudSyncState(state.account, base, conflicts, now, error, refused, uploaded, downloaded, deferred);
     }
 
     /** Signing in: the folder answers, and holds a list or can hold one.
      * Null when it can be used; otherwise what to tell the player. */
     public static String verify(CloudStore store) {
         try {
+            if (!store.supportsConditionalWrites()) return UNSAFE_STORE;
             CloudStore.Fetched list = store.get(CloudManifest.FILE, CloudManifest.MAX_BYTES);
             if (list.status == 200) {
                 CloudManifest.parse(list.body);
@@ -113,7 +119,7 @@ public final class CloudSync {
 
     /** One read of the cloud's list, and what follows from it. */
     private final class Pass {
-        int uploaded, downloaded, unreadable;
+        int uploaded, downloaded, unreadable, deferred;
         /** The first save the cloud could not give back whole; the others still sync. */
         String problem;
         final List<CloudSyncState.Conflict> conflicts = new ArrayList<>();
@@ -126,7 +132,7 @@ public final class CloudSync {
             if (fetched.status == 200) manifest = CloudManifest.parse(fetched.body);
             else if (fetched.status == 404) manifest = CloudManifest.empty();
             else throw failure(fetched.status);
-            Map<String, byte[]> sent = new LinkedHashMap<>();
+            Map<String, String> sent = new LinkedHashMap<>();
             for (String key : keys) {
                 byte[] local;
                 try {
@@ -158,18 +164,21 @@ public final class CloudSync {
                         int status = store.put(CloudManifest.fileName(key, phone), local, null, false);
                         if (status != 200 && status != 201 && status != 204) throw failure(status);
                         manifest.put(key, phone, local.length, now, device);
-                        sent.put(key, local);
+                        sent.put(key, phone);
                         break;
                     case DOWNLOAD:
                         String failure = download(key, entry, phone);
                         if (failure == null) {
                             base.put(key, cloud);
                             downloaded++;
-                        } else if (!failure.isEmpty() && problem == null) problem = failure;
+                        } else {
+                            if (failure.isEmpty()) deferred++;
+                            else if (problem == null) problem = failure;
+                            if (conflict) addConflict(key, phone, entry);
+                        }
                         break;
                     default:
-                        conflicts.add(new CloudSyncState.Conflict(key, phone, saves.modified(key), cloud,
-                                entry.modified, entry.device));
+                        addConflict(key, phone, entry);
                 }
             }
             if (sent.isEmpty()) return true;
@@ -177,11 +186,16 @@ public final class CloudSync {
             int status = store.put(CloudManifest.FILE, manifest.toBytes(), etag, fetched.status == 404);
             if (status == 412) return false;
             if (status != 200 && status != 201 && status != 204) throw failure(status);
-            for (Map.Entry<String, byte[]> save : sent.entrySet()) base.put(save.getKey(), sha256(save.getValue()));
+            base.putAll(sent);
             uploaded = sent.size();
             // A concurrent restore can reference any earlier file immediately after this PUT.
             // Even another GET would leave a race before DELETE.
             return true;
+        }
+
+        private void addConflict(String key, String phone, CloudManifest.Entry entry) {
+            conflicts.add(new CloudSyncState.Conflict(key, phone, saves.modified(key), entry.sha256,
+                    entry.modified, entry.device));
         }
 
         /** Null when replaced; "" when left for later (played, changed

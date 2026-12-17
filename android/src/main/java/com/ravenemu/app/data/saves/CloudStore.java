@@ -18,6 +18,9 @@ public interface CloudStore {
         }
     }
 
+    /** True only when the server enforces the conditions on put atomically. */
+    default boolean supportsConditionalWrites() { return false; }
+
     Fetched get(String name, int maxBytes) throws IOException;
 
     /** ifMatch: only over that version; create (without ifMatch): only if

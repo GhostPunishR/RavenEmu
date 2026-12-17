@@ -46,6 +46,10 @@ public final class SaveTransfer {
 
     private SaveTransfer() {}
 
+    public static final class EmptyLibrary extends IOException {
+        EmptyLibrary() { super("Aucun jeu de la bibliothèque n'a de sauvegarde à exporter."); }
+    }
+
     /** What an import would write, for the review the player confirms. */
     public static final class Payload {
         public final byte[] battery;
@@ -90,7 +94,7 @@ public final class SaveTransfer {
                 Game game = loader.load(entry);
                 if (game != null) writeGame(zip, folders, game);
             }
-            if (folders.isEmpty()) throw new IOException("Aucun jeu de la bibliothèque n'a de sauvegarde à exporter.");
+            if (folders.isEmpty()) throw new EmptyLibrary();
         }
         return folders.size();
     }

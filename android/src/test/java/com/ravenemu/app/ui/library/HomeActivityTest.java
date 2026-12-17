@@ -50,6 +50,7 @@ import org.robolectric.shadows.ShadowPopupMenu;
 import org.robolectric.util.ReflectionHelpers;
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
@@ -349,6 +350,29 @@ public final class HomeActivityTest {
         assertEquals("Sauvegardes importées avec succès", ShadowToast.getTextOfLatestToast());
     }
 
+    @Test public void anImportMustBeConfirmedAgainIfACloudSaveArrivedAfterPreview() throws Exception {
+        String key = seedLibrary();
+        File files = RuntimeEnvironment.getApplication().getFilesDir();
+        HomeActivity activity = open(null).get();
+        AlertDialog first = reviewOf(activity, "Alpha.sav", new byte[]{7});
+        SaveStorage.IO.submit(() -> {
+            SaveRepository.write(files, key, "srm", new byte[]{4, 5});
+            return null;
+        }).get();
+        first.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+        idleSaves();
+
+        assertArrayEquals(new byte[]{4, 5}, SaveRepository.read(files, key, "srm"));
+        AlertDialog refreshed = (AlertDialog) ShadowDialog.getLatestDialog();
+        assertNotSame(first, refreshed);
+        assertTrue(refreshed.isShowing());
+        assertNotNull(text(refreshed.getWindow().getDecorView(),
+                "La sauvegarde a changé depuis l’aperçu. Vérifiez avant de reconfirmer."));
+        refreshed.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+        idleSaves();
+        assertArrayEquals(new byte[]{7}, SaveRepository.read(files, key, "srm"));
+    }
+
     @Test public void aRefusedFileOrACancelledReviewLeavesTheSaveAlone() throws Exception {
         String key = seedLibrary();
         File files = RuntimeEnvironment.getApplication().getFilesDir();
@@ -439,6 +463,41 @@ public final class HomeActivityTest {
         String sha = SaveTransfer.sha256(new byte[0x180]);
         SaveTransfer.Payload back = SaveTransfer.read(new ByteArrayInputStream(written.toByteArray()), "x.zip", sha, "gb");
         assertArrayEquals(new byte[]{7, 8}, back.battery);
+    }
+
+    @Test public void aPartialExportNeverWritesUntilTheUserAcceptsIt() throws Exception {
+        String key = seedLibrary();
+        File files = RuntimeEnvironment.getApplication().getFilesDir();
+        SaveRepository.write(files, key, "srm", new byte[]{7, 8});
+        byte[] otherRom = new byte[0x181];
+        String otherKey = RomLibrary.importRom(files, "Beta.gb", otherRom).key;
+        SaveRepository.write(files, otherKey, "srm", new byte[]{2});
+        assertTrue(new File(files, "native-library/" + otherKey + ".rom").delete());
+
+        HomeActivity activity = open(null).get();
+        Uri target = Uri.parse("content://saves/partial.zip");
+        ByteArrayOutputStream destination = new ByteArrayOutputStream();
+        shadowOf(activity.getContentResolver()).registerOutputStream(target, destination);
+        for (boolean accept : new boolean[]{false, true}) {
+            described(activity.getWindow().getDecorView(), "Plus d'options").performClick();
+            ShadowPopupMenu.getLatestPopupMenu().getMenu().performIdentifierAction(75, 0);
+            idleSaves();
+            assertEquals(Intent.ACTION_CREATE_DOCUMENT,
+                    shadowOf(activity).getNextStartedActivityForResult().intent.getAction());
+            activity.onActivityResult(75, Activity.RESULT_OK, new Intent().setData(target));
+            idleSaves();
+            AlertDialog partial = (AlertDialog) ShadowDialog.getLatestDialog();
+            assertTrue(partial.isShowing());
+            assertEquals(0, destination.size());
+            partial.getButton(accept ? AlertDialog.BUTTON_POSITIVE : AlertDialog.BUTTON_NEGATIVE).performClick();
+            idleSaves();
+        }
+        byte[] zip = destination.toByteArray();
+        SaveTransfer.Payload back = SaveTransfer.read(new ByteArrayInputStream(zip), "partial.zip",
+                SaveTransfer.sha256(new byte[0x180]), "gb");
+        assertArrayEquals(new byte[]{7, 8}, back.battery);
+        assertThrows(IOException.class, () -> SaveTransfer.read(new ByteArrayInputStream(zip), "partial.zip",
+                SaveTransfer.sha256(otherRom), "gb"));
     }
 
     @Test public void theMenuSaysSoWhenNoGameHasASave() throws Exception {

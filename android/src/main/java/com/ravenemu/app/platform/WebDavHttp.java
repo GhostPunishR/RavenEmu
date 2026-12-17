@@ -62,6 +62,8 @@ public class WebDavHttp implements CloudStore {
         }
     }
 
+    @Override public boolean supportsConditionalWrites() { return true; }
+
     @Override public Fetched get(String name, int maxBytes) throws IOException {
         HttpURLConnection connection = open(name, "GET");
         try {
