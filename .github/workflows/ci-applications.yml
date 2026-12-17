@@ -152,6 +152,7 @@ jobs:
         run: |
           cmake --build build/native-frontend --parallel 2 --target \
             raven_frontend_test raven_frontend_fake_core raven_frontend_real_core_test \
+            raven_frontend_rom_file_test raven_frontend_nds_core_test \
             raven_frontend_options_test raven_frontend_fake_core_v1 raven_frontend_fake_core_variables \
             raven_frame_clock_test raven_frame_pacer_test raven_frontend_preempt_test raven_frontend_achievements_test \
             raven_frontend_fake_core_lag raven_frontend_fake_core_lag_incomplete \

@@ -93,6 +93,13 @@ if(RAVEN_FRONTEND_TESTS AND NOT ANDROID)
     target_include_directories(raven_frontend_test PRIVATE ${ravencore_SOURCE_DIR}/libretro/include)
     add_test(NAME raven_frontend_smoke COMMAND raven_frontend_test
              $<TARGET_FILE:raven_frontend_fake_core>)
+    add_executable(raven_frontend_rom_file_test tests/test_rom_file.c)
+    target_link_libraries(raven_frontend_rom_file_test PRIVATE raven_frontend)
+    if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+        target_compile_options(raven_frontend_rom_file_test PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+    add_test(NAME raven_frontend_rom_file COMMAND raven_frontend_rom_file_test
+             $<TARGET_FILE:raven_frontend_fake_core>)
     # A game with input lag, for preemptive frames, and one whose states are incomplete.
     add_library(raven_frontend_fake_core_lag SHARED tests/fake_core_lag.c)
     add_library(raven_frontend_fake_core_lag_incomplete SHARED tests/fake_core_lag.c)
@@ -124,4 +131,13 @@ if(RAVEN_FRONTEND_TESTS AND NOT ANDROID)
     add_test(NAME raven_frontend_real_cores COMMAND raven_frontend_real_core_test
         $<TARGET_FILE:ravenemu_gbc_libretro>
         $<TARGET_FILE:ravenemu_gba_libretro>)
+    add_executable(raven_frontend_nds_core_test tests/test_nds_core.c)
+    target_link_libraries(raven_frontend_nds_core_test PRIVATE raven_frontend)
+    target_include_directories(raven_frontend_nds_core_test PRIVATE ${ravencore_SOURCE_DIR}/libretro/include)
+    add_dependencies(raven_frontend_nds_core_test ravenemu_nds_libretro)
+    if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+        target_compile_options(raven_frontend_nds_core_test PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+    add_test(NAME raven_frontend_nds_core COMMAND raven_frontend_nds_core_test
+        $<TARGET_FILE:ravenemu_nds_libretro>)
 endif()

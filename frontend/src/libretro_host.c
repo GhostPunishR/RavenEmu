@@ -4,11 +4,15 @@
 #include "libretro_host.h"
 
 #include <dlfcn.h>
+#include <fcntl.h>
 #include <stdarg.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/mman.h>
+#include <sys/stat.h>
+#include <unistd.h>
 
 /* Libretro callbacks have no userdata. This first slice deliberately permits
  * one live Libretro instance at a time; all calls must remain serialized. */
@@ -305,6 +309,9 @@ void raven_frontend_unload(raven_frontend *host) {
     forget_memory_map(host);
     free(host->rom);
     host->rom = NULL;
+    if (host->rom_map) munmap(host->rom_map, host->rom_map_size);
+    host->rom_map = NULL;
+    host->rom_map_size = 0;
     free(host->rom_path);
     host->rom_path = NULL;
     free(host->rom2);
@@ -422,6 +429,21 @@ failed:
     return 0;
 }
 
+/* Hands the game kept by the host to the core. */
+static int start_game(raven_frontend *host, const void *data, size_t size) {
+    host->options_updated = 0;  /* The core reads every option as the game loads. */
+    struct retro_game_info game = {host->rom_path, data, size, NULL};
+    if (!host->api.load_game(&game)) {
+        set_error(host, "Libretro core rejected the ROM");
+        raven_frontend_unload(host);
+        return 0;
+    }
+    host->loaded = 1;
+    host->players = 1;
+    host->api.get_system_av_info(&host->av);
+    return 1;
+}
+
 int raven_frontend_load_rom(raven_frontend *host, const void *rom,
                             size_t size, const char *path) {
     if (!host || !host->initialized || !rom || !size || active != host) {
@@ -437,17 +459,39 @@ int raven_frontend_load_rom(raven_frontend *host, const void *rom,
         return 0;
     }
     memcpy(host->rom, rom, size);
-    host->options_updated = 0;  /* The core reads every option as the game loads. */
-    struct retro_game_info game = {host->rom_path, host->rom, size, NULL};
-    if (!host->api.load_game(&game)) {
-        set_error(host, "Libretro core rejected the ROM");
+    return start_game(host, host->rom, size);
+}
+
+int raven_frontend_load_rom_file(raven_frontend *host, const char *file,
+                                 const char *path) {
+    if (!host || !host->initialized || !file || active != host) {
+        set_error(host, "Core not opened or no ROM file");
+        return 0;
+    }
+    raven_frontend_unload(host);
+    int fd = open(file, O_RDONLY | O_CLOEXEC);
+    struct stat info;
+    void *map = MAP_FAILED;
+    size_t size = 0;
+    if (fd >= 0 && !fstat(fd, &info) && S_ISREG(info.st_mode) && info.st_size > 0 &&
+        (uintmax_t)info.st_size <= RAVEN_FRONTEND_MAX_ROM_FILE) {
+        size = (size_t)info.st_size;
+        map = mmap(NULL, size, PROT_READ, MAP_PRIVATE, fd, 0);
+    }
+    if (fd >= 0) close(fd);
+    if (map == MAP_FAILED) {
+        set_error(host, "ROM file unreadable, empty or too large");
+        return 0;
+    }
+    host->rom_map = map;
+    host->rom_map_size = size;
+    host->rom_path = copy_string(path ? path : file);
+    if (!host->rom_path) {
+        set_error(host, "Unable to allocate ROM");
         raven_frontend_unload(host);
         return 0;
     }
-    host->loaded = 1;
-    host->players = 1;
-    host->api.get_system_av_info(&host->av);
-    return 1;
+    return start_game(host, map, size);
 }
 
 int raven_frontend_load_linked(raven_frontend *host, const void *const roms[2],

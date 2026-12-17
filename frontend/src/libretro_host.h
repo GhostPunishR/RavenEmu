@@ -49,6 +49,9 @@ struct raven_frontend {
     char *save_directory;
     char *rom_path;
     void *rom;
+    /* A game read from a file (load_rom_file): mapped, not copied. */
+    void *rom_map;
+    size_t rom_map_size;
     /* Player 2's game when two are linked. */
     char *rom_path2;
     void *rom2;
