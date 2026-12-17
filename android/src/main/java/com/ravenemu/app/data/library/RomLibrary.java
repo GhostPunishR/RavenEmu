@@ -9,10 +9,12 @@ import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -24,9 +26,15 @@ import java.text.Normalizer;
 
 /** Offline-only ROM catalogue in this preview app's private files directory.
  * User-imported ROM bytes are copied; no persistent SAF URI access is needed.
- * The catalogue never reads or modifies the existing RavenEmu beta library. */
+ * The catalogue never reads or modifies the existing RavenEmu beta library.
+ * A Nintendo DS game, up to 512 MiB, never goes whole into memory: it is
+ * imported from a stream and played from its file. */
 public final class RomLibrary {
     public static final int MAX_ROM_BYTES = 64 * 1024 * 1024;
+    /** The largest Nintendo DS card. */
+    public static final int MAX_NDS_ROM_BYTES = 512 * 1024 * 1024;
+    /** An import's copy left by a killed process is gone after this long. */
+    private static final long STALE_STAGING_MS = 60L * 60L * 1000L;
     public static final int MAX_GAMES = 256;
     private static final int MAX_INDEX_BYTES = 256 * 1024;
     /** One index for every Activity: a recreated library starts its own
@@ -57,6 +65,16 @@ public final class RomLibrary {
 
     public enum SortOrder { TITLE_ASC, TITLE_DESC, SYSTEM }
 
+    /** A ROM refused for itself: not a game of its console, or too large. */
+    public static final class InvalidRom extends IOException {
+        InvalidRom(String message) { super(message); }
+    }
+
+    /** A ROM whose source could not be read to its end. */
+    public static final class UnreadableRom extends IOException {
+        UnreadableRom(IOException cause) { super("ROM illisible", cause); }
+    }
+
     /** Query is pure Java and works with both older and newer index formats. */
     public static List<Entry> query(List<Entry> entries, String text, String system,
                              SortOrder order) {
@@ -86,9 +104,25 @@ public final class RomLibrary {
 
     private RomLibrary() {}
 
+    /** A console whose games are imported from a stream and played from their
+     * file, too large for a byte array: the Nintendo DS. */
+    public static boolean streamed(String system) {
+        return "nds".equals(system);
+    }
+
+    /** The largest ROM the library keeps for a console. */
+    public static int maxBytes(String system) {
+        return streamed(system) ? MAX_NDS_ROM_BYTES : MAX_ROM_BYTES;
+    }
+
+    private static boolean knownSystem(String system) {
+        return "gb".equals(system) || "gbc".equals(system) || "gba".equals(system) || "nds".equals(system);
+    }
+
     public static String detectSystem(String name) {
         if (name == null) return null;
         String lower = name.toLowerCase(Locale.ROOT);
+        if (lower.endsWith(".nds")) return "nds";
         if (lower.endsWith(".gba")) return "gba";
         if (lower.endsWith(".gbc")) return "gbc";
         if (lower.endsWith(".gb") || lower.endsWith(".sgb")) return "gb";
@@ -107,7 +141,7 @@ public final class RomLibrary {
 
     /** The last (…) or […] group of a name, and what is inside. */
     private static final Pattern LAST_GROUP = Pattern.compile("\\s*([(\\[])([^()\\[\\]]*)[)\\]]\\s*$");
-    private static final Pattern GAME_EXTENSION = Pattern.compile("(?i)\\.(gb|gbc|sgb|cgb|gba|agb)$");
+    private static final Pattern GAME_EXTENSION = Pattern.compile("(?i)\\.(gb|gbc|sgb|cgb|gba|agb|nds)$");
     /** What No-Intro and GoodTools put in parentheses after a game's name:
      * regions, languages, revisions, versions and editions. */
     private static final Pattern NAME_TAG = Pattern.compile("(?i)(usa|europe|japan|world|france|germany|spain|"
@@ -183,9 +217,8 @@ public final class RomLibrary {
                 String title = item.getString("title");
                 String cartridgeTitle = item.optString("cartridgeTitle", "");
                 int size = item.getInt("size");
-                if (!key.matches("[a-f0-9]{64}") ||
-                    !("gb".equals(system) || "gbc".equals(system) || "gba".equals(system)) ||
-                    size <= 0 || size > MAX_ROM_BYTES ||
+                if (!key.matches("[a-f0-9]{64}") || !knownSystem(system) ||
+                    size <= 0 || size > maxBytes(system) ||
                     title.length() > 128 || title.trim().isEmpty() ||
                     cartridgeTitle.length() > 16)
                     throw new IOException("Entrée de catalogue invalide");
@@ -235,7 +268,7 @@ public final class RomLibrary {
     /** Null when a new entry cannot fit. A full catalogue still allows repairs. */
     static ImportResult storeRom(File files, String name, byte[] rom) throws IOException {
         String system = detectSystem(name);
-        if (system == null || rom == null || rom.length == 0 || rom.length > MAX_ROM_BYTES)
+        if (system == null || streamed(system) || rom == null || rom.length == 0 || rom.length > MAX_ROM_BYTES)
             throw new IOException("ROM GB/GBC/GBA non valide");
         String key = SaveRepository.keyFor(system, rom);
         synchronized (INDEX) {
@@ -261,6 +294,11 @@ public final class RomLibrary {
         Entry added = new Entry(key, safeTitle(name), system, rom.length,
                 RomMetadata.cartridgeTitle(system, rom));
         games.add(added);
+        writeIndex(files, games);
+        return new ImportResult(added, Change.ADDED);
+    }
+
+    private static void writeIndex(File files, List<Entry> games) throws IOException {
         JSONArray json = new JSONArray();
         for (Entry entry : games) {
             JSONObject item = new JSONObject();
@@ -278,7 +316,106 @@ public final class RomLibrary {
         byte[] metadata = json.toString().getBytes(StandardCharsets.UTF_8);
         if (metadata.length > MAX_INDEX_BYTES) throw new IOException("Catalogue trop volumineux");
         atomicWrite(indexFile(files), metadata);
-        return new ImportResult(added, Change.ADDED);
+    }
+
+    /** A Nintendo DS game read from `input`; the caller closes it. */
+    public static Entry importRom(File files, String name, InputStream input) throws IOException {
+        ImportResult result = storeRom(files, name, input);
+        if (result == null) throw new IOException("Bibliothèque complète");
+        return result.entry;
+    }
+
+    /** As storeRom, a Nintendo DS game: copied next to the library while its
+     * key is computed and its header checked, then moved into place. The
+     * copy replaces a stored one of the same key, damaged or not. */
+    static ImportResult storeRom(File files, String name, InputStream input) throws IOException {
+        String system = detectSystem(name);
+        if (!streamed(system) || input == null) throw new InvalidRom("ROM Nintendo DS non valide");
+        File folder = directory(files);
+        if (!folder.mkdirs() && !folder.isDirectory()) throw new IOException("Répertoire inaccessible");
+        forgetStaleCopies(folder);
+        File staged = File.createTempFile("import-", ".part", folder);
+        try {
+            Staged rom = stage(input, staged, system);
+            File path = romFile(files, rom.key);
+            // Read outside the lock: a stored copy up to 512 MiB, checked
+            // whole as storeRom compares a cartridge's bytes.
+            boolean intact = intact(path, new Entry(rom.key, "", system, rom.size));
+            synchronized (INDEX) {
+                List<Entry> games = readIndex(files);
+                for (Entry existing : games) {
+                    if (!existing.key.equals(rom.key)) continue;
+                    if (existing.size != rom.size || !existing.system.equals(system))
+                        throw new IOException("Entrée de catalogue incohérente");
+                    moveInto(staged, path);
+                    return new ImportResult(existing, intact ? Change.DUPLICATE : Change.REPAIRED);
+                }
+                if (games.size() >= MAX_GAMES) return null;
+                moveInto(staged, path);
+                Entry added = new Entry(rom.key, safeTitle(name), system, rom.size, rom.cartridgeTitle);
+                games.add(added);
+                writeIndex(files, games);
+                return new ImportResult(added, Change.ADDED);
+            }
+        } finally {
+            // Gone once moved; otherwise the import failed. One left behind
+            // goes with the stale copies.
+            if (staged.exists()) staged.delete();
+        }
+    }
+
+    /** What stage learns of a game as it copies it. */
+    private static final class Staged {
+        final String key, cartridgeTitle;
+        final int size;
+
+        Staged(String key, int size, String cartridgeTitle) {
+            this.key = key;
+            this.size = size;
+            this.cartridgeTitle = cartridgeTitle;
+        }
+    }
+
+    private static Staged stage(InputStream input, File staged, String system) throws IOException {
+        MessageDigest digest = SaveRepository.keyDigest(system);
+        byte[] header = new byte[RomMetadata.NDS_HEADER_BYTES];
+        long size = 0;
+        try (FileOutputStream output = new FileOutputStream(staged)) {
+            byte[] buffer = new byte[256 * 1024];
+            for (int n; (n = read(input, buffer)) != -1; size += n) {
+                if (n > maxBytes(system) - size) throw new InvalidRom("ROM trop volumineuse (512 Mio au plus)");
+                if (size < header.length)
+                    System.arraycopy(buffer, 0, header, (int) size, (int) Math.min(n, header.length - size));
+                digest.update(buffer, 0, n);
+                output.write(buffer, 0, n);
+            }
+            output.getFD().sync();
+        }
+        if (!RomMetadata.plausibleNds(header, size))
+            throw new InvalidRom("ROM Nintendo DS non valide (en-tête incorrect)");
+        return new Staged(SaveRepository.hexDigest(digest), (int) size,
+                RomMetadata.cartridgeTitle(system, header));
+    }
+
+    private static int read(InputStream input, byte[] buffer) throws UnreadableRom {
+        try {
+            return input.read(buffer);
+        } catch (IOException failure) {
+            throw new UnreadableRom(failure);
+        }
+    }
+
+    private static void moveInto(File staged, File path) throws IOException {
+        if (!staged.renameTo(path)) throw new IOException("Copie de la ROM impossible");
+    }
+
+    /** The copies of imports a killed process left behind. */
+    private static void forgetStaleCopies(File folder) {
+        File[] copies = folder.listFiles((dir, name) -> name.startsWith("import-") && name.endsWith(".part"));
+        if (copies == null) return;
+        long now = System.currentTimeMillis();
+        for (File copy : copies)
+            if (now - copy.lastModified() > STALE_STAGING_MS) copy.delete();
     }
 
     /** Compare against the bytes that produced the key without allocating a second ROM. */
@@ -295,6 +432,50 @@ public final class RomLibrary {
             }
             return input.read() == -1;
         }
+    }
+
+    /** A Nintendo DS game's file, its size and key checked: the native side
+     * reads it there, without a copy in Java. */
+    public static File verifiedFile(File files, Entry entry) throws IOException {
+        File path = romFile(files, entry.key);
+        digest(path, entry, false);
+        return path;
+    }
+
+    /** A stored ROM's plain SHA-256, its key checked, read in pieces: what a
+     * save archive names the game by. */
+    public static String sha256(File files, Entry entry) throws IOException {
+        return digest(romFile(files, entry.key), entry, true);
+    }
+
+    private static boolean intact(File path, Entry entry) {
+        try {
+            digest(path, entry, false);
+            return true;
+        } catch (IOException damaged) {
+            return false;
+        }
+    }
+
+    /** Checks the file against the entry; its plain SHA-256 when asked. */
+    private static String digest(File path, Entry entry, boolean plain) throws IOException {
+        if (!path.isFile() || path.length() != entry.size || entry.size > maxBytes(entry.system))
+            throw new IOException("ROM absente ou modifiée");
+        MessageDigest key = SaveRepository.keyDigest(entry.system);
+        MessageDigest sha = plain ? SaveRepository.sha256Digest() : null;
+        long read = 0;
+        try (InputStream input = new FileInputStream(path)) {
+            byte[] buffer = new byte[256 * 1024];
+            for (int n; (n = input.read(buffer)) != -1; ) {
+                read += n;
+                if (read > entry.size) throw new IOException("ROM modifiée");
+                key.update(buffer, 0, n);
+                if (sha != null) sha.update(buffer, 0, n);
+            }
+        }
+        if (read != entry.size) throw new IOException("ROM tronquée");
+        if (!SaveRepository.hexDigest(key).equals(entry.key)) throw new IOException("Empreinte de ROM incorrecte");
+        return sha == null ? null : SaveRepository.hexDigest(sha);
     }
 
     public static byte[] readRom(File files, Entry entry) throws IOException {

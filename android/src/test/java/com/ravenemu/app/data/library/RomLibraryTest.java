@@ -12,6 +12,7 @@ public final class RomLibraryTest {
         assertEquals("gb", RomLibrary.detectSystem("demo.sgb"));
         assertEquals("gbc", RomLibrary.detectSystem("Pokemon.GBC"));
         assertEquals("gba", RomLibrary.detectSystem("Demo.Gba"));
+        assertEquals("nds", RomLibrary.detectSystem("Demo.NDS"));
         assertNull(RomLibrary.detectSystem("danger.zip"));
         assertNull(RomLibrary.detectSystem("../not-a-game.gb.exe"));
         assertNull(RomLibrary.detectSystem(null));
@@ -34,6 +35,7 @@ public final class RomLibraryTest {
         assertEquals("Wario Land II", RomLibrary.displayTitle("Wario Land II (USA, Europe) (SGB Enhanced) [!].GB"));
         assertEquals("Zelda", RomLibrary.displayTitle("Zelda (En,Fr,De).gbc"));
         assertEquals("Tetris", RomLibrary.displayTitle("Tetris.gb"));
+        assertEquals("Démo tactile", RomLibrary.displayTitle("Démo tactile (Europe) (En,Fr).nds"));
         assertEquals("A name the player wrote keeps its words",
                 "Zelda (Oracle des âges)", RomLibrary.displayTitle("Zelda (Oracle des âges).gbc"));
         assertEquals("Only tags: the name stays", "(USA)", RomLibrary.displayTitle("(USA).gb"));
@@ -71,5 +73,14 @@ public final class RomLibraryTest {
                 RomLibrary.SortOrder.SYSTEM);
         assertEquals(Arrays.asList(gb, gba, gbc), bySystem);
         assertEquals(Arrays.asList(gbc, gb, gba), entries);
+    }
+
+    /** A DS game, up to 512 MiB, is streamed; the Game Boy family stays in memory. */
+    @Test public void onlyTheNintendoDsIsStreamedAndItsLimitIsItsLargestCard() {
+        assertTrue(RomLibrary.streamed("nds"));
+        assertFalse(RomLibrary.streamed("gba"));
+        assertFalse(RomLibrary.streamed(null));
+        assertEquals(512 * 1024 * 1024, RomLibrary.maxBytes("nds"));
+        assertEquals(RomLibrary.MAX_ROM_BYTES, RomLibrary.maxBytes("gb"));
     }
 }

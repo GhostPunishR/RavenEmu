@@ -263,7 +263,7 @@ public final class HomeActivity extends Activity implements RavenTheme.Host {
 
     private void updatePages() {
         List<String> populated = new ArrayList<>();
-        for (String system : new String[]{"gb", "gbc", "gba"}) {
+        for (String system : new String[]{"gb", "gbc", "gba", "nds"}) {
             for (RomLibrary.Entry entry : all) {
                 if (entry.system.equals(system)) {
                     populated.add(system);
@@ -284,8 +284,7 @@ public final class HomeActivity extends Activity implements RavenTheme.Host {
             // The beta's PageIndicator: a console pictogram per page, larger and
             // on its highlight when active; every icon in the accent colour.
             boolean active = page.equals(selectedPage);
-            RavenIcon.Glyph glyph = page.isEmpty() ? RavenIcon.Glyph.ALL : "gb".equals(page) ? RavenIcon.Glyph.GB
-                    : "gbc".equals(page) ? RavenIcon.Glyph.GBC : RavenIcon.Glyph.GBA;
+            RavenIcon.Glyph glyph = page.isEmpty() ? RavenIcon.Glyph.ALL : RavenIcon.console(page);
             android.widget.ImageView option = RavenIcon.button(this, glyph, theme.accent,
                     active ? 24 : 21, pageTitle(page));
             ((RavenIcon) option.getDrawable()).setScreenAlpha(active ? 255 : 128);
@@ -357,6 +356,7 @@ public final class HomeActivity extends Activity implements RavenTheme.Host {
             case "gb": return "Game Boy";
             case "gbc": return "Game Boy Color";
             case "gba": return "Game Boy Advance";
+            case "nds": return "Nintendo DS";
             default: return "Tous les jeux";
         }
     }
@@ -498,6 +498,14 @@ public final class HomeActivity extends Activity implements RavenTheme.Host {
         LinearLayout.LayoutParams playParams = new LinearLayout.LayoutParams(-1, dp(48));
         playParams.topMargin = dp(16);
         panel.addView(play, playParams);
+        play.setOnClickListener(view -> {
+            dialog.dismiss();
+            CloudSaves.markInPlay(entry.key);
+            startActivity(new Intent(this, PlayerActivity.class)
+                    .putExtra(PlayerActivity.EXTRA_ROM_KEY, entry.key));
+        });
+        // A Nintendo DS game has no link cable.
+        if (!LinkCable.linkable(entry.system)) return;
         Button linked = action("Jouer à deux (câble link)");
         linked.setTextColor(theme.accent);
         GradientDrawable linkedOutline = new GradientDrawable();
@@ -507,12 +515,6 @@ public final class HomeActivity extends Activity implements RavenTheme.Host {
         LinearLayout.LayoutParams linkedParams = new LinearLayout.LayoutParams(-1, dp(48));
         linkedParams.topMargin = dp(8);
         panel.addView(linked, linkedParams);
-        play.setOnClickListener(view -> {
-            dialog.dismiss();
-            CloudSaves.markInPlay(entry.key);
-            startActivity(new Intent(this, PlayerActivity.class)
-                    .putExtra(PlayerActivity.EXTRA_ROM_KEY, entry.key));
-        });
         linked.setOnClickListener(view -> {
             dialog.dismiss();
             choosePartner(entry);
@@ -562,8 +564,17 @@ public final class HomeActivity extends Activity implements RavenTheme.Host {
             io.execute(() -> {
                 try {
                     String name = displayName(uri);
-                    RomLibrary.importRom(getFilesDir(), name,
-                            readBounded(uri, RomLibrary.MAX_ROM_BYTES));
+                    if (RomLibrary.streamed(RomLibrary.detectSystem(name))) {
+                        // Up to 512 MiB: copied as it is read, never whole in memory.
+                        status("Import en cours : " + RomLibrary.safeTitle(name));
+                        try (InputStream input = getContentResolver().openInputStream(uri)) {
+                            if (input == null) throw new IOException("Document introuvable");
+                            RomLibrary.importRom(getFilesDir(), name, input);
+                        }
+                    } else {
+                        RomLibrary.importRom(getFilesDir(), name,
+                                readBounded(uri, RomLibrary.MAX_ROM_BYTES));
+                    }
                     status("Jeu importé : " + RomLibrary.safeTitle(name));
                     runOnUiThread(this::reload);
                 } catch (Exception error) {

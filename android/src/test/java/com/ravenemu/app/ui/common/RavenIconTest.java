@@ -59,6 +59,20 @@ public final class RavenIconTest {
         dimmed.recycle();
     }
 
+    @Test public void theNintendoDsOpensOnTwoScreensAndEachConsoleHasItsPictogram() {
+        Bitmap bitmap = draw(RavenIcon.Glyph.NDS, ACCENT);
+        // The grid's (12, 6) and (12, 17.5): the middle of each screen.
+        assertEquals(ACCENT, bitmap.getPixel(32, 20));
+        assertEquals(ACCENT, bitmap.getPixel(32, 43));
+        // The hinge, at the grid's (12, 12), parts the two halves.
+        assertEquals(0, Color.alpha(bitmap.getPixel(32, 32)));
+        bitmap.recycle();
+        assertEquals(RavenIcon.Glyph.GB, RavenIcon.console("gb"));
+        assertEquals(RavenIcon.Glyph.GBC, RavenIcon.console("gbc"));
+        assertEquals(RavenIcon.Glyph.GBA, RavenIcon.console("gba"));
+        assertEquals(RavenIcon.Glyph.NDS, RavenIcon.console("nds"));
+    }
+
     @Test public void aRadioMarkIsFilledOnlyWhenChosenAndTheTintFollows() {
         Bitmap on = draw(RavenIcon.Glyph.RADIO_ON, ACCENT), off = draw(RavenIcon.Glyph.RADIO_OFF, ACCENT);
         assertEquals(ACCENT, on.getPixel(32, 32));

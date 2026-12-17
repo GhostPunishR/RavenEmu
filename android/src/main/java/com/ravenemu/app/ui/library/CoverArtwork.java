@@ -82,9 +82,7 @@ final class CoverArtwork extends FrameLayout {
     void setGame(RomLibrary.Entry entry) {
         String name = entry.system.toUpperCase(java.util.Locale.ROOT);
         system.setText(name);
-        console.setImageDrawable(new RavenIcon("gba".equals(entry.system) ? RavenIcon.Glyph.GBA
-                : "gbc".equals(entry.system) ? RavenIcon.Glyph.GBC : RavenIcon.Glyph.GB,
-                theme.accent, dp(small ? 20 : 28)));
+        console.setImageDrawable(new RavenIcon(RavenIcon.console(entry.system), theme.accent, dp(small ? 20 : 28)));
         image.setContentDescription("Jaquette de " + entry.title);
     }
 

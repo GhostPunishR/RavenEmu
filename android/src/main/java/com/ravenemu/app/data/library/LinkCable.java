@@ -7,12 +7,17 @@ import java.util.List;
 /** Two games of the library on one phone, joined by a virtual link cable,
  * after the beta's LinkCable: a Game Boy and a Game Boy Color in any mix, or
  * two Game Boy Advance. A game is never linked to itself: a cartridge has only
- * one save. Free of Android types. */
+ * one save. A Nintendo DS game has no cable. Free of Android types. */
 public final class LinkCable {
     private LinkCable() {}
 
+    /** A console with a link cable: the Game Boy family. */
+    public static boolean linkable(String system) {
+        return "gb".equals(system) || "gbc".equals(system) || "gba".equals(system);
+    }
+
     public static boolean compatible(String first, String second) {
-        return "gba".equals(first) == "gba".equals(second);
+        return linkable(first) && linkable(second) && "gba".equals(first) == "gba".equals(second);
     }
 
     /** The games this one can be linked to, in the library's order. */

@@ -236,7 +236,7 @@ final class SaveTransferUi {
                         try {
                             byte[] battery = SaveRepository.read(files, entry.key, "srm");
                             if (battery == null) return null;
-                            String sha = SaveTransfer.sha256(RomLibrary.readRom(files, entry));
+                            String sha = RomLibrary.sha256(files, entry);
                             return new SaveTransfer.Game(entry.title, entry.system, sha, battery);
                         } catch (IOException unreadable) {
                             skipped.add(RomLibrary.displayTitle(entry.title));
@@ -349,7 +349,7 @@ final class SaveTransferUi {
                 String name = displayName(uri);
                 // Only an archive names its ROM: by the SHA-256 of its bytes.
                 String romSha = SaveTransfer.isArchive(name)
-                        ? SaveTransfer.sha256(RomLibrary.readRom(files, game)) : null;
+                        ? RomLibrary.sha256(files, game) : null;
                 SaveTransfer.Payload payload;
                 try (InputStream in = host.getContentResolver().openInputStream(uri)) {
                     if (in == null) throw new IOException("Sauvegarde inaccessible.");

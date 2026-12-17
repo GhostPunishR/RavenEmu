@@ -174,6 +174,35 @@ public final class FolderImportTest {
         }
     }
 
+    /** DS games are copied in a stream, each counted as a cartridge is. */
+    @Test public void dsGamesAreStreamedAndCountedAsTheOthers() throws Exception {
+        byte[] wrongHeader = NdsRomImage.of(2);
+        wrongHeader[0x15e] ^= 1;
+        FakeTree tree = new FakeTree().folder(null, "root")
+                .file("root", "Démo.nds", NdsRomImage.of(1)).file("root", "Copie.nds", NdsRomImage.of(1))
+                .file("root", "Faux.nds", wrongHeader).file("root", "Vide.nds", new byte[0])
+                .file("root", "Illisible.nds", null).file("root", "Alpha.gb", gb(1));
+        FolderImport.Result result = FolderImport.run(files, tree, roms -> {});
+        assertEquals(2, result.added);
+        assertEquals(1, result.duplicate);
+        assertEquals("Wrong header, empty", 2, result.invalid);
+        assertEquals(1, result.unreadable);
+        assertFalse(result.limited);
+        List<String> titles = new ArrayList<>();
+        for (RomLibrary.Entry entry : RomLibrary.list(files)) titles.add(entry.title + ":" + entry.system);
+        assertEquals(List.of("Démo.nds:nds", "Alpha.gb:gb"), titles);
+    }
+
+    @Test public void aDsGameLargerThanItsLargestCardIsNotCopied() throws Exception {
+        FakeTree tree = new FakeTree().folder(null, "root");
+        tree.files.put("root/Géant.nds", NdsRomImage.of(1));
+        tree.folders.get("root").add(new FolderImport.Child("root/Géant.nds", "Géant.nds", false,
+                RomLibrary.MAX_NDS_ROM_BYTES + 1L));
+        FolderImport.Result result = FolderImport.run(files, tree, roms -> {});
+        assertEquals(1, result.invalid);
+        assertTrue(RomLibrary.list(files).isEmpty());
+    }
+
     @Test public void onlyHeadersRavenCoreLoadsCount() {
         assertTrue(FolderImport.plausible("gb", gb(0)));
         assertFalse(FolderImport.plausible("gbc", new byte[0x14f]));

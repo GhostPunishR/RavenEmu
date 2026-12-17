@@ -24,21 +24,37 @@ public final class SaveRepository {
     private SaveRepository() {}
 
     public static String keyFor(String system, byte[] rom) {
+        MessageDigest digest = keyDigest(system);
+        digest.update(rom);
+        return hexDigest(digest);
+    }
+
+    /** keyFor fed in pieces, for a game read from its file: the ROM's bytes
+     * go to this digest, then hexDigest gives the key. */
+    public static MessageDigest keyDigest(String system) {
+        MessageDigest digest = sha256Digest();
+        digest.update(system.getBytes(StandardCharsets.US_ASCII));
+        digest.update((byte)0);
+        return digest;
+    }
+
+    public static MessageDigest sha256Digest() {
         try {
-            MessageDigest digest = MessageDigest.getInstance("SHA-256");
-            digest.update(system.getBytes(StandardCharsets.US_ASCII));
-            digest.update((byte)0);
-            byte[] checksum = digest.digest(rom);
-            char[] hex = "0123456789abcdef".toCharArray();
-            StringBuilder result = new StringBuilder(64);
-            for (byte b : checksum) {
-                result.append(hex[(b >>> 4) & 15]);
-                result.append(hex[b & 15]);
-            }
-            return result.toString();
+            return MessageDigest.getInstance("SHA-256");
         } catch (NoSuchAlgorithmException error) {
             throw new IllegalStateException("SHA-256 unavailable", error);
         }
+    }
+
+    /** The digest's end, in lowercase hexadecimal. */
+    public static String hexDigest(MessageDigest digest) {
+        char[] hex = "0123456789abcdef".toCharArray();
+        StringBuilder result = new StringBuilder(64);
+        for (byte b : digest.digest()) {
+            result.append(hex[(b >>> 4) & 15]);
+            result.append(hex[b & 15]);
+        }
+        return result.toString();
     }
 
     private static File storage(File privateFiles, String key, String extension) {
