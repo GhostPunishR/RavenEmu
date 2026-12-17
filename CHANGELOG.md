@@ -1,6 +1,8 @@
 # Journal des modifications de RavenEmu
 
-## Non publié
+## 1.1.2 - 2026-12-17
+
+Correctif de sauvegarde.
 
 - **Sauvegardes** : l’import redemande confirmation si la sauvegarde a changé depuis l’aperçu. Si certains jeux sont illisibles, l’export ZIP peut conserver les autres après confirmation explicite.
 - **WebDAV** : les téléchargements reportés s’affichent comme « en attente ». La synchronisation ne garde plus en mémoire les sauvegardes déjà envoyées.
