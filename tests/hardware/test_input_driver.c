@@ -1,5 +1,7 @@
 #include "input_driver.h"
 #include <libretro.h>
+#include <math.h>
+#include <stdint.h>
 #include <stdio.h>
 
 #define BUTTON(id) (1u << (id))
@@ -104,11 +106,68 @@ static int gba_shoulders_use_libretro_slots(void) {
     return 1;
 }
 
+/* The pixel a core finds for a pointer axis, as RavenCore's DS core does. */
+static int pixel(int16_t axis, int size) { return ((axis + 0x8000) * size) >> 16; }
+
+static int touch_maps_the_picture(void) {
+    raven_input input = RAVEN_INPUT_INITIALIZER;
+    raven_input_begin_frame(&input);
+    CHECK(!raven_input_pointer(&input, RETRO_DEVICE_ID_POINTER_PRESSED));
+    /* The bottom screen of the stacked layout: rows 192 to 383 of 384. */
+    raven_input_touch(&input, 0.0f, 0.5f);
+    raven_input_begin_frame(&input);
+    CHECK(raven_input_pointer(&input, RETRO_DEVICE_ID_POINTER_PRESSED) == 1);
+    CHECK(raven_input_pointer(&input, RETRO_DEVICE_ID_POINTER_COUNT) == 1);
+    CHECK(pixel(raven_input_pointer(&input, RETRO_DEVICE_ID_POINTER_X), 256) == 0);
+    CHECK(pixel(raven_input_pointer(&input, RETRO_DEVICE_ID_POINTER_Y), 384) == 192);
+    raven_input_touch(&input, 0.99999f, 1.0f);
+    raven_input_begin_frame(&input);
+    CHECK(pixel(raven_input_pointer(&input, RETRO_DEVICE_ID_POINTER_X), 256) == 255);
+    CHECK(pixel(raven_input_pointer(&input, RETRO_DEVICE_ID_POINTER_Y), 384) == 383);
+    /* Every value stays in Libretro's range, beyond the edges and for NaN. */
+    const float outside[] = {-3.0f, 7.0f, NAN, 1e-9f};
+    for (unsigned i = 0; i < sizeof(outside) / sizeof(outside[0]); ++i) {
+        raven_input_touch(&input, outside[i], outside[i]);
+        raven_input_begin_frame(&input);
+        const int16_t x = raven_input_pointer(&input, RETRO_DEVICE_ID_POINTER_X);
+        CHECK(x != INT16_MIN && pixel(x, 256) >= 0 && pixel(x, 256) <= 255);
+    }
+    CHECK(raven_input_pointer(&input, 7) == 0);
+    return 1;
+}
+
+static int quick_tap_lasts_one_frame(void) {
+    raven_input input = RAVEN_INPUT_INITIALIZER;
+    raven_input_touch(&input, 0.25f, 0.75f);
+    raven_input_release_touch(&input);
+    raven_input_begin_frame(&input);
+    CHECK(raven_input_pointer(&input, RETRO_DEVICE_ID_POINTER_PRESSED) == 1);
+    CHECK(pixel(raven_input_pointer(&input, RETRO_DEVICE_ID_POINTER_X), 256) == 64);
+    raven_input_begin_frame(&input);
+    CHECK(!raven_input_pointer(&input, RETRO_DEVICE_ID_POINTER_PRESSED));
+    /* Held, then lifted: pressed until the frame after the release. */
+    raven_input_touch(&input, 0.5f, 0.5f);
+    raven_input_begin_frame(&input);
+    raven_input_begin_frame(&input);
+    CHECK(raven_input_pointer(&input, RETRO_DEVICE_ID_POINTER_PRESSED) == 1);
+    raven_input_release_touch(&input);
+    raven_input_begin_frame(&input);
+    CHECK(!raven_input_pointer(&input, RETRO_DEVICE_ID_POINTER_PRESSED));
+    /* Clear lets go of the screen with the buttons, pending tap included. */
+    raven_input_touch(&input, 0.5f, 0.5f);
+    raven_input_release_touch(&input);
+    raven_input_clear_buttons(&input);
+    raven_input_begin_frame(&input);
+    CHECK(!raven_input_pointer(&input, RETRO_DEVICE_ID_POINTER_PRESSED));
+    return 1;
+}
+
 int main(void) {
     if (!initial_and_invalid_buttons() || !brief_press_lasts_one_frame() ||
         !held_then_released() || !callbacks_share_one_snapshot() ||
         !combinations_keep_each_press() || !clear_discards_held_and_pending() ||
-        !gba_shoulders_use_libretro_slots()) return 1;
-    puts("Native joypad: 7 input scenarios passed");
+        !gba_shoulders_use_libretro_slots() || !touch_maps_the_picture() ||
+        !quick_tap_lasts_one_frame()) return 1;
+    puts("Native joypad and touch screen: 9 input scenarios passed");
     return 0;
 }
