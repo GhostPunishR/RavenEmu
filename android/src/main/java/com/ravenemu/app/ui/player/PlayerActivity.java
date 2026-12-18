@@ -249,9 +249,73 @@ public final class PlayerActivity extends Activity implements GLSurfaceView.Rend
         });
         pauseState.menu(restoreMenu);
 
-        // Mirror the 48dp RavenEmu player toolbar: back, current game, and
-        // the three-dot game menu only where no touch Menu is on screen
-        // (landscape's classic controls, a skin without one).
+        addHeader(root);
+
+        // Linked games have no game menu: no Menu button among the controls.
+        gameControls = new GameControlsView(this, inputPart::setTouchButtons, linkMode ? null : menuPart::togglePlayerMenu);
+        gameControls.setTouchListener(inputPart::setTouch);
+        skinPart.updateHeaderMenu();
+        gameControls.setEnabled(false);
+        // The picture, and RetroAchievements' banners over it.
+        FrameLayout screen = new FrameLayout(this);
+        screen.addView(surface, new FrameLayout.LayoutParams(-1, -1));
+        achievementOverlay = new AchievementOverlay(this, badges);
+        screen.addView(achievementOverlay, new FrameLayout.LayoutParams(-1, -1));
+        achievements = new PlayerAchievements(command -> runOnUiThread(() -> {
+            if (!disposed.get()) command.run();
+        }), event -> {
+            achievementOverlay.onEvent(event);
+            achievementPart.refreshAchievementsSoon();
+        }, () -> {
+            // GL thread, as rcheevos asks when Hardcore starts during a game.
+            if (!NativeBridge.resetGame()) postStatus("Le redémarrage du jeu a échoué.");
+        });
+        attachPlayerStage(root, screen);
+        // Reserve actual status bar, cutout, nav buttons and keyboard space.
+        // Android 15 edge-to-edge would otherwise overlay the toolbar/footer.
+        SystemBarInsets.install(this, root);
+        setContentView(root);
+        // The RavenEmu-style Java library selects a private ROM; only JNI/C
+        // executes it, preserving the Java -> C -> RavenCore C++ architecture.
+        String launchKey = getIntent().getStringExtra(EXTRA_ROM_KEY);
+        if (linkMode && launchKey != null && CoverRepository.validKey(launchKey)) {
+            submitIo(() -> {
+                try {
+                    RomLibrary.Entry first = null, second = null;
+                    for (RomLibrary.Entry entry : RomLibrary.list(getFilesDir())) {
+                        if (launchKey.equals(entry.key)) first = entry;
+                        if (linkKey.equals(entry.key)) second = entry;
+                    }
+                    if (first == null || second == null) postStatus("Jeu absent de la bibliothèque");
+                    else if (first.key.equals(second.key) || !LinkCable.compatible(first.system, second.system))
+                        postStatus("Ces deux jeux ne se relient pas : Game Boy et Game Boy Color ensemble, "
+                                + "ou deux Game Boy Advance.");
+                    else romPart.loadLinkedFromLibrary(first, second);
+                } catch (IOException error) {
+                    postStatus("Chargement impossible : " + error.getMessage());
+                }
+            });
+        } else if (launchKey != null && CoverRepository.validKey(launchKey)) {
+            submitIo(() -> {
+                try {
+                    for (RomLibrary.Entry entry : RomLibrary.list(getFilesDir())) {
+                        if (launchKey.equals(entry.key)) {
+                            romPart.loadFromLibrary(entry);
+                            return;
+                        }
+                    }
+                    postStatus("Jeu absent de la bibliothèque");
+                } catch (IOException error) {
+                    postStatus("Chargement impossible : " + error.getMessage());
+                }
+            });
+        }
+    }
+
+    /** Mirror the 48dp RavenEmu player toolbar: back, current game, and
+     * the three-dot game menu only where no touch Menu is on screen
+     * (landscape's classic controls, a skin without one). */
+    private void addHeader(LinearLayout root) {
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.VERTICAL);
         header.setBackgroundColor(theme.background);
@@ -320,66 +384,6 @@ public final class PlayerActivity extends Activity implements GLSurfaceView.Rend
         editBar.setVisibility(View.GONE);
         header.addView(editBar, new LinearLayout.LayoutParams(-1, dp(48)));
         root.addView(header, new LinearLayout.LayoutParams(-1, -2));
-
-        // Linked games have no game menu: no Menu button among the controls.
-        gameControls = new GameControlsView(this, inputPart::setTouchButtons, linkMode ? null : menuPart::togglePlayerMenu);
-        gameControls.setTouchListener(inputPart::setTouch);
-        skinPart.updateHeaderMenu();
-        gameControls.setEnabled(false);
-        // The picture, and RetroAchievements' banners over it.
-        FrameLayout screen = new FrameLayout(this);
-        screen.addView(surface, new FrameLayout.LayoutParams(-1, -1));
-        achievementOverlay = new AchievementOverlay(this, badges);
-        screen.addView(achievementOverlay, new FrameLayout.LayoutParams(-1, -1));
-        achievements = new PlayerAchievements(command -> runOnUiThread(() -> {
-            if (!disposed.get()) command.run();
-        }), event -> {
-            achievementOverlay.onEvent(event);
-            achievementPart.refreshAchievementsSoon();
-        }, () -> {
-            // GL thread, as rcheevos asks when Hardcore starts during a game.
-            if (!NativeBridge.resetGame()) postStatus("Le redémarrage du jeu a échoué.");
-        });
-        attachPlayerStage(root, screen);
-        // Reserve actual status bar, cutout, nav buttons and keyboard space.
-        // Android 15 edge-to-edge would otherwise overlay the toolbar/footer.
-        SystemBarInsets.install(this, root);
-        setContentView(root);
-        // The RavenEmu-style Java library selects a private ROM; only JNI/C
-        // executes it, preserving the Java -> C -> RavenCore C++ architecture.
-        String launchKey = getIntent().getStringExtra(EXTRA_ROM_KEY);
-        if (linkMode && launchKey != null && CoverRepository.validKey(launchKey)) {
-            submitIo(() -> {
-                try {
-                    RomLibrary.Entry first = null, second = null;
-                    for (RomLibrary.Entry entry : RomLibrary.list(getFilesDir())) {
-                        if (launchKey.equals(entry.key)) first = entry;
-                        if (linkKey.equals(entry.key)) second = entry;
-                    }
-                    if (first == null || second == null) postStatus("Jeu absent de la bibliothèque");
-                    else if (first.key.equals(second.key) || !LinkCable.compatible(first.system, second.system))
-                        postStatus("Ces deux jeux ne se relient pas : Game Boy et Game Boy Color ensemble, "
-                                + "ou deux Game Boy Advance.");
-                    else romPart.loadLinkedFromLibrary(first, second);
-                } catch (IOException error) {
-                    postStatus("Chargement impossible : " + error.getMessage());
-                }
-            });
-        } else if (launchKey != null && CoverRepository.validKey(launchKey)) {
-            submitIo(() -> {
-                try {
-                    for (RomLibrary.Entry entry : RomLibrary.list(getFilesDir())) {
-                        if (launchKey.equals(entry.key)) {
-                            romPart.loadFromLibrary(entry);
-                            return;
-                        }
-                    }
-                    postStatus("Jeu absent de la bibliothèque");
-                } catch (IOException error) {
-                    postStatus("Chargement impossible : " + error.getMessage());
-                }
-            });
-        }
     }
 
     private void attachPlayerStage(LinearLayout root, FrameLayout screen) {
