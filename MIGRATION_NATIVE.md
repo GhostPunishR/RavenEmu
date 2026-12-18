@@ -2031,6 +2031,19 @@ c'est une nouveauté, pas un travail de parité.
     propriétaire est dans ce cas.
   - Le découpage de `DeltaSkinArchive.prepare`, en étapes nommées, est un
     commit à part.
+- **RetroAchievements DS** (demande du propriétaire du 18 décembre 2026) :
+  - console RetroAchievements 18 pour les jeux `.nds` ;
+  - le jeu n'est jamais lu en Java : le frontend C l'identifie depuis le
+    fichier qu'il a projeté (`raven_frontend_mapped_rom`). rcheevos n'en lit
+    que l'en-tête, les programmes ARM9 et ARM7 et l'icône, et donne la même
+    empreinte que par le chemin du fichier, comme RetroArch ;
+  - les succès lisent la carte mémoire que RavenNDS déclare : RAM principale
+    à `0x02000000` (`$000000` pour RetroAchievements) et DTCM à `0x0E000000`
+    (`$1000000`), la convention de rcheevos ;
+  - le pont JNI refuse un jeu DS sans fichier projeté, et les octets d'un
+    jeu DS ;
+  - Hardcore, états et codes de triche suivent les mêmes règles que pour les
+    autres consoles.
 - Tests : `RomLibraryStreamTest`, `RomMetadataTest`, `FolderImportTest`,
   `LinkCableTest` (import, en-tête, doublons, réparation, pas de câble),
   `GameControlsViewTest` (losange en portrait et paysage, écran tactile,
@@ -2038,8 +2051,11 @@ c'est une nouveauté, pas un travail de parité.
   fichier, commandes, fichier abîmé refusé, skin DS et son stylet),
   `ControlLayoutTest`, `GamepadMapperTest`, `ConsoleSettingsTest`,
   `RavenIconTest`, `DeltaSkinTest`, `DeltaSkinArchiveTest` et
-  `DeltaSkinInputTest` (skin DS synthétique, PDF paysage absent), et
-  `test_input_driver` côté C.
+  `DeltaSkinInputTest` (skin DS synthétique, PDF paysage absent),
+  `PlayerNintendoDsTest` encore (succès suivis sans lire le jeu), et côté C
+  `test_input_driver`, `test_achievements` (vrai cœur RavenNDS, jeu DS
+  synthétique qui compte les images : empreinte du fichier, succès
+  débloqué) et la vérification JNI `AchievementsBridgeCheck`.
 
 Écarts restants, à faire :
 
@@ -2053,8 +2069,8 @@ c'est une nouveauté, pas un travail de parité.
   frontend annonce au cœur) et rendu 3D sur un second fil (actif), sans
   page dans **Paramètres**.
 - **Couvercle** (L2 dans RavenCore), **microphone** : pas de commande.
-- **RetroAchievements** : pas pour la DS ; le lecteur ne lit pas la ROM
-  pour les succès.
+- **RetroAchievements DS** : à valider avec un compte et un jeu DS reconnu
+  sur téléphone (empreinte, déblocage, synchronisation).
 - **Skins Delta DS** : les deux écrans sont toujours l'un au-dessus de
   l'autre. Un skin qui les place côte à côte, ou séparés, les reçoit empilés
   dans le cadre qui les entoure. À valider sur téléphone avec de vrais skins.

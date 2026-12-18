@@ -51,9 +51,9 @@ La Nintendo DS est **à essayer** : elle n'est pas encore dans une version publi
 
 Les deux écrans sont affichés l'un au-dessus de l'autre. L'écran du bas est tactile : touchez-le du doigt, pendant qu'un autre doigt tient la croix si besoin. Le jeu reçoit le français comme langue de la console.
 
-Les skins `.deltaskin` de DS sont acceptés : voir [Skins de contrôleur](https://github.com/GhostPunishR/RavenEmu/blob/main/wiki/Skins-de-controleur.md).
+Les skins `.deltaskin` de DS sont acceptés : voir [Skins de contrôleur](https://github.com/GhostPunishR/RavenEmu/blob/main/wiki/Skins-de-controleur.md). Les succès RetroAchievements des jeux DS aussi : voir [RetroAchievements](https://github.com/GhostPunishR/RavenEmu/blob/main/wiki/RetroAchievements.md).
 
-Pas encore pour la Nintendo DS : le choix de la disposition des écrans, le micro, la fermeture de la console, RetroAchievements, le câble link et le jeu sans fil. Un état instantané pèse environ 8 Mo.
+Pas encore pour la Nintendo DS : le choix de la disposition des écrans, le micro, la fermeture de la console, le câble link et le jeu sans fil. Un état instantané pèse environ 8 Mo.
 
 ## Fonctions à ne pas confondre
 

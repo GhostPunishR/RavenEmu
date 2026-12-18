@@ -212,8 +212,8 @@ montrer dans un menu, les capacités qu'offrait la bêta :
 - Émulation **GB, GBC, GBA**, image, audio, tactile, manettes, options de
   console et contrôles de performance/cadence. La **Nintendo DS**, ajoutée
   à la demande du propriétaire (17 décembre 2026), n'existait pas dans la
-  bêta : ses écarts (skins, RetroAchievements, réglages) sont des travaux à
-  venir, tenus dans MIGRATION_NATIVE.md.
+  bêta : ses écarts (disposition des écrans, réglages, câble link) sont des
+  travaux à venir, tenus dans MIGRATION_NATIVE.md.
 - Bibliothèque, import de fichiers/dossiers pris en charge, jaquettes,
   recherche, gestion des jeux et identité des sauvegardes.
 - SRAM, save states et emplacements, import/export des sauvegardes,
