@@ -74,6 +74,43 @@ public final class DeltaSkinFixtures {
         return new DeltaSkinRepository(root).install(prepared, true).skin;
     }
 
+    public static final String DS_IDENTIFIER = "com.ravenemu.tests.ds-skin";
+
+    /** A Nintendo DS skin made as Delta's: the whole screen (320 × 568), the
+     * two screens in its gameScreenFrame at the top, a D-pad, A, X, Y, L, R,
+     * the menu, and a touch screen over the lower screen's place. */
+    public static String dsManifest(String name) {
+        return "{\"name\":\"" + name + "\",\"identifier\":\"" + DS_IDENTIFIER + "\",\"gameTypeIdentifier\":\""
+                + DeltaSkin.Console.NDS.gameType + "\",\"debug\":false,\"representations\":{\"iphone\":{"
+                + "\"standard\":{\"portrait\":{\"assets\":{\"resizable\":\"ds.pdf\"},"
+                + "\"mappingSize\":{\"width\":320,\"height\":568},"
+                + "\"gameScreenFrame\":{\"x\":0,\"y\":0,\"width\":320,\"height\":328},\"items\":["
+                + "{\"inputs\":{\"up\":\"up\",\"down\":\"down\",\"left\":\"left\",\"right\":\"right\"},"
+                + "\"frame\":{\"x\":6,\"y\":384,\"width\":132,\"height\":132}},"
+                + "{\"inputs\":[\"a\"],\"frame\":{\"x\":250,\"y\":424,\"width\":51,\"height\":51}},"
+                + "{\"inputs\":[\"x\"],\"frame\":{\"x\":203,\"y\":378,\"width\":51,\"height\":51}},"
+                + "{\"inputs\":[\"y\"],\"frame\":{\"x\":159,\"y\":424,\"width\":51,\"height\":51}},"
+                + "{\"inputs\":[\"l\"],\"frame\":{\"x\":0,\"y\":328,\"width\":97,\"height\":29}},"
+                + "{\"inputs\":[\"r\"],\"frame\":{\"x\":224,\"y\":328,\"width\":97,\"height\":29}},"
+                + "{\"inputs\":[\"menu\"],\"frame\":{\"x\":8,\"y\":533,\"width\":21,\"height\":21}},"
+                + "{\"inputs\":{\"x\":\"touchScreenX\",\"y\":\"touchScreenY\"},"
+                + "\"frame\":{\"x\":51,\"y\":164,\"width\":218,\"height\":164}}]}}}}}";
+    }
+
+    public static Map<String, byte[]> dsSkin(String name) {
+        Map<String, byte[]> entries = new LinkedHashMap<>();
+        entries.put("info.json", dsManifest(name).getBytes(StandardCharsets.UTF_8));
+        entries.put("ds.pdf", pdf(1, 640, 1136));
+        return entries;
+    }
+
+    /** An installed Nintendo DS skin. */
+    public static DeltaSkinRepository.Installed installDs(File root, File work, String name) throws Exception {
+        File archive = zip(work, name.replace(' ', '_') + "-ds.deltaskin", dsSkin(name));
+        DeltaSkinArchive.Prepared prepared = new DeltaSkinArchive(root, INSPECTOR).prepare(archive, archive.getName());
+        return new DeltaSkinRepository(root).install(prepared, true).skin;
+    }
+
     static String representation(String pdf) {
         return "{\"assets\":{\"resizable\":\"" + pdf + "\"},\"mappingSize\":{\"width\":400,\"height\":300},"
                 + "\"extendedEdges\":{\"top\":5,\"bottom\":5,\"left\":5,\"right\":5},\"items\":["

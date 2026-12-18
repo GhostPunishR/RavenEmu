@@ -3,11 +3,16 @@ package com.ravenemu.app.ui.player;
 import android.content.Intent;
 import android.opengl.GLSurfaceView;
 import android.os.Looper;
+import android.view.MotionEvent;
 import android.view.View;
 import com.ravenemu.app.bridge.FakeAchievements;
+import com.ravenemu.app.bridge.NativeBridge;
 import com.ravenemu.app.data.library.NdsRomImage;
 import com.ravenemu.app.data.library.RomLibrary;
 import com.ravenemu.app.data.saves.SaveStorage;
+import com.ravenemu.app.data.skins.DeltaSkinFixtures;
+import com.ravenemu.app.data.skins.DeltaSkins;
+import com.ravenemu.app.settings.PlaybackSettings;
 import com.ravenemu.app.platform.ClearSealer;
 import com.ravenemu.app.platform.FakeHttp;
 import java.io.ByteArrayInputStream;
@@ -25,7 +30,8 @@ import static org.junit.Assert.*;
 import static org.robolectric.Shadows.shadowOf;
 
 /** A Nintendo DS game in the player: the core reads it from its checked file,
- * the controls gain X, Y and the touch screen, and no Delta skin stands in. */
+ * the controls gain X, Y and the touch screen, and a DS Delta skin, when one is
+ * chosen, takes their place with its own touch screen. */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 36, qualifiers = "en-rUS-w320dp-h568dp-mdpi",
         shadows = {QueuedGl.class, FakeNative.class, FakeAchievements.class, ClearSealer.class, FakeHttp.class})
@@ -67,6 +73,65 @@ public final class PlayerNintendoDsTest {
         }
     }
 
+    @Test public void aChosenDsSkinTakesTheControlsPlaceAndItsTouchScreenIsTheStylus() throws Exception {
+        FakeNative.reset();
+        FakeAchievements.reset();
+        FakeHttp.reset();
+        android.app.Application app = RuntimeEnvironment.getApplication();
+        File work = new File(app.getCacheDir(), "skin-work");
+        assertTrue(work.isDirectory() || work.mkdirs());
+        DeltaSkinFixtures.installDs(DeltaSkins.root(app), work, "DS");
+        app.getSharedPreferences(PlaybackSettings.PREFERENCES, 0).edit()
+                .putString("skins.selected.nds", DeltaSkinFixtures.DS_IDENTIFIER).commit();
+        DeltaSkinView.Renderer previous = DeltaSkinView.renderer;
+        DeltaSkinView.renderer = (pdf, sha, kind, w, h) ->
+                android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888);
+        RomLibrary.Entry entry = RomLibrary.importRom(app.getFilesDir(), "Démo.nds",
+                new ByteArrayInputStream(NdsRomImage.of(4)));
+        Intent intent = new Intent(app, PlayerActivity.class).putExtra(PlayerActivity.EXTRA_ROM_KEY, entry.key);
+        ActivityController<PlayerActivity> controller = Robolectric.buildActivity(PlayerActivity.class, intent)
+                .create().start().resume().visible();
+        try {
+            PlayerActivity activity = controller.get();
+            activity.onWindowFocusChanged(true);
+            pump(activity.surface);
+            settleSkin(activity);
+            DeltaSkinView skin = activity.skinView;
+            assertTrue(skin.ready());
+            assertEquals("The skin replaces the touch controls", View.GONE, activity.gameControls.getVisibility());
+            DeltaSkinLayout layout = skin.layout();
+            assertEquals("The two screens in the skin's frame", Math.round(layout.gameArea.height()),
+                    activity.pictureFrame.getLayoutParams().height);
+
+            // The skin's touch screen (51, 164, 218 × 164 of 320 × 568) is the
+            // lower screen: its middle is the picture's (0.5, 0.75).
+            float sx = (float) (layout.panel.width() / 320), sy = (float) (layout.panel.height() / 568);
+            float left = (float) layout.panel.left, top = (float) layout.panel.top;
+            touchSkin(skin, MotionEvent.ACTION_DOWN, left + 160 * sx, top + 246 * sy);
+            touchSkin(skin, MotionEvent.ACTION_MOVE, left + 40 * sx, top + 100 * sy);
+            touchSkin(skin, MotionEvent.ACTION_UP, left + 40 * sx, top + 100 * sy);
+            assertEquals("Kept on the screen while the finger slides off",
+                    java.util.List.of("0.500,0.750", "0.000,0.500", "up"), FakeNative.touches);
+            assertEquals("No button", 0, FakeNative.buttons);
+
+            // X (203, 378, 51 × 51) is the DS's.
+            touchSkin(skin, MotionEvent.ACTION_DOWN, left + 228 * sx, top + 403 * sy);
+            assertEquals(NativeBridge.X, FakeNative.buttons & NativeBridge.X);
+            touchSkin(skin, MotionEvent.ACTION_UP, left + 228 * sx, top + 403 * sy);
+            assertEquals(0, FakeNative.buttons);
+            assertEquals("A button is no stylus", 3, FakeNative.touches.size());
+
+            // A pause lifts the stylus.
+            touchSkin(skin, MotionEvent.ACTION_DOWN, left + 160 * sx, top + 246 * sy);
+            skin.setEnabled(false);
+            assertEquals("up", FakeNative.touches.get(FakeNative.touches.size() - 1));
+        } finally {
+            DeltaSkinView.renderer = previous;
+            controller.pause().stop().destroy();
+            SaveStorage.IO.submit(() -> {}).get(5, TimeUnit.SECONDS);
+        }
+    }
+
     @Test public void aDamagedDsFileIsNotOpened() throws Exception {
         FakeNative.reset();
         FakeAchievements.reset();
@@ -99,6 +164,27 @@ public final class PlayerNintendoDsTest {
             if (name.contentEquals(child.getContentDescription())) return child;
         }
         throw new AssertionError("Missing control: " + name);
+    }
+
+    /** The skin read, laid out on the whole screen and drawn. */
+    private static void settleSkin(PlayerActivity activity) throws Exception {
+        java.util.concurrent.ExecutorService skins = PlayerActivity.SKINS;
+        for (int i = 0; i < 3; i++) {
+            skins.submit(() -> {}).get(5, TimeUnit.SECONDS);
+            shadowOf(Looper.getMainLooper()).idle();
+            View decor = activity.getWindow().getDecorView();
+            decor.measure(View.MeasureSpec.makeMeasureSpec(320, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(568, View.MeasureSpec.EXACTLY));
+            decor.layout(0, 0, 320, 568);
+            DeltaSkinView.RENDER.submit(() -> {}).get(5, TimeUnit.SECONDS);
+            shadowOf(Looper.getMainLooper()).idle();
+        }
+    }
+
+    private static void touchSkin(View skin, int action, float x, float y) {
+        long now = android.os.SystemClock.uptimeMillis();
+        MotionEvent event = MotionEvent.obtain(now, now, action, x, y, 0);
+        try { skin.dispatchTouchEvent(event); } finally { event.recycle(); }
     }
 
     private static void pump(GLSurfaceView surface) throws Exception {

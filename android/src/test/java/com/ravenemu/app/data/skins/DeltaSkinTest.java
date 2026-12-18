@@ -37,6 +37,32 @@ public final class DeltaSkinTest {
         assertEquals(Arrays.asList("x"), validation.ignoredInputs);
     }
 
+    @Test public void aDsSkinsTouchScreenIsNoDpadAndXYLRAreItsButtons() throws Exception {
+        DeltaSkin.Manifest manifest = DeltaSkin.parse(DeltaSkinFixtures.dsManifest("DS"));
+        DeltaSkin.Representation portrait = manifest.portrait(Kind.STANDARD);
+        DeltaSkin.Item touch = portrait.items.get(portrait.items.size() - 1);
+        assertTrue(touch.touchScreen);
+        assertFalse(touch.directional());
+        assertTrue(touch.buttons.isEmpty());
+        assertFalse(portrait.items.get(0).touchScreen);
+        assertEquals(328, portrait.gameScreenFrame.height, 0);
+        DeltaSkinValidator.Validation validation = DeltaSkinValidator.validate(manifest);
+        assertEquals(Console.NDS, validation.console);
+        assertTrue("X, Y, L and R are the DS's", validation.ignoredInputs.isEmpty());
+        // The same items on a Game Boy skin: inputs it does not have, kept aside.
+        DeltaSkinValidator.Validation gb = DeltaSkinValidator.validate(DeltaSkin.parse(
+                DeltaSkinFixtures.dsManifest("DS").replace(Console.NDS.gameType, Console.GB_GBC.gameType)));
+        assertEquals(Arrays.asList("l", "r", "touchScreenX", "touchScreenY", "x", "y"), gb.ignoredInputs);
+        // An object of other keys is still a D-pad, which must name its four directions.
+        try {
+            DeltaSkinValidator.validate(DeltaSkin.parse(DeltaSkinFixtures.dsManifest("DS")
+                    .replace("\"touchScreenY\"", "\"analogY\"")));
+            fail("accepted");
+        } catch (DeltaSkinException expected) {
+            assertEquals(Code.MISSING_REQUIRED_PROPERTY, expected.code);
+        }
+    }
+
     @Test public void aMissingPropertyOrAWrongTypeRefusesTheSkin() {
         String good = DeltaSkinFixtures.manifest("Test");
         assertCode(Code.MISSING_REQUIRED_PROPERTY, good.replace("\"debug\":false,", ""));

@@ -122,14 +122,19 @@ public final class DeltaSkinArchive {
         DeltaSkinValidator.Validation validation = DeltaSkinValidator.validate(manifest);
 
         // The four iPhone representations' PDFs, kept under fixed names: portrait
-        // and landscape, standard and edge to edge.
+        // and landscape, standard and edge to edge. A landscape one whose PDF
+        // the archive lacks, as some skins ship, is left out: the classic
+        // controls stand in for it. A portrait one's PDF is required.
         final Representation[] kept = {manifest.standardPortrait, manifest.edgePortrait,
-                manifest.standardLandscape, manifest.edgeLandscape};
+                withPdf(manifest.standardLandscape, inspection.entries),
+                withPdf(manifest.edgeLandscape, inspection.entries)};
         final String[] keptFiles = {STANDARD_PORTRAIT_FILE, EDGE_PORTRAIT_FILE, STANDARD_LANDSCAPE_FILE,
                 EDGE_LANDSCAPE_FILE};
-        // Every representation's PDF is checked.
+        // Every kept representation's PDF is checked.
+        List<Representation> used = new ArrayList<>();
+        for (Representation representation : kept) if (representation != null) used.add(representation);
         Set<String> referenced = new LinkedHashSet<>();
-        for (Representation representation : manifest.representations()) referenced.add(representation.resizable);
+        for (Representation representation : used) referenced.add(representation.resizable);
         requireRoom(archive, inspection.entries, referenced);
 
         File staging = newStaging();
@@ -138,7 +143,7 @@ public final class DeltaSkinArchive {
             Files.copy(archive.toPath(), copy.toPath());
             write(new File(staging, MANIFEST_FILE), manifestBytes);
             Map<String, PdfInfo> infos = extractPdfs(archive, staging, kept, keptFiles, referenced);
-            for (Representation representation : manifest.representations())
+            for (Representation representation : used)
                 checkAspect(infos.get(representation.resizable), representation.mapping);
 
             DeltaSkinRepository.Metadata metadata = new DeltaSkinRepository.Metadata(
@@ -160,6 +165,15 @@ public final class DeltaSkinArchive {
             deleteTree(staging);
             throw new DeltaSkinException(Code.INVALID_ARCHIVE, "L'archive du skin est illisible", error);
         }
+    }
+
+    /** A landscape representation, or null when the archive lacks its PDF. */
+    private static Representation withPdf(Representation landscape, List<ZipEntry> entries) {
+        if (landscape == null) return null;
+        for (ZipEntry entry : entries)
+            if (!entry.isDirectory() && !ignored(entry.getName()) && entry.getName().equals(landscape.resizable))
+                return landscape;
+        return null;
     }
 
     /** Every referenced PDF is in the archive, and the storage has room for the skin. */

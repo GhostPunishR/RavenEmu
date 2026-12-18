@@ -3,7 +3,6 @@ package com.ravenemu.app.ui.player;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
-import com.ravenemu.app.data.library.RomLibrary;
 import com.ravenemu.app.data.skins.DeltaSkin;
 import com.ravenemu.app.data.skins.DeltaSkinException;
 import com.ravenemu.app.data.skins.DeltaSkins;
@@ -22,12 +21,6 @@ final class PlayerSkins {
      * the settings, it may have changed); classic controls without one. */
     void refreshSkin() {
         if (activity.skinView == null || activity.loadedSystem == null || activity.disposed.get()) return;
-        if (RomLibrary.streamed(activity.loadedSystem)) {
-            // No Delta skin for the Nintendo DS: its controls over the touch screen.
-            ++activity.skinRequest;
-            showClassicControls();
-            return;
-        }
         final DeltaSkin.Console console = DeltaSkins.console(activity.loadedSystem);
         final boolean haptics = ControlSettings.load(activity).haptics;
         final int request = ++activity.skinRequest;
@@ -84,6 +77,7 @@ final class PlayerSkins {
         DeltaSkinView view = new DeltaSkinView(activity, new DeltaSkinView.Listener() {
             @Override public void onButtons(int mask) { activity.inputPart.setTouchButtons(mask); }
             @Override public void onMenu() { activity.menuPart.togglePlayerMenu(); }
+            @Override public void onTouch(boolean down, float x, float y) { activity.inputPart.setTouch(down, x, y); }
             @Override public void onReady(DeltaSkinLayout layout) { showSkin(layout); }
             @Override public void onError(DeltaSkinException.Code code) { skinFailed(); }
         }, landscape);
