@@ -33,7 +33,7 @@ Cette page décrit l'application Android native, sans date de livraison promise.
 ## Travaux restants
 
 - Câble link sans fil entre deux téléphones, compatible avec la version PC.
-- Nintendo DS : disposition des écrans, langue et micro, skins `.deltaskin` et RetroAchievements.
+- Nintendo DS : disposition des écrans, langue et micro, RetroAchievements.
 - Import des états instantanés de la bêta, sur décision du propriétaire.
 - Une première version publique : identifiant, signature et workflow de publication.
 - Étendre la matrice de résultats reproductibles et traiter les défauts observés.

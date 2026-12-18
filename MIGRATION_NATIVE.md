@@ -2011,12 +2011,34 @@ c'est une nouveauté, pas un travail de parité.
   doigt y fait le stylet pendant qu'un autre tient la croix, un bouton posé
   dessus reste prioritaire, et la pause, le menu ou le déplacement des boutons
   relèvent le stylet.
+- **Skins Delta DS** (demande du propriétaire du 18 décembre 2026, avec un
+  skin DS à adapter) :
+  - les skins `com.rileytestut.delta.game.ds` sont acceptés et choisis pour
+    la DS seule ;
+  - X, Y, L et R sont des boutons de la DS ;
+  - l'élément `{"x": "touchScreenX", "y": "touchScreenY"}` est l'écran
+    tactile, et non une croix incomplète : le doigt qui s'y pose est le
+    stylet jusqu'à ce qu'il se lève, gardé au bord de l'écran s'il en
+    glisse, relevé par la pause ;
+  - comme dans Delta, le skin entier est ajusté à l'écran, en bas en
+    portrait. Les deux écrans vont dans son `gameScreenFrame`, ou dans le
+    cadre qui entoure tous ses `screens`. Sans l'un ni l'autre, ils se
+    placent comme pour les autres consoles.
+  - Les skins GB/GBC et GBA gardent leur mise en page.
+  - Pour toutes les consoles, une représentation paysage dont l'archive n'a
+    pas le PDF est écartée au lieu de faire refuser le skin, et les commandes
+    classiques la remplacent. Le PDF portrait reste obligatoire. Le skin du
+    propriétaire est dans ce cas.
+  - Le découpage de `DeltaSkinArchive.prepare`, en étapes nommées, est un
+    commit à part.
 - Tests : `RomLibraryStreamTest`, `RomMetadataTest`, `FolderImportTest`,
   `LinkCableTest` (import, en-tête, doublons, réparation, pas de câble),
   `GameControlsViewTest` (losange en portrait et paysage, écran tactile,
   deux doigts, pause), `PlayerNintendoDsTest` (jeu ouvert depuis son
-  fichier, commandes, fichier abîmé refusé), `ControlLayoutTest`,
-  `GamepadMapperTest`, `ConsoleSettingsTest`, `RavenIconTest`, et
+  fichier, commandes, fichier abîmé refusé, skin DS et son stylet),
+  `ControlLayoutTest`, `GamepadMapperTest`, `ConsoleSettingsTest`,
+  `RavenIconTest`, `DeltaSkinTest`, `DeltaSkinArchiveTest` et
+  `DeltaSkinInputTest` (skin DS synthétique, PDF paysage absent), et
   `test_input_driver` côté C.
 
 Écarts restants, à faire :
@@ -2031,8 +2053,11 @@ c'est une nouveauté, pas un travail de parité.
   frontend annonce au cœur) et rendu 3D sur un second fil (actif), sans
   page dans **Paramètres**.
 - **Couvercle** (L2 dans RavenCore), **microphone** : pas de commande.
-- **Skins Delta** et **RetroAchievements** : pas pour la DS ; le lecteur
-  prend les commandes classiques et ne lit pas la ROM pour les succès.
+- **RetroAchievements** : pas pour la DS ; le lecteur ne lit pas la ROM
+  pour les succès.
+- **Skins Delta DS** : les deux écrans sont toujours l'un au-dessus de
+  l'autre. Un skin qui les place côte à côte, ou séparés, les reçoit empilés
+  dans le cadre qui les entoure. À valider sur téléphone avec de vrais skins.
 - **Jeux chiffrés** : le cœur refuse les ROM dont la zone sécurisée est
   encore chiffrée, qui demanderaient le BIOS de Nintendo.
 
