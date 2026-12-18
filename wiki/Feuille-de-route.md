@@ -7,7 +7,7 @@ Cette page décrit l'application Android native, sans date de livraison promise.
 - Interface Java fidèle à RavenEmu : bibliothèque par console (appui ou glissement), recherche, grille ou liste, fiche du jeu.
 - Import de fichiers et de dossiers `.gb`, `.gbc`, `.gba` et `.nds`, doublons reconnus à leur empreinte SHA-256.
 - Frontend C et cores Libretro de RavenCore ; image GLES2 calée sur l'écran, son AAudio, commandes tactiles avec L/R en GBA.
-- Nintendo DS à essayer : page de la bibliothèque, deux écrans, X/Y et écran tactile (pas encore publiée).
+- Nintendo DS à essayer (depuis 1.2.0) : page de la bibliothèque, deux écrans, X/Y et écran tactile, skins Delta DS, RetroAchievements.
 - Sauvegardes de cartouche, quatre emplacements d'état avec miniatures, annuler le chargement.
 - Export `.sav` ou `.srm`, export de toutes les sauvegardes, import avec vérification.
 - Jaquettes choisies par le joueur, gardées sur l'appareil.

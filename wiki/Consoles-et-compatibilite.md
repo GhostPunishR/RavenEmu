@@ -47,7 +47,7 @@ Une ROM acceptée et un build réussi ne garantissent pas une partie jouable ou 
 
 ## Nintendo DS
 
-La Nintendo DS est **à essayer** : elle n'est pas encore dans une version publiée, seulement dans l'APK de développement. Le lecteur accepte jusqu'à 512 Mio. RavenCore vérifie l'en-tête de la cartouche (somme de contrôle, emplacement des programmes des deux processeurs) ; une ROM dont la zone sécurisée est encore chiffrée est refusée. Aucun BIOS ni firmware n'est nécessaire, ni accepté : RavenCore démarre le jeu directement.
+La Nintendo DS est **à essayer**, depuis RavenEmu 1.2.0. Le lecteur accepte jusqu'à 512 Mio. RavenCore vérifie l'en-tête de la cartouche (somme de contrôle, emplacement des programmes des deux processeurs) ; une ROM dont la zone sécurisée est encore chiffrée est refusée. Aucun BIOS ni firmware n'est nécessaire, ni accepté : RavenCore démarre le jeu directement.
 
 Les deux écrans sont affichés l'un au-dessus de l'autre. L'écran du bas est tactile : touchez-le du doigt, pendant qu'un autre doigt tient la croix si besoin. Le jeu reçoit le français comme langue de la console.
 
