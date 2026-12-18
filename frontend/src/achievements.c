@@ -461,7 +461,9 @@ static void core_memory_info(uint32_t id, rc_libretro_core_memory_info_t *info) 
 }
 
 void raven_achievements_load_game(raven_achievements *a, unsigned console, const void *rom, size_t size) {
-    if (!a || !rom || !size) return;
+    if (!a) return;
+    if (!rom) rom = raven_frontend_mapped_rom(a->host, &size);
+    if (!rom || !size) return;
     forget_memory(a);
     memory_owner = a;
     a->memory_ready = rc_libretro_memory_init(&a->memory, raven_frontend_memory_map(a->host),

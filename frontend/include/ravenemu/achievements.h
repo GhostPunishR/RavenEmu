@@ -31,12 +31,16 @@ void raven_achievements_login_password(raven_achievements *achievements, const c
 void raven_achievements_login_token(raven_achievements *achievements, const char *user, const char *token);
 
 /* Once the frontend loaded the game: reads its memory map and identifies the
- * ROM by its hash. console: RetroAchievements' id (4 GB, 6 GBC, 5 GBA). The
- * console being known, the ROM is hashed during the call and never read
- * after it: the caller may free it on return. */
+ * ROM by its hash. console: RetroAchievements' id (4 GB, 6 GBC, 5 GBA, 18
+ * DS). The console being known, the ROM is hashed during the call and never
+ * read after it: the caller may free it on return. A NULL rom: the game
+ * raven_frontend_load_rom_file mapped, as a Nintendo DS game is too large to
+ * copy (rcheevos reads its header, ARM9 and ARM7 programs and icon only);
+ * nothing happens without one. */
 #define RAVEN_ACHIEVEMENTS_CONSOLE_GAMEBOY 4
 #define RAVEN_ACHIEVEMENTS_CONSOLE_GAMEBOY_COLOR 6
 #define RAVEN_ACHIEVEMENTS_CONSOLE_GAMEBOY_ADVANCE 5
+#define RAVEN_ACHIEVEMENTS_CONSOLE_NINTENDO_DS 18
 void raven_achievements_load_game(raven_achievements *achievements, unsigned console, const void *rom, size_t size);
 void raven_achievements_unload_game(raven_achievements *achievements);
 /* After a reset of the game (the event "hardcore_reset" asks for one). */

@@ -31,6 +31,7 @@ public class FakeAchievements {
     /** "board around" of each scores query. */
     public static final List<String> fetched = new ArrayList<>();
     public static String startUser, startToken, lastUser, lastPassword, lastToken;
+    /** startRomLength: -1 for a game started without bytes (a DS game, hashed from its file). */
     public static int startConsole, startRomLength;
     /** Hardcore as the game started, and as it is now; whether a pause is allowed. */
     public static boolean startHardcore, hardcoreOn, pauseAllowed = true;
@@ -79,7 +80,8 @@ public class FakeAchievements {
         hardcoreOn = hardcore;
         startHardcore = hardcore;
         live.remove(player);
-        startUser = text(user); startToken = text(token); startConsole = console; startRomLength = rom.length;
+        startUser = text(user); startToken = text(token); startConsole = console;
+        startRomLength = rom == null ? -1 : rom.length;
         player = ++lastHandle;
         live.add(player);
         log.add("start " + player);

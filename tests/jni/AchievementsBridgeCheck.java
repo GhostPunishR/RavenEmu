@@ -86,6 +86,11 @@ public final class AchievementsBridgeCheck {
         byte[] rom = counterRom();
         check(open(args[0], rom), "core");
         check(NativeAchievements.startGame("u", "t", 99, rom, false) == null, "bad console");
+        // A DS game is hashed from the file the core mapped, never from bytes;
+        // this game was copied, so there is none. The others need their bytes.
+        check(NativeAchievements.startGame("u", "t", NativeAchievements.NINTENDO_DS, null, false) == null, "no DS file");
+        check(NativeAchievements.startGame("u", "t", NativeAchievements.NINTENDO_DS, rom, false) == null, "DS bytes");
+        check(NativeAchievements.startGame("u", "t", 4, null, false) == null, "no bytes");
         // Started in Hardcore, the mode holds from the login on; then back to Softcore.
         NativeAchievements strict = NativeAchievements.startGame("SyntheticUser", "SyntheticToken", 4, rom, true);
         check(strict != null && strict.hardcore(), "hardcore start");

@@ -115,6 +115,12 @@ const struct retro_memory_map *raven_frontend_memory_map(const raven_frontend *h
     return host && host->loaded && host->memory_map.num_descriptors ? &host->memory_map : NULL;
 }
 
+const void *raven_frontend_mapped_rom(const raven_frontend *host, size_t *size) {
+    const int mapped = host && host->loaded && host->rom_map;
+    if (size) *size = mapped ? host->rom_map_size : 0;
+    return mapped ? host->rom_map : NULL;
+}
+
 void *raven_frontend_core_memory(const raven_frontend *host, unsigned id, size_t *size) {
     if (size) *size = 0;
     if (!host || !host->loaded || active != host) return NULL;

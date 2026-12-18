@@ -118,13 +118,14 @@ if(RAVEN_FRONTEND_TESTS AND NOT ANDROID)
              $<TARGET_FILE:raven_frontend_fake_core_lag>
              $<TARGET_FILE:raven_frontend_fake_core_lag_incomplete>)
     add_executable(raven_frontend_achievements_test tests/test_achievements.c)
-    target_link_libraries(raven_frontend_achievements_test PRIVATE raven_achievements)
-    add_dependencies(raven_frontend_achievements_test ravenemu_gbc_libretro)
+    # rcheevos too: the test hashes a DS file as RetroArch does, by its path.
+    target_link_libraries(raven_frontend_achievements_test PRIVATE raven_achievements raven_rcheevos)
+    add_dependencies(raven_frontend_achievements_test ravenemu_gbc_libretro ravenemu_nds_libretro)
     if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
         target_compile_options(raven_frontend_achievements_test PRIVATE -Wall -Wextra -Wpedantic)
     endif()
     add_test(NAME raven_frontend_achievements COMMAND raven_frontend_achievements_test
-             $<TARGET_FILE:ravenemu_gbc_libretro>)
+             $<TARGET_FILE:ravenemu_gbc_libretro> $<TARGET_FILE:ravenemu_nds_libretro>)
     add_executable(raven_frontend_real_core_test tests/test_real_cores.c)
     target_link_libraries(raven_frontend_real_core_test PRIVATE raven_frontend)
     add_dependencies(raven_frontend_real_core_test ravenemu_gbc_libretro ravenemu_gba_libretro)

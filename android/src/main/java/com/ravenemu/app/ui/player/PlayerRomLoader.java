@@ -109,7 +109,7 @@ final class PlayerRomLoader {
             failure = fitBattery(game.battery);
         }
         // Once the SRAM is in: the ROM is identified by its hash. A DS game,
-        // without ROM bytes here, has none.
+        // without bytes here, is hashed natively from the file the core mapped.
         if (failure == null) activity.achievements.start(game.http, game.account, game.journal,
                 entry.system, game.rom, game.hardcore);
         else activity.achievements.stop();

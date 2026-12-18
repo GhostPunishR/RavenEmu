@@ -79,6 +79,9 @@ int raven_frontend_load_rom(raven_frontend *host, const void *rom,
  * cannot be read, is empty or is larger than RAVEN_FRONTEND_MAX_ROM_FILE. */
 int raven_frontend_load_rom_file(raven_frontend *host, const char *file,
                                  const char *path);
+/* The game load_rom_file mapped, read-only and valid until unload; NULL
+ * (size 0) for a game load_rom copied, or without a game. */
+const void *raven_frontend_mapped_rom(const raven_frontend *host, size_t *size);
 /* Two games joined by the core's "link" subsystem (RavenCore: two players
  * and a link cable). Both ROMs are copied. Player 1's picture comes first
  * (on the left of the frame), and port n is player n+1's controller. 0 when

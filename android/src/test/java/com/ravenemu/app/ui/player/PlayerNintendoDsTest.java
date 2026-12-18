@@ -6,12 +6,14 @@ import android.os.Looper;
 import android.view.MotionEvent;
 import android.view.View;
 import com.ravenemu.app.bridge.FakeAchievements;
+import com.ravenemu.app.bridge.NativeAchievements;
 import com.ravenemu.app.bridge.NativeBridge;
 import com.ravenemu.app.data.library.NdsRomImage;
 import com.ravenemu.app.data.library.RomLibrary;
 import com.ravenemu.app.data.saves.SaveStorage;
 import com.ravenemu.app.data.skins.DeltaSkinFixtures;
 import com.ravenemu.app.data.skins.DeltaSkins;
+import com.ravenemu.app.settings.AchievementAccount;
 import com.ravenemu.app.settings.PlaybackSettings;
 import com.ravenemu.app.platform.ClearSealer;
 import com.ravenemu.app.platform.FakeHttp;
@@ -30,8 +32,9 @@ import static org.junit.Assert.*;
 import static org.robolectric.Shadows.shadowOf;
 
 /** A Nintendo DS game in the player: the core reads it from its checked file,
- * the controls gain X, Y and the touch screen, and a DS Delta skin, when one is
- * chosen, takes their place with its own touch screen. */
+ * the controls gain X, Y and the touch screen, a DS Delta skin, when one is
+ * chosen, takes their place with its own touch screen, and RetroAchievements
+ * follows it without the game's bytes. */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 36, qualifiers = "en-rUS-w320dp-h568dp-mdpi",
         shadows = {QueuedGl.class, FakeNative.class, FakeAchievements.class, ClearSealer.class, FakeHttp.class})
@@ -151,6 +154,38 @@ public final class PlayerNintendoDsTest {
             pump(activity.surface);
             assertEquals(0, FakeNative.opens);
             assertNull(activity.activeSaveKey);
+        } finally {
+            controller.pause().stop().destroy();
+            SaveStorage.IO.submit(() -> {}).get(5, TimeUnit.SECONDS);
+        }
+    }
+
+    @Test public void aSignedInAccountFollowsADsGameWithoutReadingItsBytes() throws Exception {
+        FakeNative.reset();
+        FakeAchievements.reset();
+        FakeHttp.reset();
+        android.app.Application app = RuntimeEnvironment.getApplication();
+        new AchievementAccount("Raven", "TOKEN-1", "Raven Rouge", "", 34, 12).save(app);
+        RomLibrary.Entry entry = RomLibrary.importRom(app.getFilesDir(), "Démo succès.nds",
+                new ByteArrayInputStream(NdsRomImage.of(5)));
+        Intent intent = new Intent(app, PlayerActivity.class).putExtra(PlayerActivity.EXTRA_ROM_KEY, entry.key);
+        ActivityController<PlayerActivity> controller = Robolectric.buildActivity(PlayerActivity.class, intent)
+                .create().start().resume().visible();
+        try {
+            PlayerActivity activity = controller.get();
+            activity.onWindowFocusChanged(true);
+            pump(activity.surface);
+            assertEquals(entry.key, activity.activeSaveKey);
+            assertEquals("Raven", FakeAchievements.startUser);
+            assertEquals(NativeAchievements.NINTENDO_DS, FakeAchievements.startConsole);
+            assertEquals("Hashed natively from the file the core mapped", -1, FakeAchievements.startRomLength);
+
+            // "Réessayer" starts it again, still without reading the game.
+            FakeAchievements.startConsole = 0;
+            activity.achievementPart.restartAchievements();
+            pump(activity.surface);
+            assertEquals(NativeAchievements.NINTENDO_DS, FakeAchievements.startConsole);
+            assertEquals(-1, FakeAchievements.startRomLength);
         } finally {
             controller.pause().stop().destroy();
             SaveStorage.IO.submit(() -> {}).get(5, TimeUnit.SECONDS);

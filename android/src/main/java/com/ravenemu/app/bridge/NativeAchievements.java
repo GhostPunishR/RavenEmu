@@ -12,7 +12,7 @@ public final class NativeAchievements {
     }
 
     /** RetroAchievements' console ids. */
-    public static final int GAME_BOY = 4, GAME_BOY_COLOR = 6, GAME_BOY_ADVANCE = 5;
+    public static final int GAME_BOY = 4, GAME_BOY_COLOR = 6, GAME_BOY_ADVANCE = 5, NINTENDO_DS = 18;
     /** The status of a request that got no answer (no network). */
     public static final int NO_ANSWER = -1;
 
@@ -115,7 +115,8 @@ public final class NativeAchievements {
 
     /** GL thread, once the game loaded: in Hardcore or not, signs in with the
      * stored token and identifies the ROM. Replaces the previous game's;
-     * null if impossible. */
+     * null if impossible. A Nintendo DS game comes without bytes (rom null):
+     * the native side hashes the file the core mapped. */
     public static NativeAchievements startGame(String user, String token, int console, byte[] rom,
                                                boolean hardcore) {
         long handle = startGame(utf8(user), utf8(token), console, rom, hardcore);
