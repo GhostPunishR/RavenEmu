@@ -5,8 +5,14 @@ plateforme : l'application Android (`android/`) le compile par CMake avec ses
 pilotes natifs.
 
 - `src/libretro_host.c` : charge dynamiquement un core Libretro, établit les callbacks
-  de vidéo, audio et commandes, charge une ROM en mémoire, exécute des images,
-  expose la SRAM et la sérialisation des états.
+  de vidéo, audio et commandes, charge une ROM copiée en mémoire ou, pour les
+  gros jeux Nintendo DS, projetée depuis son fichier sans copie
+  (`raven_frontend_load_rom_file`, jusqu'à 512 Mio), exécute des images,
+  expose la SRAM et la sérialisation des états. Son état est dans
+  `src/libretro_host.h`, privé au frontend.
+- `src/core_options.c` : les options déclarées par le core et la valeur choisie
+  pour chacune.
+- `src/preemptive_frames.c` : les images préventives (voir plus bas).
 - `src/frame_clock.c` et `src/frame_pacer.c` : horloge et cadence des images.
 - `src/achievements.c` : RetroAchievements sur le SDK rcheevos (voir plus bas).
 - `include/ravenemu/` : API stable côté application (sans dépendre des
@@ -24,13 +30,19 @@ cmake --build build/native-frontend --parallel 2
 ctest --test-dir build/native-frontend --output-on-failure
 ```
 
-La compilation complète construit aussi les deux cores Libretro de RavenCore
-(`ravenemu_gbc_libretro` pour la Game Boy Color et la Game Boy, `ravenemu_gba_libretro`) et
+La compilation complète construit aussi les trois cores Libretro de RavenCore
+(`ravenemu_gbc_libretro` pour la Game Boy Color et la Game Boy, `ravenemu_gba_libretro`,
+`ravenemu_nds_libretro` pour la Nintendo DS) et
 les tests des pilotes natifs (`tests/hardware/`) et du pont JNI (`tests/jni/`).
 
 Un core est une bibliothèque partagée (`.so`) et doit être chargé par un frontend.
-Les tests vérifient les callbacks, le chargement d'une fausse ROM et l'ouverture des vrais cores (le core Game Boy Color en Game Boy puis en Game Boy Color, et le core GBA) ; il ne prétend
-pas que le jeu fonctionne sur Android.
+Les tests vérifient les callbacks, le chargement d'une fausse ROM, en mémoire
+ou depuis un fichier (`raven_frontend_rom_file` : fichier absent, vide, trop
+grand ou refusé), et l'ouverture des vrais cores (le core Game Boy Color en
+Game Boy puis en Game Boy Color, le core GBA, et le core Nintendo DS avec un
+jeu de 4 Kio généré par `raven_frontend_nds_core` : image des deux écrans,
+disposition côte à côte, écran tactile, état instantané et puce de
+sauvegarde) ; ils ne prétendent pas que le jeu fonctionne sur Android.
 
 ## Limites voulues
 

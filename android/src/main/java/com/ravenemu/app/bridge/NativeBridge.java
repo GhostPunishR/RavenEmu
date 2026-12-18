@@ -1,7 +1,7 @@
 package com.ravenemu.app.bridge;
 
 
-/** JNI API of the experimental C frontend. setButtons and clearButtons are
+/** JNI API of the experimental C frontend. setButtons, clearButtons and setTouch are
  * atomic UI inputs; core calls are serialized with the GL/emulation thread,
  * including lifecycle cleanup after the GL thread has paused. */
 public final class NativeBridge {
@@ -11,6 +11,7 @@ public final class NativeBridge {
 
     // These bit indices match Libretro RETRO_DEVICE_ID_JOYPAD_*.
     public static final int B = 1 << 0;
+    public static final int Y = 1 << 1;
     public static final int SELECT = 1 << 2;
     public static final int START = 1 << 3;
     public static final int UP = 1 << 4;
@@ -18,8 +19,11 @@ public final class NativeBridge {
     public static final int LEFT = 1 << 6;
     public static final int RIGHT = 1 << 7;
     public static final int A = 1 << 8;
+    public static final int X = 1 << 9;
     public static final int L = 1 << 10;
     public static final int R = 1 << 11;
+    /** RavenCore's Nintendo DS core: closes or opens the lid at each press. */
+    public static final int L2 = 1 << 12;
 
     private NativeBridge() {}
 
@@ -30,6 +34,12 @@ public final class NativeBridge {
      * the game loads; those the core does not offer are skipped. */
     public static native String openRom(String nativeLibraryDirectory, String filesDirectory,
                                  String system, byte[] data, String filename, String[] coreOptions);
+    /** As openRom, the game read by the native side from `romFile` without a
+     * copy in Java: a Nintendo DS game, up to 512 MiB. The caller has checked
+     * the file's digest. */
+    public static native String openRomFile(String nativeLibraryDirectory, String filesDirectory,
+                                            String system, String romFile, String filename,
+                                            String[] coreOptions);
     /** Two games joined by the core's link cable (RavenCore's two players), as
      * openRom: null on success. Player 1 shows first; see setLinkFocus. */
     public static native String openLinked(String nativeLibraryDirectory, String filesDirectory,
@@ -80,8 +90,13 @@ public final class NativeBridge {
     public static native String takeMessage();
     /** Current combined joypad mask. Brief presses survive until one core frame. */
     public static native void setButtons(int buttons);
-    /** Pause/menu/focus loss: release held buttons and discard pending presses. */
+    /** Pause/menu/focus loss: release held buttons and discard pending presses,
+     * the touch screen's too. */
     public static native void clearButtons();
+    /** The touch screen (a Nintendo DS game's): a finger down or moving at a
+     * fraction of the picture from its left and top edges, or lifted. A tap
+     * shorter than a frame still reaches the game. */
+    public static native void setTouch(boolean down, float x, float y);
     /** GL thread: pause emulation and audio together, without drawing a menu. */
     public static native void setPaused(boolean paused);
     /** GL owner: output preferences, independent of the lifecycle pause gate.

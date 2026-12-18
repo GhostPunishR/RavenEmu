@@ -32,6 +32,9 @@ public final class ConsoleSettingsTest {
         assertEquals("The Game Boy Color core runs the Game Boy's games too", "gbc", value.coreFor("gb"));
         assertEquals("gbc", value.coreFor("gbc"));
         assertEquals("gba", value.coreFor("gba"));
+        assertEquals("The Nintendo DS has its own core", "nds", value.coreFor("nds"));
+        assertNull(value.hardwareFor("nds"));
+        assertEquals("", value.stateVariant("nds", null));
         assertEquals("gb", value.hardwareFor("gb"));
         assertEquals("gbc", value.hardwareFor("gbc"));
         assertNull(value.hardwareFor("gba"));

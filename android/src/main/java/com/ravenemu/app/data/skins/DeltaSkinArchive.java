@@ -122,64 +122,28 @@ public final class DeltaSkinArchive {
         DeltaSkinValidator.Validation validation = DeltaSkinValidator.validate(manifest);
 
         // The four iPhone representations' PDFs, kept under fixed names: portrait
-        // and landscape, standard and edge to edge.
+        // and landscape, standard and edge to edge. A landscape one whose PDF
+        // the archive lacks, as some skins ship, is left out: the classic
+        // controls stand in for it. A portrait one's PDF is required.
         final Representation[] kept = {manifest.standardPortrait, manifest.edgePortrait,
-                manifest.standardLandscape, manifest.edgeLandscape};
+                withPdf(manifest.standardLandscape, inspection.entries),
+                withPdf(manifest.edgeLandscape, inspection.entries)};
         final String[] keptFiles = {STANDARD_PORTRAIT_FILE, EDGE_PORTRAIT_FILE, STANDARD_LANDSCAPE_FILE,
                 EDGE_LANDSCAPE_FILE};
-        // Every representation's PDF is checked.
+        // Every kept representation's PDF is checked.
+        List<Representation> used = new ArrayList<>();
+        for (Representation representation : kept) if (representation != null) used.add(representation);
         Set<String> referenced = new LinkedHashSet<>();
-        for (Representation representation : manifest.representations()) referenced.add(representation.resizable);
-        Map<String, ZipEntry> available = new HashMap<>();
-        for (ZipEntry entry : inspection.entries) if (!ignored(entry.getName())) available.put(entry.getName(), entry);
-        long required = archive.length() + MAX_INFO_JSON_BYTES;
-        for (String name : referenced) {
-            ZipEntry entry = available.get(name);
-            if (entry == null || entry.isDirectory())
-                throw new DeltaSkinException(Code.RESIZABLE_ASSET_MISSING, "Un asset PDF référencé est absent de l'archive");
-            required += entry.getSize();
-        }
-        long usable = root.getUsableSpace();
-        if (usable > 0 && usable < required)
-            throw new DeltaSkinException(Code.STORAGE_INSUFFICIENT, "Le stockage disponible est insuffisant");
+        for (Representation representation : used) referenced.add(representation.resizable);
+        requireRoom(archive, inspection.entries, referenced);
 
-        File stagingRoot = new File(root, STAGING_DIRECTORY);
-        if (!stagingRoot.isDirectory() && !stagingRoot.mkdirs())
-            throw new DeltaSkinException(Code.STORAGE_ERROR, "Impossible de préparer le stockage des skins");
-        File staging = new File(stagingRoot, UUID.randomUUID().toString());
-        if (!staging.mkdir())
-            throw new DeltaSkinException(Code.STORAGE_ERROR, "Impossible de créer le dossier temporaire du skin");
+        File staging = newStaging();
         try {
             File copy = new File(staging, ARCHIVE_FILE);
             Files.copy(archive.toPath(), copy.toPath());
             write(new File(staging, MANIFEST_FILE), manifestBytes);
-            File assets = new File(staging, ASSETS_DIRECTORY);
-            if (!assets.mkdir()) throw new DeltaSkinException(Code.STORAGE_ERROR, "Impossible de préparer les assets du skin");
-            Map<String, PdfInfo> infos = new HashMap<>();
-            try (ZipFile zip = new ZipFile(archive, StandardCharsets.UTF_8)) {
-                // A PDF several representations share is extracted once, then copied.
-                Map<String, File> extracted = new HashMap<>();
-                for (int i = 0; i < kept.length; i++) {
-                    if (kept[i] == null) continue;
-                    String name = kept[i].resizable;
-                    File target = new File(assets, keptFiles[i]);
-                    File first = extracted.get(name);
-                    if (first != null) {
-                        Files.copy(first.toPath(), target.toPath());
-                    } else {
-                        infos.put(name, extract(zip, name, target));
-                        extracted.put(name, target);
-                    }
-                }
-                int index = 0;
-                for (String name : referenced) {
-                    if (infos.containsKey(name)) continue;
-                    File check = new File(staging, "validation-" + index++ + ".pdf");
-                    try { infos.put(name, extract(zip, name, check)); }
-                    finally { check.delete(); }
-                }
-            }
-            for (Representation representation : manifest.representations())
+            Map<String, PdfInfo> infos = extractPdfs(archive, staging, kept, keptFiles, referenced);
+            for (Representation representation : used)
                 checkAspect(infos.get(representation.resizable), representation.mapping);
 
             DeltaSkinRepository.Metadata metadata = new DeltaSkinRepository.Metadata(
@@ -201,6 +165,74 @@ public final class DeltaSkinArchive {
             deleteTree(staging);
             throw new DeltaSkinException(Code.INVALID_ARCHIVE, "L'archive du skin est illisible", error);
         }
+    }
+
+    /** A landscape representation, or null when the archive lacks its PDF. */
+    private static Representation withPdf(Representation landscape, List<ZipEntry> entries) {
+        if (landscape == null) return null;
+        for (ZipEntry entry : entries)
+            if (!entry.isDirectory() && !ignored(entry.getName()) && entry.getName().equals(landscape.resizable))
+                return landscape;
+        return null;
+    }
+
+    /** Every referenced PDF is in the archive, and the storage has room for the skin. */
+    private void requireRoom(File archive, List<ZipEntry> entries, Set<String> referenced) throws DeltaSkinException {
+        Map<String, ZipEntry> available = new HashMap<>();
+        for (ZipEntry entry : entries) if (!ignored(entry.getName())) available.put(entry.getName(), entry);
+        long required = archive.length() + MAX_INFO_JSON_BYTES;
+        for (String name : referenced) {
+            ZipEntry entry = available.get(name);
+            if (entry == null || entry.isDirectory())
+                throw new DeltaSkinException(Code.RESIZABLE_ASSET_MISSING, "Un asset PDF référencé est absent de l'archive");
+            required += entry.getSize();
+        }
+        long usable = root.getUsableSpace();
+        if (usable > 0 && usable < required)
+            throw new DeltaSkinException(Code.STORAGE_INSUFFICIENT, "Le stockage disponible est insuffisant");
+    }
+
+    private File newStaging() throws DeltaSkinException {
+        File stagingRoot = new File(root, STAGING_DIRECTORY);
+        if (!stagingRoot.isDirectory() && !stagingRoot.mkdirs())
+            throw new DeltaSkinException(Code.STORAGE_ERROR, "Impossible de préparer le stockage des skins");
+        File staging = new File(stagingRoot, UUID.randomUUID().toString());
+        if (!staging.mkdir())
+            throw new DeltaSkinException(Code.STORAGE_ERROR, "Impossible de créer le dossier temporaire du skin");
+        return staging;
+    }
+
+    /** The kept PDFs under their fixed names, the other referenced ones only
+     * checked; each PDF's page count and size, by its name in the archive. */
+    private Map<String, PdfInfo> extractPdfs(File archive, File staging, Representation[] kept, String[] keptFiles,
+                                             Set<String> referenced) throws DeltaSkinException, IOException {
+        File assets = new File(staging, ASSETS_DIRECTORY);
+        if (!assets.mkdir()) throw new DeltaSkinException(Code.STORAGE_ERROR, "Impossible de préparer les assets du skin");
+        Map<String, PdfInfo> infos = new HashMap<>();
+        try (ZipFile zip = new ZipFile(archive, StandardCharsets.UTF_8)) {
+            // A PDF several representations share is extracted once, then copied.
+            Map<String, File> extracted = new HashMap<>();
+            for (int i = 0; i < kept.length; i++) {
+                if (kept[i] == null) continue;
+                String name = kept[i].resizable;
+                File target = new File(assets, keptFiles[i]);
+                File first = extracted.get(name);
+                if (first != null) {
+                    Files.copy(first.toPath(), target.toPath());
+                } else {
+                    infos.put(name, extract(zip, name, target));
+                    extracted.put(name, target);
+                }
+            }
+            int index = 0;
+            for (String name : referenced) {
+                if (infos.containsKey(name)) continue;
+                File check = new File(staging, "validation-" + index++ + ".pdf");
+                try { infos.put(name, extract(zip, name, check)); }
+                finally { check.delete(); }
+            }
+        }
+        return infos;
     }
 
     private static final class Inspection {

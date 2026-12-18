@@ -263,7 +263,7 @@ public final class HomeActivity extends Activity implements RavenTheme.Host {
 
     private void updatePages() {
         List<String> populated = new ArrayList<>();
-        for (String system : new String[]{"gb", "gbc", "gba"}) {
+        for (String system : new String[]{"gb", "gbc", "gba", "nds"}) {
             for (RomLibrary.Entry entry : all) {
                 if (entry.system.equals(system)) {
                     populated.add(system);
@@ -284,8 +284,7 @@ public final class HomeActivity extends Activity implements RavenTheme.Host {
             // The beta's PageIndicator: a console pictogram per page, larger and
             // on its highlight when active; every icon in the accent colour.
             boolean active = page.equals(selectedPage);
-            RavenIcon.Glyph glyph = page.isEmpty() ? RavenIcon.Glyph.ALL : "gb".equals(page) ? RavenIcon.Glyph.GB
-                    : "gbc".equals(page) ? RavenIcon.Glyph.GBC : RavenIcon.Glyph.GBA;
+            RavenIcon.Glyph glyph = page.isEmpty() ? RavenIcon.Glyph.ALL : RavenIcon.console(page);
             android.widget.ImageView option = RavenIcon.button(this, glyph, theme.accent,
                     active ? 24 : 21, pageTitle(page));
             ((RavenIcon) option.getDrawable()).setScreenAlpha(active ? 255 : 128);
@@ -357,6 +356,7 @@ public final class HomeActivity extends Activity implements RavenTheme.Host {
             case "gb": return "Game Boy";
             case "gbc": return "Game Boy Color";
             case "gba": return "Game Boy Advance";
+            case "nds": return "Nintendo DS";
             default: return "Tous les jeux";
         }
     }
@@ -392,6 +392,7 @@ public final class HomeActivity extends Activity implements RavenTheme.Host {
     private void showDetails(RomLibrary.Entry entry) {
         if (destroyed || (details != null && details.isShowing())) return;
         float density = getResources().getDisplayMetrics().density;
+        GameDetailsSheet dialog = new GameDetailsSheet(this);
         LinearLayout panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
         panel.setPadding(dp(20), dp(12), dp(20), dp(16));
@@ -408,6 +409,30 @@ public final class HomeActivity extends Activity implements RavenTheme.Host {
         panel.addView(title);
         panel.addView(text(pageTitle(entry.system), 13, theme.secondary));
 
+        addCoverRow(panel, entry, dialog);
+        addPlayButtons(panel, entry, dialog, density);
+        saves.addSection(panel, entry, () -> {
+            GameDetailsSheet sheet = details;
+            if (sheet != null) sheet.dismiss();
+        });
+
+        // Keep every action reachable in landscape and with large system text.
+        NestedScrollView scroll = new NestedScrollView(this);
+        scroll.addView(panel);
+        dialog.setContentView(scroll);
+        details = dialog;
+        detailsKey = entry.key;
+        dialog.setOnDismissListener(ignored -> {
+            if (details == dialog) { details = null; detailsKey = null; }
+        });
+        Button close = action("Fermer");
+        panel.addView(close, new LinearLayout.LayoutParams(-1, dp(48)));
+        close.setOnClickListener(view -> dialog.dismiss());
+        dialog.show();
+    }
+
+    /** The sheet's cover beside its two actions: another image, or none. */
+    private void addCoverRow(LinearLayout panel, RomLibrary.Entry entry, GameDetailsSheet dialog) {
         LinearLayout coverRow = new LinearLayout(this);
         coverRow.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams spacing = new LinearLayout.LayoutParams(-1, -2);
@@ -443,51 +468,6 @@ public final class HomeActivity extends Activity implements RavenTheme.Host {
         TextView removeCover = text("Retirer la jaquette", 12, theme.accent);
         removeCover.setPadding(dp(8), dp(8), 0, dp(8));
         controls.addView(removeCover);
-
-        Button play = action("Jouer");
-        play.setTextColor(theme.background);
-        play.setBackground(shape(theme.accent, 12, density));
-        LinearLayout.LayoutParams playParams = new LinearLayout.LayoutParams(-1, dp(48));
-        playParams.topMargin = dp(16);
-        panel.addView(play, playParams);
-        // The beta's second button: a game alongside, joined by the link cable.
-        Button linked = action("Jouer à deux (câble link)");
-        linked.setTextColor(theme.accent);
-        GradientDrawable linkedOutline = new GradientDrawable();
-        linkedOutline.setCornerRadius(12 * density);
-        linkedOutline.setStroke(Math.max(1, dp(1)), theme.accent);
-        linked.setBackground(linkedOutline);
-        LinearLayout.LayoutParams linkedParams = new LinearLayout.LayoutParams(-1, dp(48));
-        linkedParams.topMargin = dp(8);
-        panel.addView(linked, linkedParams);
-        saves.addSection(panel, entry, () -> {
-            GameDetailsSheet sheet = details;
-            if (sheet != null) sheet.dismiss();
-        });
-
-        // Keep every action reachable in landscape and with large system text.
-        NestedScrollView scroll = new NestedScrollView(this);
-        scroll.addView(panel);
-        GameDetailsSheet dialog = new GameDetailsSheet(this);
-        dialog.setContentView(scroll);
-        details = dialog;
-        detailsKey = entry.key;
-        dialog.setOnDismissListener(ignored -> {
-            if (details == dialog) { details = null; detailsKey = null; }
-        });
-        Button close = action("Fermer");
-        panel.addView(close, new LinearLayout.LayoutParams(-1, dp(48)));
-        close.setOnClickListener(view -> dialog.dismiss());
-        play.setOnClickListener(view -> {
-            dialog.dismiss();
-            CloudSaves.markInPlay(entry.key);
-            startActivity(new Intent(this, PlayerActivity.class)
-                    .putExtra(PlayerActivity.EXTRA_ROM_KEY, entry.key));
-        });
-        linked.setOnClickListener(view -> {
-            dialog.dismiss();
-            choosePartner(entry);
-        });
         changeCover.setOnClickListener(view -> {
             dialog.dismiss();
             selectedCoverKey = entry.key;
@@ -506,7 +486,39 @@ public final class HomeActivity extends Activity implements RavenTheme.Host {
                 });
             });
         });
-        dialog.show();
+    }
+
+    /** "Jouer", then the beta's second button: a game alongside, joined by
+     * the link cable. */
+    private void addPlayButtons(LinearLayout panel, RomLibrary.Entry entry, GameDetailsSheet dialog,
+                                float density) {
+        Button play = action("Jouer");
+        play.setTextColor(theme.background);
+        play.setBackground(shape(theme.accent, 12, density));
+        LinearLayout.LayoutParams playParams = new LinearLayout.LayoutParams(-1, dp(48));
+        playParams.topMargin = dp(16);
+        panel.addView(play, playParams);
+        play.setOnClickListener(view -> {
+            dialog.dismiss();
+            CloudSaves.markInPlay(entry.key);
+            startActivity(new Intent(this, PlayerActivity.class)
+                    .putExtra(PlayerActivity.EXTRA_ROM_KEY, entry.key));
+        });
+        // A Nintendo DS game has no link cable.
+        if (!LinkCable.linkable(entry.system)) return;
+        Button linked = action("Jouer à deux (câble link)");
+        linked.setTextColor(theme.accent);
+        GradientDrawable linkedOutline = new GradientDrawable();
+        linkedOutline.setCornerRadius(12 * density);
+        linkedOutline.setStroke(Math.max(1, dp(1)), theme.accent);
+        linked.setBackground(linkedOutline);
+        LinearLayout.LayoutParams linkedParams = new LinearLayout.LayoutParams(-1, dp(48));
+        linkedParams.topMargin = dp(8);
+        panel.addView(linked, linkedParams);
+        linked.setOnClickListener(view -> {
+            dialog.dismiss();
+            choosePartner(entry);
+        });
     }
 
     /** A grid tile's cover, in pixels, for the library's current width
@@ -552,8 +564,17 @@ public final class HomeActivity extends Activity implements RavenTheme.Host {
             io.execute(() -> {
                 try {
                     String name = displayName(uri);
-                    RomLibrary.importRom(getFilesDir(), name,
-                            readBounded(uri, RomLibrary.MAX_ROM_BYTES));
+                    if (RomLibrary.streamed(RomLibrary.detectSystem(name))) {
+                        // Up to 512 MiB: copied as it is read, never whole in memory.
+                        status("Import en cours : " + RomLibrary.safeTitle(name));
+                        try (InputStream input = getContentResolver().openInputStream(uri)) {
+                            if (input == null) throw new IOException("Document introuvable");
+                            RomLibrary.importRom(getFilesDir(), name, input);
+                        }
+                    } else {
+                        RomLibrary.importRom(getFilesDir(), name,
+                                readBounded(uri, RomLibrary.MAX_ROM_BYTES));
+                    }
                     status("Jeu importé : " + RomLibrary.safeTitle(name));
                     runOnUiThread(this::reload);
                 } catch (Exception error) {

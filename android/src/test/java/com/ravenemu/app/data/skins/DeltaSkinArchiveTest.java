@@ -48,6 +48,38 @@ public final class DeltaSkinArchiveTest {
         }
     }
 
+    /** Some skins name a landscape PDF their archive lacks: the classic
+     * controls stand in for it, a missing portrait one still refuses the skin. */
+    @Test public void aLandscapeRepresentationWithoutItsPdfIsLeftOut() throws Exception {
+        File root = temporary.newFolder("skins"), work = temporary.newFolder("work");
+        Map<String, byte[]> entries = DeltaSkinFixtures.landscapeSkin("Large");
+        entries.remove("wide.pdf");
+        File archive = DeltaSkinFixtures.zip(work, "sans-paysage.deltaskin", entries);
+        DeltaSkinArchive.Prepared prepared = new DeltaSkinArchive(root, DeltaSkinFixtures.INSPECTOR)
+                .prepare(archive, archive.getName());
+        assertEquals("standard-portrait.pdf", prepared.metadata.standardPortrait);
+        assertNull(prepared.metadata.standardLandscape);
+        assertFalse(new File(prepared.staging, "assets/standard-landscape.pdf").exists());
+        DeltaSkinRepository.Installed installed = new DeltaSkinRepository(root).install(prepared, false).skin;
+        assertNotNull("It reads back", installed);
+        assertNotNull(installed.manifest.landscape(DeltaSkin.Kind.STANDARD));
+        assertNull(installed.pdf(DeltaSkin.Kind.STANDARD, true));
+
+        Map<String, byte[]> noPortrait = DeltaSkinFixtures.landscapeSkin("Large");
+        noPortrait.remove("skin.pdf");
+        assertRefused(root, work, "sans-portrait.deltaskin", noPortrait, Code.RESIZABLE_ASSET_MISSING);
+    }
+
+    @Test public void aNintendoDsSkinIsTheDsOwn() throws Exception {
+        File root = temporary.newFolder("skins"), work = temporary.newFolder("work");
+        File archive = DeltaSkinFixtures.zip(work, "ds.deltaskin", DeltaSkinFixtures.dsSkin("DS"));
+        DeltaSkinArchive.Prepared prepared = new DeltaSkinArchive(root, DeltaSkinFixtures.INSPECTOR)
+                .prepare(archive, archive.getName());
+        assertEquals(DeltaSkin.Console.NDS, prepared.metadata.console);
+        assertTrue(prepared.metadata.ignoredInputs.isEmpty());
+        assertEquals("standard-portrait.pdf", prepared.metadata.standardPortrait);
+    }
+
     @Test public void aCheckedSkinWaitsInStagingUnderFixedNames() throws Exception {
         File root = temporary.newFolder("skins"), work = temporary.newFolder("work");
         Map<String, byte[]> entries = DeltaSkinFixtures.skin(DeltaSkinFixtures.manifest("Test"));

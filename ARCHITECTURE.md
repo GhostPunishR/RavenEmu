@@ -35,8 +35,8 @@ L'application publiée est **RavenEmu**, identifiant `com.ravenemu` ; l'APK de d
 
 ## 1. Principes immuables
 
-1. **Moteur** : la logique d'émulation GB/GBC/GBA reste dans **RavenCore en
-   C++20**, exposée par des cores Libretro distincts. L'hôte ne réimplémente
+1. **Moteur** : la logique d'émulation GB/GBC/GBA et Nintendo DS reste dans
+   **RavenCore en C++20**, exposée par des cores Libretro distincts. L'hôte ne réimplémente
    jamais le CPU, les PPU, l'APU ou les détails des consoles.
 2. **Frontend** : le propriétaire d'une session d'émulation et de l'ABI
    Libretro est un **frontend RavenEmu en C**, indépendant des interfaces
@@ -89,10 +89,10 @@ L'application publiée est **RavenEmu**, identifiant `com.ravenemu` ; l'APK de d
                                             |
                              ABI publique Libretro [C]
                                             |
-                                    +-------+-------+
-                                    |               |
-                            RavenCore GBC      RavenCore GBA
-                                [C++20]           [C++20]
+                            +---------------+---------------+
+                            |               |               |
+                      RavenCore GBC   RavenCore GBA   RavenCore NDS
+                         [C++20]         [C++20]         [C++20]
 ```
 
 **Dépendances autorisées :** les plateformes appellent l'API C du frontend ;
@@ -117,7 +117,7 @@ mécanisme explicite de transition.
 | `android/src/main/java/` | UI Android **Java**, bibliothèque, gestion fichiers, permissions, états de navigation et cycle de vie |
 | `android/src/main/cpp/` | Pont **JNI**, rendu natif, audio AAudio, commandes et intégration des cores |
 | `android/src/main/res/` | Thème, icônes et ressources fidèles à RavenEmu ; adaptation aux densités et insets système |
-| `RavenCore` (dépôt indépendant) | Cores **C++20** adaptés à l'ABI Libretro : un seul pour la Game Boy Color et la Game Boy, le core Game Boy Color (la console émulée se choisit par jeu, option `ravenemu_gbc_hardware`), un pour la GBA ; révisions immuables et licences suivies |
+| `RavenCore` (dépôt indépendant) | Cores **C++20** adaptés à l'ABI Libretro : un seul pour la Game Boy Color et la Game Boy, le core Game Boy Color (la console émulée se choisit par jeu, option `ravenemu_gbc_hardware`), un pour la GBA, un pour la Nintendo DS (`ravenemu_nds_libretro`) ; révisions immuables et licences suivies |
 | `policy/` et `.github/workflows/` | Tests des frontières, de l'architecture, de la compilation et de la compatibilité |
 | `MIGRATION_NATIVE.md` | Historique de la migration et écarts de parité restants, **pas** une autre architecture |
 | Bêta retirée (`androidApp/`, `shared/`, `iosApp/`, `native/`) | Supprimée de `main` ; consultable au commit `de1c9cc` comme référence de design et de compatibilité, jamais comme cible |
@@ -133,7 +133,9 @@ cible est définie par la séparation des responsabilités.
   et fermeture sont **sérialisés** sur le fil d'émulation désigné.
   Les callbacks ne manipulent pas les vues Android.
 - Les commandes tactiles et manette passent par des événements ou un
-  état atomique, sans bloquer le thread UI ; les accès de données
+  état atomique, sans bloquer le thread UI ; l'écran tactile de la DS
+  aussi, lu par le core comme le pointeur Libretro (`RETRO_DEVICE_POINTER`)
+  au début de chaque image ; les accès de données
   partagées sont synchronisés. Ne pas exécuter d'E/S longues sur le
   thread GL, audio temps réel ou UI.
 - Pause, reprise, arrière-plan, changement de ROM, rotation et destruction
@@ -185,6 +187,11 @@ cible est définie par la séparation des responsabilités.
   plafonds de taille, détection des corruptions, écriture atomique.
   Utiliser le sélecteur de documents Android plutôt que l'accès large
   au stockage.
+- Un jeu Nintendo DS (jusqu'à 512 Mio) n'entre jamais entier en mémoire
+  Java : il est copié en flux dans l'espace privé pendant que son identité
+  est calculée et son en-tête vérifié, puis déplacé en place. Avant chaque
+  partie, son fichier est relu (taille et SHA-256) et le frontend C le
+  projette en lecture seule (`raven_frontend_load_rom_file`), sans copie.
 - La SRAM est sauvée aux transitions critiques et selon une politique
   de sauvegarde sûre. Les `save states` indiquent leur version et leur
   compatibilité avec le core ; tout échec conserve les données d'origine.
@@ -203,7 +210,10 @@ L'application doit préserver ou rétablir **réellement**, et non seulement
 montrer dans un menu, les capacités qu'offrait la bêta :
 
 - Émulation **GB, GBC, GBA**, image, audio, tactile, manettes, options de
-  console et contrôles de performance/cadence.
+  console et contrôles de performance/cadence. La **Nintendo DS**, ajoutée
+  à la demande du propriétaire (17 décembre 2026), n'existait pas dans la
+  bêta : ses écarts (disposition des écrans, réglages, câble link) sont des
+  travaux à venir, tenus dans MIGRATION_NATIVE.md.
 - Bibliothèque, import de fichiers/dossiers pris en charge, jaquettes,
   recherche, gestion des jeux et identité des sauvegardes.
 - SRAM, save states et emplacements, import/export des sauvegardes,

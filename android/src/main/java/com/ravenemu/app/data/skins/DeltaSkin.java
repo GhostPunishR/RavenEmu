@@ -24,7 +24,8 @@ public final class DeltaSkin {
     /** The consoles this version takes; GB and GBC share their skins, as in Delta. */
     public enum Console {
         GB_GBC("com.rileytestut.delta.game.gbc"),
-        GBA("com.rileytestut.delta.game.gba");
+        GBA("com.rileytestut.delta.game.gba"),
+        NDS("com.rileytestut.delta.game.ds");
 
         public final String gameType;
 
@@ -143,16 +144,20 @@ public final class DeltaSkin {
     }
 
     /** A button or a combination is a list; a D-pad maps up, down, left and
-     * right to inputs, exactly as Delta writes them. */
+     * right to inputs, exactly as Delta writes them. A DS skin's touch screen
+     * maps x and y to "touchScreenX" and "touchScreenY": it has no button. */
     public static final class Item {
         public final List<String> buttons;
         public final Map<String, String> directions;
+        public final boolean touchScreen;
         public final Frame frame;
         public final Edges extendedEdges;
 
-        Item(List<String> buttons, Map<String, String> directions, Frame frame, Edges extendedEdges) {
+        Item(List<String> buttons, Map<String, String> directions, boolean touchScreen, Frame frame,
+             Edges extendedEdges) {
             this.buttons = buttons;
             this.directions = directions;
+            this.touchScreen = touchScreen;
             this.frame = frame;
             this.extendedEdges = extendedEdges;
         }
@@ -230,6 +235,7 @@ public final class DeltaSkin {
         if (inputs == null || inputs == JSONObject.NULL) throw missing("inputs");
         List<String> buttons = null;
         Map<String, String> directions = null;
+        boolean touchScreen = false;
         if (inputs instanceof JSONArray) {
             JSONArray list = (JSONArray) inputs;
             List<String> values = new ArrayList<>();
@@ -248,11 +254,14 @@ public final class DeltaSkin {
                 if (!(value instanceof String)) throw malformed("Une direction de D-pad doit référencer une chaîne");
                 values.put(key, (String) value);
             }
-            directions = Collections.unmodifiableMap(values);
+            touchScreen = values.size() == 2 && "touchScreenX".equalsIgnoreCase(values.get("x"))
+                    && "touchScreenY".equalsIgnoreCase(values.get("y"));
+            if (touchScreen) buttons = Collections.emptyList();
+            else directions = Collections.unmodifiableMap(values);
         } else {
             throw malformed("inputs doit être un tableau de boutons ou un dictionnaire de directions");
         }
-        return new Item(buttons, directions, frame(object(json, "frame", true)),
+        return new Item(buttons, directions, touchScreen, frame(object(json, "frame", true)),
                 edges(object(json, "extendedEdges", false)));
     }
 

@@ -63,7 +63,7 @@ final class PlayerAchievementSession {
 
     void refreshAchievementAccount(boolean force) {
         final RomLibrary.Entry entry = activity.activeEntry;
-        if (entry == null || activity.disposed.get()) return;
+        if (entry == null || activity.disposed.get() || PlayerAchievements.console(entry.system) == 0) return;
         activity.submitIo(() -> {
             final AchievementAccount account = AchievementAccount.load(activity);
             final boolean hardcore = AchievementSettings.load(activity).hardcore;
@@ -74,7 +74,8 @@ final class PlayerAchievementSession {
             final boolean restartGame = account != null && HardcorePolicy.enabled(hardcore)
                     && (previous == null || !previous.endsWith("\ntrue"));
             byte[] rom = null;
-            if (account != null) {
+            // A DS game is never read here: the native side hashes the file it mapped.
+            if (account != null && !RomLibrary.streamed(entry.system)) {
                 try { rom = RomLibrary.readRom(activity.getFilesDir(), entry); }
                 catch (IOException unreadable) { activity.postStatus("RetroAchievements : jeu illisible"); return; }
             }

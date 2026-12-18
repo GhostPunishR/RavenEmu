@@ -1,6 +1,6 @@
 # Consoles et compatibilité
 
-L'application utilise les moteurs de [RavenCore](https://github.com/GhostPunishR/RavenCore) : un seul pour la Game Boy Color et la Game Boy, un pour la Game Boy Advance, chargés comme cores Libretro et récupérés à une **révision épinglée** dans la [configuration du frontend](https://github.com/GhostPunishR/RavenEmu/blob/main/frontend/CMakeLists.txt).
+L'application utilise les moteurs de [RavenCore](https://github.com/GhostPunishR/RavenCore) : un seul pour la Game Boy Color et la Game Boy, un pour la Game Boy Advance et un pour la Nintendo DS, chargés comme cores Libretro et récupérés à une **révision épinglée** dans la [configuration du frontend](https://github.com/GhostPunishR/RavenEmu/blob/main/frontend/CMakeLists.txt).
 
 Les possibilités d'un moteur dans RavenCore ne sont pas toutes exposées dans l'application. Les anciennes descriptions matérielles de l'ancienne application ne constituent pas une liste de fonctions disponibles dans ce lecteur.
 
@@ -11,8 +11,9 @@ Les possibilités d'un moteur dans RavenCore ne sont pas toutes exposées dans l
 | Game Boy | `.gb`, après validation | 160 × 144 | Croix, A/B, Start/Select |
 | Game Boy Color | `.gbc` ou ROM couleur reconnue par en-tête | 160 × 144, couleur | Croix, A/B, Start/Select |
 | Game Boy Advance | `.gba`, après validation | 240 × 160 | Les mêmes, plus L/R |
+| Nintendo DS | `.nds`, après vérification de l'en-tête | 256 × 384, deux écrans | Croix, A/B/X/Y, L/R, Start/Select, écran tactile |
 
-Bibliothèque, rendu, audio et sauvegardes sont raccordés aux moteurs sur Android. La compatibilité et les performances restent à vérifier **jeu par jeu et appareil par appareil**, en particulier pour GBC et GBA.
+Bibliothèque, rendu, audio et sauvegardes sont raccordés aux moteurs sur Android. La compatibilité et les performances restent à vérifier **jeu par jeu et appareil par appareil**, en particulier pour GBC, GBA et Nintendo DS.
 
 ## Choix GB ou GBC
 
@@ -43,6 +44,16 @@ Un état ne se recharge que sur la console qui l'a pris : même mode (Game Boy, 
 Le lecteur accepte jusqu'à 32 Mio, adapte les dimensions de l'image et affiche L/R. Le type de sauvegarde et l'horloge de cartouche sont détectés par RavenCore. Aucun fichier BIOS n'est nécessaire : le vrai BIOS reste facultatif (voir ci-dessus).
 
 Une ROM acceptée et un build réussi ne garantissent pas une partie jouable ou une performance suffisante.
+
+## Nintendo DS
+
+La Nintendo DS est **à essayer**, depuis RavenEmu 1.2.0. Le lecteur accepte jusqu'à 512 Mio. RavenCore vérifie l'en-tête de la cartouche (somme de contrôle, emplacement des programmes des deux processeurs) ; une ROM dont la zone sécurisée est encore chiffrée est refusée. Aucun BIOS ni firmware n'est nécessaire, ni accepté : RavenCore démarre le jeu directement.
+
+Les deux écrans sont affichés l'un au-dessus de l'autre. L'écran du bas est tactile : touchez-le du doigt, pendant qu'un autre doigt tient la croix si besoin. Le jeu reçoit le français comme langue de la console.
+
+Les skins `.deltaskin` de DS sont acceptés : voir [Skins de contrôleur](https://github.com/GhostPunishR/RavenEmu/blob/main/wiki/Skins-de-controleur.md). Les succès RetroAchievements des jeux DS aussi : voir [RetroAchievements](https://github.com/GhostPunishR/RavenEmu/blob/main/wiki/RetroAchievements.md).
+
+Pas encore pour la Nintendo DS : le choix de la disposition des écrans, le micro, la fermeture de la console, le câble link et le jeu sans fil. Un état instantané pèse environ 8 Mo.
 
 ## Fonctions à ne pas confondre
 

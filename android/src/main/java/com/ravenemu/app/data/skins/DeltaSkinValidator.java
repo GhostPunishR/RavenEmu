@@ -22,10 +22,10 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
-/** The beta's DeltaSkinValidator: a GB/GBC or GBA skin with at least one iPhone
- * portrait representation, each frame inside its mapping size (1 % of
- * rounding allowed), finite numbers, and its PDF named at the archive's root.
- * Inputs RavenCore does not have are kept aside, not refused. */
+/** The beta's DeltaSkinValidator: a GB/GBC, GBA or Nintendo DS skin with at
+ * least one iPhone portrait representation, each frame inside its mapping
+ * size (1 % of rounding allowed), finite numbers, and its PDF named at the
+ * archive's root. Inputs RavenCore does not have are kept aside, not refused. */
 public final class DeltaSkinValidator {
     public static final double MAX_LOGICAL_VALUE = 100_000.0;
     private static final int MAX_TEXT_LENGTH = 512;
@@ -34,10 +34,14 @@ public final class DeltaSkinValidator {
     private static final Set<String> GB_INPUTS = new HashSet<>(Arrays.asList(
             "up", "down", "left", "right", "a", "b", "start", "select", "menu"));
     private static final Set<String> GBA_INPUTS = new HashSet<>(GB_INPUTS);
+    private static final Set<String> DS_INPUTS;
 
     static {
         GBA_INPUTS.add("l");
         GBA_INPUTS.add("r");
+        DS_INPUTS = new HashSet<>(GBA_INPUTS);
+        DS_INPUTS.add("x");
+        DS_INPUTS.add("y");
     }
 
     private DeltaSkinValidator() {}
@@ -90,7 +94,8 @@ public final class DeltaSkinValidator {
     }
 
     public static boolean supported(Console console, String input) {
-        return (console == Console.GBA ? GBA_INPUTS : GB_INPUTS).contains(input.trim().toLowerCase(Locale.ROOT));
+        Set<String> inputs = console == Console.NDS ? DS_INPUTS : console == Console.GBA ? GBA_INPUTS : GB_INPUTS;
+        return inputs.contains(input.trim().toLowerCase(Locale.ROOT));
     }
 
     private static void validateRepresentation(Representation representation, Console console, Set<String> ignored)
@@ -117,6 +122,11 @@ public final class DeltaSkinValidator {
     }
 
     private static void validateInputs(Item item, Console console, Set<String> ignored) throws DeltaSkinException {
+        if (item.touchScreen) {
+            // Only the DS has a touch screen.
+            if (console != Console.NDS) ignored.addAll(Arrays.asList("touchScreenX", "touchScreenY"));
+            return;
+        }
         List<String> values;
         if (item.directional()) {
             if (!item.directions.keySet().containsAll(Arrays.asList("up", "down", "left", "right")))

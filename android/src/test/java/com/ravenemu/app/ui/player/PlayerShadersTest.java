@@ -40,7 +40,7 @@ import org.robolectric.util.ReflectionHelpers;
  * for: what it is asked, on which thread, and what the player is told. */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 36, qualifiers = "en-rUS-w320dp-h568dp-mdpi",
-        shadows = {PlayerActivityTest.QueuedGl.class, PlayerActivityTest.FakeNative.class,
+        shadows = {QueuedGl.class, FakeNative.class,
                 FakeAchievements.class, ClearSealer.class, FakeHttp.class})
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 public final class PlayerShadersTest {
@@ -58,7 +58,7 @@ public final class PlayerShadersTest {
         volatile List<String> luts = Collections.emptyList();
 
         @Override public String prepare(String folder, String preset) {
-            calls.add("prepare " + new File(folder).getName() + " " + preset + (PlayerActivityTest.QueuedGl.executing ? " (GL)" : ""));
+            calls.add("prepare " + new File(folder).getName() + " " + preset + (QueuedGl.executing ? " (GL)" : ""));
             return prepareError;
         }
         @Override public List<String> lutPaths() { return luts; }
@@ -68,14 +68,14 @@ public final class PlayerShadersTest {
         }
         @Override public void setParameter(String name, float value) { calls.add("parameter " + name + " " + value); }
         @Override public String apply() {
-            calls.add("apply" + (PlayerActivityTest.QueuedGl.executing ? " (GL)" : ""));
+            calls.add("apply" + (QueuedGl.executing ? " (GL)" : ""));
             return applyError;
         }
-        @Override public void clear() { calls.add("clear" + (PlayerActivityTest.QueuedGl.executing ? " (GL)" : "")); }
+        @Override public void clear() { calls.add("clear" + (QueuedGl.executing ? " (GL)" : "")); }
     }
 
     @Before public void open() throws Exception {
-        PlayerActivityTest.FakeNative.reset();
+        FakeNative.reset();
         FakeAchievements.reset();
         FakeHttp.reset();
         context.getSharedPreferences(PlaybackSettings.PREFERENCES, 0).edit().clear().commit();
@@ -104,7 +104,7 @@ public final class PlayerShadersTest {
     private void pump() throws Exception {
         ExecutorService worker = ReflectionHelpers.getStaticField(PlayerShaders.class, "WORKER");
         GLSurfaceView surface = ReflectionHelpers.getField(activity, "surface");
-        PlayerActivityTest.QueuedGl gl = Shadow.extract(surface);
+        QueuedGl gl = Shadow.extract(surface);
         for (int i = 0; i < 4; i++) {
             worker.submit(() -> {}).get(5, TimeUnit.SECONDS);
             SaveStorage.IO.submit(() -> {}).get(5, TimeUnit.SECONDS);

@@ -164,7 +164,7 @@ public final class PlayerActivity extends Activity implements GLSurfaceView.Rend
     /** GL thread: the Hardcore lock the core's cheats were last set for. */
     boolean cheatsLockApplied;
     volatile String activeSaveKey;
-    /** GL thread: the core of the open game ("gbc" or "gba"), for its options. */
+    /** GL thread: the core of the open game ("gbc", "gba" or "nds"), for its options. */
     String activeCore;
     volatile boolean menuOpen;
     volatile boolean gamePaused = true;
@@ -323,6 +323,7 @@ public final class PlayerActivity extends Activity implements GLSurfaceView.Rend
 
         // Linked games have no game menu: no Menu button among the controls.
         gameControls = new GameControlsView(this, inputPart::setTouchButtons, linkMode ? null : menuPart::togglePlayerMenu);
+        gameControls.setTouchListener(inputPart::setTouch);
         skinPart.updateHeaderMenu();
         gameControls.setEnabled(false);
         // The picture, and RetroAchievements' banners over it.
@@ -621,6 +622,7 @@ public final class PlayerActivity extends Activity implements GLSurfaceView.Rend
             achievementOverlay.setSettings(AchievementSettings.load(this), settings.audioEnabled, settings.audioVolume);
             achievementOverlay.setIntegerScale(settings.integerScale);
         }
+        if (gameControls != null) gameControls.setIntegerScale(settings.integerScale);
         if (surface != null) surface.queueEvent(() -> {
             if (disposed.get() || !foreground) return;
             NativeBridge.setPlaybackOptions(settings.audioEnabled, settings.audioVolume,

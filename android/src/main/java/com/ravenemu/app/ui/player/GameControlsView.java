@@ -2,30 +2,16 @@ package com.ravenemu.app.ui.player;
 import com.ravenemu.app.bridge.NativeBridge;
 import com.ravenemu.app.settings.ControlLayout;
 import com.ravenemu.app.settings.ControlSettings;
-import com.ravenemu.app.ui.common.RavenIcon;
 import com.ravenemu.app.ui.common.RavenTheme;
 
 import android.content.Context;
 import android.content.res.Configuration;
-import android.graphics.Canvas;
 import android.graphics.Color;
-import android.graphics.CornerPathEffect;
-import android.graphics.DashPathEffect;
-import android.graphics.LinearGradient;
-import android.graphics.Paint;
-import android.graphics.Path;
-import android.graphics.RectF;
-import android.graphics.Typeface;
-import android.graphics.Shader;
-import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.SparseArray;
-import android.view.HapticFeedbackConstants;
-import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.accessibility.AccessibilityNodeInfo;
 
 /**
  * Java counterpart of RavenEmu's touch controls: a sliding diagonal D-pad,
@@ -49,6 +35,10 @@ import android.view.accessibility.AccessibilityNodeInfo;
  * and A/B large, a little below the middle of the columns beside the
  * picture, B lower and to the left of A; L and R in the top corners; Select and Start under the picture; the
  * menu in the bottom right corner, where neo-retropad puts its menu_toggle.
+ *
+ * The Nintendo DS adds X and Y: its four buttons in a diamond where A and B
+ * are (X above, Y on the left, A on the right, B below), L and R as on the
+ * GBA, and its touch screen under every control (TouchScreenView).
  */
 final class GameControlsView extends ViewGroup {
     interface Listener { void onButtonsChanged(int mask); }
@@ -56,27 +46,26 @@ final class GameControlsView extends ViewGroup {
     /** Settings → Interface → Thème: the accent draws the outlines, labels and
      * arrows, the face goes from faceTop down to the surface, a pressed part
      * from the light accent to the deep one with its label in ink. */
-    private final int accent, ink, edge, detail, faceTop, faceBottom, contrastTop, contrastBottom,
+    final int accent, ink, edge, detail, faceTop, faceBottom, contrastTop, contrastBottom,
             pressedTop, pressedBottom;
-    /** Round A/B, the slim Select/Start pills, the L/R shoulders. */
-    private static final int ROUND = 0, PILL = 1, SHOULDER = 2;
     private static final long ACCESSIBLE_PRESS_MILLIS = 100L;
     private final Listener listener;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final SparseArray<Runnable> accessibleReleases = new SparseArray<>();
-    private final Dpad dpad;
-    private final Control a, b, select, start, leftShoulder, rightShoulder;
-    private final MenuButton menuButton;
+    private final TouchDpad dpad;
+    private final TouchButton a, b, select, start, leftShoulder, rightShoulder, xButton, yButton;
+    private final GameMenuButton menuButton;
+    private final TouchScreenView touchScreen;
     private final Runnable onMenu;
     /** See footprint(); null until asked for. */
     private View footprint;
     /** The menu's width in dp, between L and R and at the top centre. */
     private static final float MENU_WIDTH = 52f;
-    private boolean shoulders;
+    private boolean shoulders, nintendoDs;
     private int accessibleMask;
     private int reportedMask;
-    private ControlSettings settings = ControlSettings.DEFAULTS;
-    private boolean editing;
+    ControlSettings settings = ControlSettings.DEFAULTS;
+    boolean editing;
 
     GameControlsView(Context context, Listener listener) {
         this(context, listener, null);
@@ -101,15 +90,20 @@ final class GameControlsView extends ViewGroup {
         setClipChildren(false);
         setClipToPadding(false);
         setBackgroundColor(Color.TRANSPARENT);
+        // The lowest child: every control drawn over it wins.
+        touchScreen = new TouchScreenView(this);
+        addView(touchScreen);
         // In ControlLayout.CONTROLS order.
-        dpad = new Dpad(context);
-        a = new Control(context, 1, "A", NativeBridge.A, ROUND);
-        b = new Control(context, 2, "B", NativeBridge.B, ROUND);
-        select = new Control(context, 3, "SELECT", NativeBridge.SELECT, PILL);
-        start = new Control(context, 4, "START", NativeBridge.START, PILL);
-        leftShoulder = new Control(context, 5, "L", NativeBridge.L, SHOULDER);
-        rightShoulder = new Control(context, 6, "R", NativeBridge.R, SHOULDER);
-        menuButton = new MenuButton(context);
+        dpad = new TouchDpad(this);
+        a = new TouchButton(this, 1, "A", NativeBridge.A, TouchButton.ROUND);
+        b = new TouchButton(this, 2, "B", NativeBridge.B, TouchButton.ROUND);
+        select = new TouchButton(this, 3, "SELECT", NativeBridge.SELECT, TouchButton.PILL);
+        start = new TouchButton(this, 4, "START", NativeBridge.START, TouchButton.PILL);
+        leftShoulder = new TouchButton(this, 5, "L", NativeBridge.L, TouchButton.SHOULDER);
+        rightShoulder = new TouchButton(this, 6, "R", NativeBridge.R, TouchButton.SHOULDER);
+        xButton = new TouchButton(this, 7, "X", NativeBridge.X, TouchButton.ROUND);
+        yButton = new TouchButton(this, 8, "Y", NativeBridge.Y, TouchButton.ROUND);
+        menuButton = new GameMenuButton(this, onMenu);
         addView(dpad);
         addView(a);
         addView(b);
@@ -117,9 +111,13 @@ final class GameControlsView extends ViewGroup {
         addView(start);
         addView(leftShoulder);
         addView(rightShoulder);
+        addView(xButton);
+        addView(yButton);
         addView(menuButton);
         leftShoulder.setVisibility(GONE);
         rightShoulder.setVisibility(GONE);
+        xButton.setVisibility(GONE);
+        yButton.setVisibility(GONE);
         menuButton.setVisibility(GONE);
     }
 
@@ -136,6 +134,29 @@ final class GameControlsView extends ViewGroup {
         menuButton.setVisibility(onMenu != null ? VISIBLE : GONE);
         requestLayout();
     }
+
+    /** The open game's console: L and R on the GBA and the Nintendo DS; X, Y
+     * and the touch screen on the DS. */
+    void setConsole(String system) {
+        boolean ds = "nds".equals(system);
+        if (ds != nintendoDs) {
+            releaseAll();
+            nintendoDs = ds;
+            xButton.setVisibility(ds ? VISIBLE : GONE);
+            yButton.setVisibility(ds ? VISIBLE : GONE);
+            touchScreen.setVisibility(ds ? VISIBLE : GONE);
+            requestLayout();
+        }
+        setShoulders(ds || "gba".equals(system));
+    }
+
+    /** Where the touch screen sends the stylus: NativeBridge.setTouch. */
+    void setTouchListener(TouchScreenView.Listener listener) { touchScreen.setListener(listener); }
+
+    /** The DS's picture: `view` is where the renderer draws. */
+    void setTouchPicture(View view, boolean integer) { touchScreen.setPicture(view, integer); }
+
+    void setIntegerScale(boolean integer) { touchScreen.setIntegerScale(integer); }
 
     /** A new size or spacing lays the controls out again, releasing them. */
     void setSettings(ControlSettings next) {
@@ -221,6 +242,7 @@ final class GameControlsView extends ViewGroup {
             main.removeCallbacks(accessibleReleases.valueAt(i));
         accessibleReleases.clear();
         accessibleMask = 0;
+        touchScreen.release();
         for (int i = 0; i < getChildCount(); i++) {
             if (!(getChildAt(i) instanceof TouchControl)) continue;
             TouchControl child = (TouchControl) getChildAt(i);
@@ -231,7 +253,7 @@ final class GameControlsView extends ViewGroup {
         publish();
     }
 
-    private void publish() {
+    void publish() {
         int combined = accessibleMask;
         for (int i = 0; i < getChildCount(); i++)
             if (getChildAt(i) instanceof TouchControl)
@@ -243,7 +265,7 @@ final class GameControlsView extends ViewGroup {
 
     // A semantic click has a finite duration; its release never clears a
     // physical finger still holding the same button or another control.
-    private void accessiblePress(int mask) {
+    void accessiblePress(int mask) {
         Runnable previous = accessibleReleases.get(mask);
         if (previous != null) main.removeCallbacks(previous);
         accessibleMask |= mask;
@@ -261,7 +283,7 @@ final class GameControlsView extends ViewGroup {
         return getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
     }
 
-    private int dp(float size) { return Math.round(size * getResources().getDisplayMetrics().density); }
+    int dp(float size) { return Math.round(size * getResources().getDisplayMetrics().density); }
 
     private float size() { return settings.scale / 100f; }
 
@@ -308,10 +330,13 @@ final class GameControlsView extends ViewGroup {
         float widthDp = width / getResources().getDisplayMetrics().density;
         setMeasuredDimension(width, resolveSize(dp(desiredHeight(widthDp)), heightSpec));
         measureControls(width, getMeasuredHeight(), false);
+        touchScreen.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
+                MeasureSpec.makeMeasureSpec(getMeasuredHeight(), MeasureSpec.EXACTLY));
     }
 
     @Override protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
         measureControls(right - left, bottom - top, true);
+        touchScreen.layout(0, 0, right - left, bottom - top);
     }
 
     private void measureControls(int widthPx, int heightPx, boolean layout) {
@@ -334,9 +359,15 @@ final class GameControlsView extends ViewGroup {
             float padTop = Math.max(top, Math.min(bottom - 8f - pad, centre - pad / 2f));
             float faceTop = Math.max(top, Math.min(bottom - 8f - faceH, centre - faceH / 2f));
             place(dpad, padLeft, padTop, pad, pad, layout);
-            // A higher and on the right, B lower and to its left, as on the console.
-            place(a, faceLeft + faceW - button, faceTop, button, button, layout);
-            place(b, faceLeft, faceTop + faceH - button, button, button, layout);
+            if (nintendoDs) {
+                float diamond = Math.min(landscapePad(), room);
+                float diamondTop = Math.max(top, Math.min(bottom - 8f - diamond, centre - diamond / 2f));
+                placeDiamond(width - side + (side - diamond) / 2f, diamondTop, diamond, 1f, layout);
+            } else {
+                // A higher and on the right, B lower and to its left, as on the console.
+                place(a, faceLeft + faceW - button, faceTop, button, button, layout);
+                place(b, faceLeft, faceTop + faceH - button, button, button, layout);
+            }
             place(select, width / 2 - 101, bottom + 2, 84, 40, layout);
             place(start, width / 2 + 17, bottom + 2, 84, 40, layout);
             place(leftShoulder, 16, 4, 96, 40, layout);
@@ -349,8 +380,14 @@ final class GameControlsView extends ViewGroup {
             float actionWidth = Math.min(144f, Math.max(60f, width - 44f - size));
             float gap = Math.min(50f, Math.max(8f, width - 168f));
             place(dpad, 16, offset + row * scale, size, size * scale, layout);
-            place(a, width - 28 - button, offset + row * scale, button, button * scale, layout);
-            place(b, width - 28 - actionWidth, offset + (row + size - button) * scale, button, button * scale, layout);
+            if (nintendoDs) {
+                float diamond = Math.min(size, Math.max(60f, width - 48f - size));
+                placeDiamond(width - 16 - diamond, offset + row * scale, diamond, scale, layout);
+            } else {
+                place(a, width - 28 - button, offset + row * scale, button, button * scale, layout);
+                place(b, width - 28 - actionWidth, offset + (row + size - button) * scale, button,
+                        button * scale, layout);
+            }
             place(select, (width - 168 - gap) / 2, offset + (row + size + rows) * scale, 84, 40 * scale, layout);
             place(start, (width + gap) / 2, offset + (row + size + rows) * scale, 84, 40 * scale, layout);
             place(leftShoulder, 16, offset, 96, 40 * scale, layout);
@@ -359,6 +396,16 @@ final class GameControlsView extends ViewGroup {
             // the GBA, alone on the GB/GBC, above the D-pad and A/B on both.
             place(menuButton, (width - MENU_WIDTH) / 2, offset, MENU_WIDTH, 40 * scale, layout);
         }
+    }
+
+    /** The DS's four buttons in a `side` square: X above, Y on the left, A on
+     * the right, B below, as small as they must be not to touch. */
+    private void placeDiamond(float left, float top, float side, float scale, boolean layout) {
+        float button = Math.min(diameter(), side / 2.5f), middle = (side - button) / 2f;
+        place(xButton, left + middle, top, button, button * scale, layout);
+        place(yButton, left, top + middle * scale, button, button * scale, layout);
+        place(a, left + side - button, top + middle * scale, button, button * scale, layout);
+        place(b, left + middle, top + (side - button) * scale, button, button * scale, layout);
     }
 
     /** At its default place moved by the player's offset, never outside this view. */
@@ -407,382 +454,5 @@ final class GameControlsView extends ViewGroup {
         if (!enabled) releaseAll();
         for (int i = 0; i < getChildCount(); i++) getChildAt(i).setEnabled(enabled);
         menuButton.setEnabled(enabled && !editing);
-    }
-
-    /** The game menu's button: three lines on a slim pill, top centre. It
-     * stays in place while the buttons move and never sends a console bit. */
-    private final class MenuButton extends View {
-        private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint line = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final RectF bounds = new RectF();
-        private final RavenIcon glyph;
-        private LinearGradient normal, contrast, pressed;
-
-        MenuButton(Context context) {
-            super(context);
-            setContentDescription("Menu du jeu");
-            setFocusable(true);
-            line.setStyle(Paint.Style.STROKE);
-            glyph = new RavenIcon(RavenIcon.Glyph.MENU, accent, dp(20));
-            setOnClickListener(view -> {
-                if (editing || onMenu == null) return;
-                if (settings.haptics) performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
-                onMenu.run();
-            });
-        }
-
-        @Override protected void drawableStateChanged() {
-            super.drawableStateChanged();
-            invalidate();
-        }
-
-        @Override protected void onSizeChanged(int w, int h, int oldw, int oldh) {
-            normal = new LinearGradient(0, 0, 0, Math.max(1, h), faceTop, faceBottom, Shader.TileMode.CLAMP);
-            contrast = new LinearGradient(0, 0, 0, Math.max(1, h), contrastTop, contrastBottom, Shader.TileMode.CLAMP);
-            pressed = new LinearGradient(0, 0, 0, Math.max(1, h), pressedTop, pressedBottom, Shader.TileMode.CLAMP);
-        }
-
-        @Override protected void onDraw(Canvas canvas) {
-            boolean down = isPressed(), contrasted = settings.highContrast();
-            fill.setShader(down ? pressed : contrasted ? contrast : normal);
-            line.setColor(down ? pressedTop : contrasted ? Color.WHITE : edge);
-            line.setStrokeWidth(dp(down ? 2f : 1.5f));
-            float edge = line.getStrokeWidth() / 2f + dp(.5f), width = getWidth(), height = getHeight();
-            float face = Math.min(height - 2 * edge, height * .72f);
-            float inset = Math.min(dp(4), Math.max(0f, (width - face) / 2f - edge));
-            bounds.set(edge + inset, (height - face) / 2f, width - edge - inset, (height + face) / 2f);
-            float radius = Math.min(bounds.width(), bounds.height()) / 2f;
-            canvas.drawRoundRect(bounds, radius, radius, fill);
-            canvas.drawRoundRect(bounds, radius, radius, line);
-            int size = Math.round(Math.min(Math.min(dp(20), face * .75f), bounds.width() * .8f));
-            glyph.setTint(down ? ink : accent);
-            glyph.setBounds(Math.round(bounds.centerX() - size / 2f), Math.round(bounds.centerY() - size / 2f),
-                    Math.round(bounds.centerX() + size / 2f), Math.round(bounds.centerY() + size / 2f));
-            glyph.draw(canvas);
-        }
-    }
-
-    private abstract class TouchControl extends View {
-        // Custom accessibility actions, separate from the platform's actions.
-        static final int MOVE_LEFT = 0x02000011, MOVE_RIGHT = 0x02000012;
-        static final int MOVE_UP = 0x02000013, MOVE_DOWN = 0x02000014;
-        static final float STEP = 8f;
-        final int index;
-        int mask;
-        boolean tracking, dragging;
-        /** The player's offset from the default place, in dp. */
-        float dx, dy;
-        private float dragX, dragY, startDx, startDy;
-        final Paint frame = new Paint(Paint.ANTI_ALIAS_FLAG);
-        final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
-        final Paint line = new Paint(Paint.ANTI_ALIAS_FLAG);
-        LinearGradient normal, contrast, pressed;
-        TouchControl(Context context, int index, String description) {
-            super(context);
-            this.index = index;
-            line.setStyle(Paint.Style.STROKE);
-            frame.setStyle(Paint.Style.STROKE);
-            frame.setColor(accent);
-            frame.setStrokeWidth(dp(1.5f));
-            frame.setPathEffect(new DashPathEffect(new float[]{dp(6), dp(4)}, 0));
-            setContentDescription(description);
-            setFocusable(true);
-            setClickable(true);
-            setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
-        }
-
-        abstract int at(float x, float y);
-        boolean acceptsDown(float x, float y) { return at(x, y) != 0; }
-
-        @Override public boolean onTouchEvent(MotionEvent event) {
-            if (editing) return drag(event);
-            if (!isEnabled()) return false;
-            int action = event.getActionMasked();
-            if (action == MotionEvent.ACTION_DOWN) {
-                if (!acceptsDown(event.getX(), event.getY())) return false;
-                tracking = true;
-            } else if (!tracking) return false;
-            int next = 0;
-            if (action != MotionEvent.ACTION_CANCEL && action != MotionEvent.ACTION_OUTSIDE) {
-                for (int i = 0; i < event.getPointerCount(); i++) {
-                    if ((action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_POINTER_UP) &&
-                            i == event.getActionIndex()) continue;
-                    next |= at(event.getX(i), event.getY(i));
-                }
-            }
-            boolean clicked = action == MotionEvent.ACTION_UP && mask != 0 && at(event.getX(), event.getY()) != 0;
-            // As in the beta: a short vibration when a press starts.
-            if (mask == 0 && next != 0 && settings.haptics)
-                performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
-            if (mask != next) {
-                mask = next;
-                invalidate();
-                publish();
-            }
-            if (action == MotionEvent.ACTION_DOWN && getParent() != null)
-                getParent().requestDisallowInterceptTouchEvent(true);
-            // Touch already produced its press/release. Only announce its click;
-            // performClick() is reserved for keyboard/accessibility activation.
-            if (clicked) super.performClick();
-            if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL ||
-                    action == MotionEvent.ACTION_OUTSIDE) tracking = false;
-            return true;
-        }
-
-        /** The finger moves the control. Its position is read in the parent,
-         * which stays put while the control follows the finger. */
-        private boolean drag(MotionEvent event) {
-            float density = getResources().getDisplayMetrics().density;
-            float x = getLeft() + event.getX(), y = getTop() + event.getY();
-            switch (event.getActionMasked()) {
-                case MotionEvent.ACTION_DOWN:
-                    dragging = true;
-                    dragX = x;
-                    dragY = y;
-                    startDx = dx;
-                    startDy = dy;
-                    if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
-                    invalidate();
-                    return true;
-                case MotionEvent.ACTION_MOVE:
-                    if (!dragging) return false;
-                    moveTo(startDx + (x - dragX) / density, startDy + (y - dragY) / density);
-                    return true;
-                case MotionEvent.ACTION_UP:
-                case MotionEvent.ACTION_CANCEL:
-                    dragging = false;
-                    invalidate();
-                    return true;
-                default:
-                    return dragging;
-            }
-        }
-
-        void moveTo(float x, float y) {
-            dx = x;
-            dy = y;
-            GameControlsView.this.requestLayout();
-        }
-
-        void paintEditing(Canvas canvas) {
-            if (!editing) return;
-            frame.setAlpha(dragging ? 255 : 170);
-            float inset = frame.getStrokeWidth();
-            canvas.drawRect(inset, inset, getWidth() - inset, getHeight() - inset, frame);
-        }
-
-        boolean moveBy(int action) {
-            switch (action) {
-                case MOVE_LEFT: moveTo(dx - STEP, dy); return true;
-                case MOVE_RIGHT: moveTo(dx + STEP, dy); return true;
-                case MOVE_UP: moveTo(dx, dy - STEP); return true;
-                case MOVE_DOWN: moveTo(dx, dy + STEP); return true;
-                default: return false;
-            }
-        }
-
-        @Override public boolean performAccessibilityAction(int action, Bundle arguments) {
-            if (editing && moveBy(action)) return true;
-            return super.performAccessibilityAction(action, arguments);
-        }
-
-        @Override protected void onSizeChanged(int w, int h, int oldw, int oldh) {
-            normal = new LinearGradient(0, 0, 0, Math.max(1, h), faceTop, faceBottom, Shader.TileMode.CLAMP);
-            contrast = new LinearGradient(0, 0, 0, Math.max(1, h), contrastTop, contrastBottom, Shader.TileMode.CLAMP);
-            pressed = new LinearGradient(0, 0, 0, Math.max(1, h), pressedTop, pressedBottom, Shader.TileMode.CLAMP);
-        }
-
-        /** The face and its outline; high contrast lightens the face and
-         * outlines it in white, as the beta's style does. */
-        void paint(boolean down) {
-            boolean contrasted = settings.highContrast();
-            fill.setShader(down ? pressed : contrasted ? contrast : normal);
-            line.setColor(down ? pressedTop : contrasted ? Color.WHITE : edge);
-            line.setStrokeWidth(dp(down ? 2f : 1.5f));
-        }
-
-        /** Labels and arrows: the accent, dark on a pressed face. */
-        int ink(boolean down) { return down ? ink : accent; }
-
-        @Override public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo info) {
-            super.onInitializeAccessibilityNodeInfo(info);
-            info.setClassName("android.widget.Button");
-            if (!editing) return;
-            info.addAction(new AccessibilityNodeInfo.AccessibilityAction(MOVE_LEFT, "Déplacer à gauche"));
-            info.addAction(new AccessibilityNodeInfo.AccessibilityAction(MOVE_RIGHT, "Déplacer à droite"));
-            info.addAction(new AccessibilityNodeInfo.AccessibilityAction(MOVE_UP, "Déplacer vers le haut"));
-            info.addAction(new AccessibilityNodeInfo.AccessibilityAction(MOVE_DOWN, "Déplacer vers le bas"));
-        }
-    }
-
-    private final class Control extends TouchControl {
-        final String label;
-        final int button;
-        final int kind;
-        final Paint text = new Paint(Paint.ANTI_ALIAS_FLAG);
-        final RectF bounds = new RectF();
-
-        Control(Context context, int index, String label, int button, int kind) {
-            super(context, index, label);
-            this.label = label;
-            this.button = button;
-            this.kind = kind;
-            text.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
-            text.setTextAlign(Paint.Align.CENTER);
-            float scaled = getResources().getDisplayMetrics().scaledDensity;
-            text.setTextSize((kind == ROUND ? 22 : kind == PILL ? 11 : 15) * scaled);
-            if (kind == PILL) text.setLetterSpacing(.08f);
-        }
-
-        @Override int at(float x, float y) {
-            if (x < 0 || y < 0 || x >= getWidth() || y >= getHeight()) return 0;
-            if (kind == ROUND) {
-                float dx = (x - getWidth() / 2f) / (getWidth() / 2f);
-                float dy = (y - getHeight() / 2f) / (getHeight() / 2f);
-                if (dx * dx + dy * dy > 1f) return 0;
-            }
-            return button;
-        }
-
-        @Override protected void onDraw(Canvas canvas) {
-            boolean down = mask != 0;
-            paint(down);
-            float edge = line.getStrokeWidth() / 2f + dp(.5f);
-            float width = getWidth(), height = getHeight();
-            if (kind == PILL) {
-                // A slim pill; the whole box still answers the finger.
-                float face = Math.min(height - 2 * edge, height * .72f);
-                bounds.set(edge + dp(3), (height - face) / 2f, width - edge - dp(3), (height + face) / 2f);
-            } else bounds.set(edge, edge, width - edge, height - edge);
-            float radius = Math.min(bounds.width(), bounds.height()) / 2f;
-            canvas.drawRoundRect(bounds, radius, radius, fill);
-            canvas.drawRoundRect(bounds, radius, radius, line);
-            text.setColor(ink(down));
-            canvas.drawText(label, bounds.centerX(), bounds.centerY() - (text.ascent() + text.descent()) / 2f, text);
-            paintEditing(canvas);
-        }
-
-        @Override public boolean performClick() {
-            if (editing || !isEnabled() || getVisibility() != VISIBLE) return false;
-            accessiblePress(button);
-            super.performClick();
-            return true;
-        }
-    }
-
-    private final class Dpad extends TouchControl {
-        // Custom accessibility actions, separate from the platform's actions.
-        private static final int ACTION_UP = 0x02000001, ACTION_DOWN = 0x02000002;
-        private static final int ACTION_LEFT = 0x02000003, ACTION_RIGHT = 0x02000004;
-        private final int[] directions = {NativeBridge.UP, NativeBridge.DOWN, NativeBridge.LEFT, NativeBridge.RIGHT};
-        final Path cross = new Path();
-        final Path[] arrows = {new Path(), new Path(), new Path(), new Path()};
-        final RectF[] lit = {new RectF(), new RectF(), new RectF(), new RectF()};
-        final Paint detail = new Paint(Paint.ANTI_ALIAS_FLAG);
-        float cx, cy, hub;
-
-        Dpad(Context context) {
-            super(context, 0, "Croix directionnelle");
-            setClickable(false);
-            detail.setPathEffect(new CornerPathEffect(dp(1.5f)));
-        }
-
-        @Override boolean acceptsDown(float x, float y) {
-            // Starting in the neutral hub must still allow a slide into a direction.
-            return x >= 0 && y >= 0 && x < getWidth() && y < getHeight();
-        }
-
-        @Override int at(float x, float y) {
-            float cx = getWidth() / 2f, cy = getHeight() / 2f;
-            float reach = Math.min(getWidth(), getHeight()) * .49f;
-            float dx = x - cx, dy = y - cy;
-            if (reach <= 0 || Math.abs(dx) > reach || Math.abs(dy) > reach) return 0;
-            float dead = reach * .18f;
-            int result = 0;
-            if (dx < -dead) result |= NativeBridge.LEFT;
-            if (dx > dead) result |= NativeBridge.RIGHT;
-            if (dy < -dead) result |= NativeBridge.UP;
-            if (dy > dead) result |= NativeBridge.DOWN;
-            return result;
-        }
-
-        @Override protected void onSizeChanged(int w, int h, int oldw, int oldh) {
-            super.onSizeChanged(w, h, oldw, oldh);
-            // One cross, one outline; an arrow in the middle of each arm.
-            float size = Math.min(w, h), arm = size / 3f, edge = dp(1.25f);
-            cx = w / 2f;
-            cy = h / 2f;
-            float corner = arm * .22f, reach = size / 2f - edge;
-            cross.reset();
-            Path across = new Path();
-            cross.addRoundRect(cx - arm / 2f, cy - reach, cx + arm / 2f, cy + reach, corner, corner, Path.Direction.CW);
-            across.addRoundRect(cx - reach, cy - arm / 2f, cx + reach, cy + arm / 2f, corner, corner, Path.Direction.CW);
-            cross.op(across, Path.Op.UNION);
-            float half = arm * .2f, depth = arm * .14f;
-            for (int i = 0; i < 4; i++) {
-                // Up, down, left, right: the tip outward.
-                float sx = i == 2 ? -1 : i == 3 ? 1 : 0, sy = i == 0 ? -1 : i == 1 ? 1 : 0;
-                float x = cx + sx * arm, y = cy + sy * arm;
-                arrows[i].reset();
-                arrows[i].moveTo(x + sx * depth, y + sy * depth);
-                arrows[i].lineTo(x - sx * depth + sy * half, y - sy * depth + sx * half);
-                arrows[i].lineTo(x - sx * depth - sy * half, y - sy * depth - sx * half);
-                arrows[i].close();
-            }
-            hub = arm * .2f;
-            lit[0].set(cx - arm / 2f, 0, cx + arm / 2f, cy - arm / 2f);
-            lit[1].set(cx - arm / 2f, cy + arm / 2f, cx + arm / 2f, h);
-            lit[2].set(0, cy - arm / 2f, cx - arm / 2f, cy + arm / 2f);
-            lit[3].set(cx + arm / 2f, cy - arm / 2f, w, cy + arm / 2f);
-        }
-
-        @Override protected void onDraw(Canvas canvas) {
-            paint(false);
-            canvas.drawPath(cross, fill);
-            if (mask != 0) {
-                // Only the pressed arms take the accent.
-                canvas.save();
-                canvas.clipPath(cross);
-                fill.setShader(pressed);
-                for (int i = 0; i < 4; i++) if ((mask & directions[i]) != 0) canvas.drawRect(lit[i], fill);
-                canvas.restore();
-            }
-            line.setColor(mask != 0 ? pressedTop : settings.highContrast() ? Color.WHITE : edge);
-            canvas.drawPath(cross, line);
-            detail.setStyle(Paint.Style.STROKE);
-            detail.setStrokeWidth(dp(1.25f));
-            detail.setColor(settings.highContrast() ? 0x99ffffff : GameControlsView.this.detail);
-            canvas.drawCircle(cx, cy, hub, detail);
-            detail.setStyle(Paint.Style.FILL);
-            for (int i = 0; i < 4; i++) {
-                detail.setColor(ink((mask & directions[i]) != 0));
-                canvas.drawPath(arrows[i], detail);
-            }
-            paintEditing(canvas);
-        }
-
-        @Override public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo info) {
-            super.onInitializeAccessibilityNodeInfo(info);
-            if (editing) return;
-            info.addAction(new AccessibilityNodeInfo.AccessibilityAction(ACTION_UP, "Haut"));
-            info.addAction(new AccessibilityNodeInfo.AccessibilityAction(ACTION_DOWN, "Bas"));
-            info.addAction(new AccessibilityNodeInfo.AccessibilityAction(ACTION_LEFT, "Gauche"));
-            info.addAction(new AccessibilityNodeInfo.AccessibilityAction(ACTION_RIGHT, "Droite"));
-        }
-
-        @Override public boolean performAccessibilityAction(int action, Bundle arguments) {
-            if (editing) return super.performAccessibilityAction(action, arguments);
-            if (!isEnabled()) return false;
-            int button;
-            switch (action) {
-                case ACTION_UP: button = NativeBridge.UP; break;
-                case ACTION_DOWN: button = NativeBridge.DOWN; break;
-                case ACTION_LEFT: button = NativeBridge.LEFT; break;
-                case ACTION_RIGHT: button = NativeBridge.RIGHT; break;
-                default: return super.performAccessibilityAction(action, arguments);
-            }
-            accessiblePress(button);
-            return true;
-        }
     }
 }

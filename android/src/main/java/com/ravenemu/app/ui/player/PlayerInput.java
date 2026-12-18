@@ -21,6 +21,14 @@ final class PlayerInput {
         NativeBridge.setButtons(activity.gamepad.mask() | activity.touchButtons);
     }
 
+    /** The Nintendo DS's touch screen, as the touch buttons; a lift always
+     * reaches the core, paused or not. */
+    void setTouch(boolean down, float x, float y) {
+        if (activity.disposed.get() || (down && activity.gamePaused)) return;
+        if (down) controllerUsed(null);
+        NativeBridge.setTouch(down, x, y);
+    }
+
     void releaseInput() {
         activity.gamepad.reset();
         activity.touchButtons = 0;

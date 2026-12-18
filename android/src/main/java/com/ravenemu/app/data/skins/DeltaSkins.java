@@ -55,7 +55,8 @@ public final class DeltaSkins {
     }
 
     /** What the player shows for a console: the skin's PDFs, portrait and
-     * landscape, and the console's own screen size for the picture. */
+     * landscape, and the console's own screen size for the picture: RavenCore's
+     * frame, the DS's two screens one above the other. */
     public static final class Configuration {
         public final String sha256;
         public final Console console;
@@ -72,8 +73,8 @@ public final class DeltaSkins {
             this.console = console;
             this.assets = Collections.unmodifiableMap(assets);
             this.landscape = Collections.unmodifiableMap(landscape);
-            screenWidth = console == Console.GBA ? 240 : 160;
-            screenHeight = console == Console.GBA ? 160 : 144;
+            screenWidth = console == Console.NDS ? 256 : console == Console.GBA ? 240 : 160;
+            screenHeight = console == Console.NDS ? 384 : console == Console.GBA ? 160 : 144;
         }
 
         public Map<Kind, Asset> assets(boolean inLandscape) { return inLandscape ? landscape : assets; }
@@ -103,7 +104,17 @@ public final class DeltaSkins {
     }
 
     public static Console console(String system) {
+        if ("nds".equals(system)) return Console.NDS;
         return "gba".equals(system) ? Console.GBA : Console.GB_GBC;
+    }
+
+    /** The console's name in the settings' list. */
+    static String label(Console console) {
+        switch (console) {
+            case GBA: return "Game Boy Advance";
+            case NDS: return "Nintendo DS";
+            default: return "Game Boy / Game Boy Color";
+        }
     }
 
     /** Imports a .deltaskin and selects it for its console; returns the message to show. */
@@ -153,8 +164,7 @@ public final class DeltaSkins {
         List<Entry> entries = new ArrayList<>();
         for (DeltaSkinRepository.Installed skin : repository.list()) {
             Console console = skin.metadata.console;
-            entries.add(new Entry(skin.metadata.identifier, skin.manifest.name,
-                    console == Console.GBA ? "Game Boy Advance" : "Game Boy / Game Boy Color",
+            entries.add(new Entry(skin.metadata.identifier, skin.manifest.name, label(console),
                     skin.metadata.identifier.equals(selected(console))));
         }
         return entries;

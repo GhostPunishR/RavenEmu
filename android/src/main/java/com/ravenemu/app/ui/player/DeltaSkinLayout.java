@@ -3,6 +3,7 @@ package com.ravenemu.app.ui.player;
 import com.ravenemu.app.data.skins.DeltaSkin.Frame;
 import com.ravenemu.app.data.skins.DeltaSkin.Kind;
 import com.ravenemu.app.data.skins.DeltaSkin.Representation;
+import com.ravenemu.app.data.skins.DeltaSkin.Screen;
 import com.ravenemu.app.data.skins.DeltaSkin.Size;
 
 import java.util.Set;
@@ -11,8 +12,10 @@ import java.util.Set;
  * DeltaSkinLayoutCalculator and DeltaSkinRepresentationSelector. Portrait:
  * the skin's panel as wide as the area and at its bottom, the game's area
  * above it. Landscape (the beta had none): the whole skin fitted in the area
- * and centred, the game's area the screen frame the skin names. The picture
- * is centred in the game's area at the console's aspect. Pure geometry. */
+ * and centred, the game's area the screen frame the skin names. The Nintendo
+ * DS, as in Delta: its two screens in the frame the skin names, the skin
+ * fitted whole, at the bottom in portrait. The picture is centred in the
+ * game's area at the console's aspect. Pure geometry. */
 final class DeltaSkinLayout {
     /** A tall phone (twice as high as wide) takes the edge-to-edge representation. */
     static final double EDGE_TO_EDGE_ASPECT = 2.0;
@@ -92,15 +95,45 @@ final class DeltaSkinLayout {
      * skin. Null when the skin cannot fit. */
     static DeltaSkinLayout calculateLandscape(double width, double height, Representation representation,
                                               double screenWidth, double screenHeight) {
+        Frame frame = !representation.screens.isEmpty() ? representation.screens.get(0).outputFrame
+                : representation.gameScreenFrame;
+        return fitted(width, height, representation, frame, false, screenWidth, screenHeight);
+    }
+
+    /** The Nintendo DS: RavenCore's frame holds both screens, so the picture
+     * takes every screen the skin names, else its gameScreenFrame. Without
+     * either, as the other consoles: above the panel in portrait, over the
+     * whole skin in landscape. Null when the skin cannot fit. */
+    static DeltaSkinLayout calculateTwoScreens(double width, double height, Representation representation,
+                                               boolean landscape, double screenWidth, double screenHeight) {
+        Frame frame = representation.gameScreenFrame;
+        if (!representation.screens.isEmpty()) {
+            double left = Double.MAX_VALUE, top = Double.MAX_VALUE, right = -Double.MAX_VALUE, bottom = -Double.MAX_VALUE;
+            for (Screen screen : representation.screens) {
+                Frame output = screen.outputFrame;
+                left = Math.min(left, output.x);
+                top = Math.min(top, output.y);
+                right = Math.max(right, output.x + output.width);
+                bottom = Math.max(bottom, output.y + output.height);
+            }
+            frame = new Frame(left, top, right - left, bottom - top);
+        }
+        if (frame == null && !landscape)
+            return calculate(width, height, representation.mapping, screenWidth, screenHeight);
+        return fitted(width, height, representation, frame, !landscape, screenWidth, screenHeight);
+    }
+
+    /** The skin fitted whole in the area, centred across, at the bottom or
+     * centred down; the picture in its frame, or over the whole skin. */
+    private static DeltaSkinLayout fitted(double width, double height, Representation representation, Frame frame,
+                                          boolean bottom, double screenWidth, double screenHeight) {
         Size mapping = representation.mapping;
         if (width <= 0 || height <= 0 || mapping.width <= 0 || mapping.height <= 0 || screenWidth <= 0
                 || screenHeight <= 0) return null;
         double scale = Math.min(width / mapping.width, height / mapping.height);
         double panelWidth = mapping.width * scale, panelHeight = mapping.height * scale;
-        double left = (width - panelWidth) / 2, top = (height - panelHeight) / 2;
+        double left = (width - panelWidth) / 2, top = bottom ? height - panelHeight : (height - panelHeight) / 2;
         Box panel = new Box(left, top, left + panelWidth, top + panelHeight);
-        Frame frame = !representation.screens.isEmpty() ? representation.screens.get(0).outputFrame
-                : representation.gameScreenFrame;
         Box area = frame != null ? map(frame, panel, mapping) : panel;
         if (area.width() <= 0 || area.height() <= 0) return null;
         double gameScale = Math.min(area.width() / screenWidth, area.height() / screenHeight);

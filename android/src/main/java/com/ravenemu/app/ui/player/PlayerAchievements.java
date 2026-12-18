@@ -96,17 +96,20 @@ final class PlayerAchievements {
         if ("gb".equals(system)) return NativeAchievements.GAME_BOY;
         if ("gbc".equals(system)) return NativeAchievements.GAME_BOY_COLOR;
         if ("gba".equals(system)) return NativeAchievements.GAME_BOY_ADVANCE;
+        if ("nds".equals(system)) return NativeAchievements.NINTENDO_DS;
         return 0;
     }
 
     /** GL thread, once the game loaded: signs in with the stored token and
      * identifies the ROM, in Hardcore only once RetroAchievements approved
-     * RavenEmu. Without an account, nothing reaches the network. */
+     * RavenEmu. Without an account, nothing reaches the network. A DS game
+     * has no bytes here (rom null): the native side hashes its file. */
     void start(AchievementsHttp http, AchievementAccount account, AwardJournal journal, String system, byte[] rom,
                boolean hardcoreRequested) {
         stop();
         final int console = console(system);
-        if (http == null || account == null || console == 0 || rom == null) return;
+        final boolean fromFile = console == NativeAchievements.NINTENDO_DS;
+        if (http == null || account == null || console == 0 || (rom == null) != fromFile) return;
         this.http = http;
         this.account = account;
         this.journal = journal;

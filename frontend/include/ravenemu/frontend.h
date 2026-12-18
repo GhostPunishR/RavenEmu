@@ -70,6 +70,18 @@ void raven_frontend_set_callbacks(raven_frontend *host,
 /* The ROM is copied by the host and kept alive until unload. */
 int raven_frontend_load_rom(raven_frontend *host, const void *rom,
                             size_t size, const char *path);
+/* The largest game file load_rom_file opens: 512 MiB, the largest Nintendo
+ * DS card. */
+#define RAVEN_FRONTEND_MAX_ROM_FILE ((size_t)512u * 1024u * 1024u)
+/* The game in `file`, mapped read-only rather than copied, and kept mapped
+ * until unload: a Nintendo DS game can be hundreds of megabytes. `path` is
+ * the name given to the core (the file's own when NULL). 0 for a file that
+ * cannot be read, is empty or is larger than RAVEN_FRONTEND_MAX_ROM_FILE. */
+int raven_frontend_load_rom_file(raven_frontend *host, const char *file,
+                                 const char *path);
+/* The game load_rom_file mapped, read-only and valid until unload; NULL
+ * (size 0) for a game load_rom copied, or without a game. */
+const void *raven_frontend_mapped_rom(const raven_frontend *host, size_t *size);
 /* Two games joined by the core's "link" subsystem (RavenCore: two players
  * and a link cable). Both ROMs are copied. Player 1's picture comes first
  * (on the left of the frame), and port n is player n+1's controller. 0 when

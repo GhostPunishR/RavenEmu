@@ -5,8 +5,9 @@ Cette page décrit l'application Android native, sans date de livraison promise.
 ## Intégré dans l'application native
 
 - Interface Java fidèle à RavenEmu : bibliothèque par console (appui ou glissement), recherche, grille ou liste, fiche du jeu.
-- Import de fichiers et de dossiers `.gb`, `.gbc`, `.gba`, doublons reconnus à leur empreinte SHA-256.
+- Import de fichiers et de dossiers `.gb`, `.gbc`, `.gba` et `.nds`, doublons reconnus à leur empreinte SHA-256.
 - Frontend C et cores Libretro de RavenCore ; image GLES2 calée sur l'écran, son AAudio, commandes tactiles avec L/R en GBA.
+- Nintendo DS à essayer (depuis 1.2.0) : page de la bibliothèque, deux écrans, X/Y et écran tactile, skins Delta DS, RetroAchievements.
 - Sauvegardes de cartouche, quatre emplacements d'état avec miniatures, annuler le chargement.
 - Export `.sav` ou `.srm`, export de toutes les sauvegardes, import avec vérification.
 - Jaquettes choisies par le joueur, gardées sur l'appareil.
@@ -26,11 +27,13 @@ Cette page décrit l'application Android native, sans date de livraison promise.
 | Audio | Écoute au démarrage, pendant la partie et après reprise ou chargement d'état |
 | Sauvegardes | Sauvegarde normale, quatre états, reprise après redémarrage, export puis import |
 | Game Boy Color et Game Boy Advance | Compatibilité, vidéo, audio et performances sur plusieurs appareils |
+| Nintendo DS | Import des grosses ROM, écran tactile, vitesse, son et sauvegardes sur plusieurs appareils |
 | RetroAchievements | Authentification, ROM reconnue, badges et déblocage confirmé côté serveur |
 
 ## Travaux restants
 
 - Câble link sans fil entre deux téléphones, compatible avec la version PC.
+- Nintendo DS : disposition des écrans, langue et micro.
 - Import des états instantanés de la bêta, sur décision du propriétaire.
 - Une première version publique : identifiant, signature et workflow de publication.
 - Étendre la matrice de résultats reproductibles et traiter les défauts observés.

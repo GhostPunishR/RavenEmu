@@ -21,7 +21,8 @@ import java.util.Set;
  * else its extended edges, bounded by the panel), the D-pad cut in three by
  * three for the diagonals, and every finger combined, a button released only
  * when its last finger leaves it. The "menu" input opens the game menu, once
- * per press. Pure, UI thread. */
+ * per press. A DS skin's touch screen presses nothing: DeltaSkinView makes
+ * the finger that lands on it the stylus. Pure, UI thread. */
 final class DeltaSkinInput {
     /** What a pressed part draws over: an item, or one cell of a D-pad (0..8). */
     static final class Target {
@@ -85,6 +86,15 @@ final class DeltaSkinInput {
         return false;
     }
 
+    /** The DS's touch screen on the panel, where a finger is the stylus;
+     * null for another console or a skin without one. */
+    Box touchScreen() {
+        if (console != Console.NDS) return null;
+        for (Item item : representation.items)
+            if (item.touchScreen) return DeltaSkinLayout.map(item.frame, panel, representation.mapping);
+        return null;
+    }
+
     Mapped at(double x, double y) {
         if (!panel.contains(x, y)) return Mapped.NONE;
         double sx = panel.width() / representation.mapping.width, sy = panel.height() / representation.mapping.height;
@@ -93,6 +103,8 @@ final class DeltaSkinInput {
         List<Boolean> inside = new ArrayList<>();
         for (int index = 0; index < representation.items.size(); index++) {
             Item item = representation.items.get(index);
+            // The touch screen is the stylus's, never a button's.
+            if (item.touchScreen) continue;
             Box frame = DeltaSkinLayout.map(item.frame, panel, representation.mapping);
             Edges parent = representation.extendedEdges, edges = item.extendedEdges;
             Box expanded = new Box(frame.left - edges.left(parent) * sx, frame.top - edges.top(parent) * sy,
@@ -148,8 +160,10 @@ final class DeltaSkinInput {
             case "b": return NativeBridge.B;
             case "start": return NativeBridge.START;
             case "select": return NativeBridge.SELECT;
-            case "l": return console == Console.GBA ? NativeBridge.L : 0;
-            case "r": return console == Console.GBA ? NativeBridge.R : 0;
+            case "l": return console != Console.GB_GBC ? NativeBridge.L : 0;
+            case "r": return console != Console.GB_GBC ? NativeBridge.R : 0;
+            case "x": return console == Console.NDS ? NativeBridge.X : 0;
+            case "y": return console == Console.NDS ? NativeBridge.Y : 0;
             default: return 0;
         }
     }

@@ -17,7 +17,8 @@ public final class CoreOptions {
 
     private CoreOptions() {}
 
-    /** Every option of the core ("gbc" or "gba"), set before the game loads:
+    /** Every option of the core ("gbc" or "gba"; none yet for the Nintendo DS,
+     * which keeps its core's defaults), set before the game loads:
      * for the Game Boy Color core, the console it emulates (`hardware`, from
      * ConsoleSettings.hardwareFor). The real GBA BIOS only when one is
      * installed, so the core never runs another BIOS than the state identity says. */

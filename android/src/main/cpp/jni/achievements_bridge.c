@@ -154,22 +154,27 @@ Java_com_ravenemu_app_bridge_NativeAchievements_createAccount(JNIEnv *env, jclas
 
 /* GL thread, once the game loaded: the player's instance, in its mode,
  * signed in with the stored token, identifying the ROM. Replaces the
- * previous one; 0 without a game, a valid console or memory. */
+ * previous one; 0 without a game, a valid console or memory. A Nintendo DS
+ * game comes without bytes (rom null): its file, which the session mapped,
+ * is hashed; any other console needs its bytes. */
 JNIEXPORT jlong JNICALL
 Java_com_ravenemu_app_bridge_NativeAchievements_startGame(
     JNIEnv *env, jclass clazz, jbyteArray user, jbyteArray token, jint console, jbyteArray rom, jboolean hardcore) {
     (void)clazz;
     raven_bridge_achievements_close();
     raven_frontend *session = raven_bridge_session();
-    if (!session || !rom || (console != RAVEN_ACHIEVEMENTS_CONSOLE_GAMEBOY &&
+    const int mapped = console == RAVEN_ACHIEVEMENTS_CONSOLE_NINTENDO_DS;
+    if (!session || mapped != !rom || (mapped && !raven_frontend_mapped_rom(session, NULL)) ||
+        (!mapped && console != RAVEN_ACHIEVEMENTS_CONSOLE_GAMEBOY &&
             console != RAVEN_ACHIEVEMENTS_CONSOLE_GAMEBOY_COLOR &&
             console != RAVEN_ACHIEVEMENTS_CONSOLE_GAMEBOY_ADVANCE)) return 0;
-    const jsize size = (*env)->GetArrayLength(env, rom);
-    if (size <= 0 || (size_t)size > MAX_ROM_BYTES) return 0;
+    const jsize size = rom ? (*env)->GetArrayLength(env, rom) : 0;
+    if (!mapped && (size <= 0 || (size_t)size > MAX_ROM_BYTES)) return 0;
     char *name = text_of(env, user, MAX_CREDENTIAL_BYTES);
     char *secret = text_of(env, token, MAX_CREDENTIAL_BYTES);
-    jbyte *bytes = name && secret ? (*env)->GetByteArrayElements(env, rom, NULL) : NULL;
-    raven_achievements *achievements = bytes ? raven_achievements_create(session, NULL) : NULL;
+    jbyte *bytes = name && secret && rom ? (*env)->GetByteArrayElements(env, rom, NULL) : NULL;
+    raven_achievements *achievements = name && secret && (mapped || bytes)
+        ? raven_achievements_create(session, NULL) : NULL;
     jlong handle = achievements ? keep(achievements, 1) : 0;
     if (handle) {
         /* The mode first: the game is then loaded in it, without a reset.

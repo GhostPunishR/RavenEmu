@@ -21,6 +21,7 @@
 #define MAX_ROM_BYTES (64u * 1024u * 1024u)
 #define MAX_FRAME_SIZE (2048u * 2048u)
 #define MAX_CORE_OPTIONS 64u
+#define MAX_PREEMPT_STATE_BYTES (2u * 1024u * 1024u)
 
 static raven_frontend *session;
 static raven_input input = RAVEN_INPUT_INITIALIZER;
@@ -120,8 +121,9 @@ static void on_audio(const int16_t *samples, size_t count, void *userdata) {
 static int16_t on_input(unsigned port, unsigned device, unsigned index,
                         unsigned id, void *userdata) {
     (void)userdata;
-    if (port != focus_port() || device != RETRO_DEVICE_JOYPAD || index) return 0;
-    return raven_input_pressed(&input, id);
+    if (port != focus_port() || index) return 0;
+    if (device == RETRO_DEVICE_POINTER) return raven_input_pointer(&input, id);
+    return device == RETRO_DEVICE_JOYPAD ? raven_input_pressed(&input, id) : 0;
 }
 
 /* One phone, one motor and one set of sensors: the player's it plays. */
@@ -229,52 +231,20 @@ Java_com_ravenemu_app_bridge_NativeBridge_initGl(
     image_dirty = image_ready;
 }
 
-/* One game, or two linked by the core's cable: the ROM and its name each. */
-typedef struct jni_game {
-    jbyteArray rom;
-    jstring name;
-} jni_game;
-
-static jstring open_games(JNIEnv *env, jstring lib_dir, jstring files_dir, jstring core_name,
-                          jobjectArray core_options, const jni_game *games, unsigned count) {
-    if (!lib_dir || !files_dir || !core_name || count < 1 || count > 2)
-        return failure(env, "Missing ROM or core details");
-    jsize sizes[2] = {0, 0};
-    for (unsigned i = 0; i < count; ++i) {
-        if (!games[i].rom || !games[i].name) return failure(env, "Missing ROM or core details");
-        sizes[i] = (*env)->GetArrayLength(env, games[i].rom);
-        if (sizes[i] <= 0 || (size_t)sizes[i] > MAX_ROM_BYTES)
-            return failure(env, "ROM empty or larger than 64 MiB");
-    }
-    const char *lib = (*env)->GetStringUTFChars(env, lib_dir, NULL);
-    const char *files = (*env)->GetStringUTFChars(env, files_dir, NULL);
-    const char *core = (*env)->GetStringUTFChars(env, core_name, NULL);
-    const char *names[2] = {NULL, NULL};
-    int names_read = 1;
-    for (unsigned i = 0; i < count; ++i) {
-        names[i] = (*env)->GetStringUTFChars(env, games[i].name, NULL);
-        if (!names[i]) names_read = 0;
-    }
-    jbyte *bytes[2] = {NULL, NULL};
-    jstring result = NULL;
-    if (!lib || !files || !core || !names_read) {
-        result = failure(env, "Failed to read ROM metadata");
-        goto done;
-    }
-    char library_path[2048];
+/* The path of one of RavenCore's cores in the app's native directory; 0 for
+ * any other name. */
+static int core_library(char *path, size_t size, const char *lib, const char *core) {
     int length = -1;
-    if (!strcmp(core, "gb") || !strcmp(core, "gbc") || !strcmp(core, "gba"))
-        length = snprintf(library_path, sizeof(library_path),
-                          "%s/libravenemu_%s_libretro.so", lib, core);
-    if (length <= 0 || (size_t)length >= sizeof(library_path)) {
-        result = failure(env, "Invalid Libretro core path");
-        goto done;
-    }
+    if (!strcmp(core, "gb") || !strcmp(core, "gbc") || !strcmp(core, "gba") || !strcmp(core, "nds"))
+        length = snprintf(path, size, "%s/libravenemu_%s_libretro.so", lib, core);
+    return length > 0 && (size_t)length < size;
+}
+
+/* The core opened in the session, its callbacks set and the drivers reset
+ * for the coming game: NULL, or why it could not open. */
+static const char *open_session(const char *library_path, const char *files) {
     if (!session) session = raven_frontend_create();
-    if (!session) {
-        result = failure(env, "Out of memory");
-        goto done;
-    }
+    if (!session) return "Out of memory";
     /* The previous game's achievements read its memory: they go first. */
     raven_bridge_achievements_close();
     raven_audio_close();
@@ -287,10 +257,8 @@ static jstring open_games(JNIEnv *env, jstring lib_dir, jstring files_dir, jstri
     raven_sensors_close();
     raven_sensors_set_active(!playback_paused);
     rumble_strength[0] = rumble_strength[1] = 0;
-    if (!raven_frontend_open_core(session, library_path, files, files)) {
-        result = failure(env, raven_frontend_last_error(session));
-        goto done;
-    }
+    if (!raven_frontend_open_core(session, library_path, files, files))
+        return raven_frontend_last_error(session);
     raven_frontend_callbacks callbacks = {
         .video = on_video, .audio = on_audio, .input = on_input,
         .rumble = on_rumble, .sensor_state = on_sensor_state, .sensor_input = on_sensor_input};
@@ -298,9 +266,81 @@ static jstring open_games(JNIEnv *env, jstring lib_dir, jstring files_dir, jstri
     preempt_cap = RAVEN_FRONTEND_PREEMPT_MAX;
     replay_guard = (raven_replay_guard){0};
     apply_preemption();
+    return NULL;
+}
+
+/* The game loaded: its frame rate paces the frames, its sample rate the
+ * sound. NULL, or why it cannot be played, the game then unloaded. */
+static const char *start_game(void) {
+    raven_core_info info = {0};
+    if (!raven_frontend_get_info(session, &info) ||
+            !raven_frame_pacer_configure(&frame_pacer, info.fps)) {
+        raven_frontend_unload(session);
+        return "Unsupported Libretro core frame rate";
+    }
+    if (!raven_audio_open(info.sample_rate)) {
+        LOGE("Audio output unavailable; running game without sound");
+    }
+    raven_audio_set_running(!playback_paused);
+    /* Preemptive frames save a state before every frame: not for a game
+     * whose state weighs megabytes (Nintendo DS: 8 MB; GBA: 0.7 MB). */
+    if (raven_frontend_state_size(session) > MAX_PREEMPT_STATE_BYTES) {
+        if (preempt_wanted) {
+            snprintf(player_message, sizeof(player_message),
+                     "Images préventives désactivées pour ce jeu : son état est trop lourd à rejouer.");
+            player_message_pending = 1;
+        }
+        preempt_cap = 0;
+        apply_preemption();
+    }
+    return NULL;
+}
+
+/* One game, or two linked by the core's cable: the ROM, or for a game alone
+ * the file that holds it (a Nintendo DS game, too big to copy), and its name. */
+typedef struct jni_game {
+    jbyteArray rom;
+    jstring file;
+    jstring name;
+} jni_game;
+
+static jstring open_games(JNIEnv *env, jstring lib_dir, jstring files_dir, jstring core_name,
+                          jobjectArray core_options, const jni_game *games, unsigned count) {
+    if (!lib_dir || !files_dir || !core_name || count < 1 || count > 2)
+        return failure(env, "Missing ROM or core details");
+    jsize sizes[2] = {0, 0};
+    for (unsigned i = 0; i < count; ++i) {
+        if (!(games[i].rom || (count == 1 && games[i].file)) || !games[i].name)
+            return failure(env, "Missing ROM or core details");
+        if (games[i].file) continue;
+        sizes[i] = (*env)->GetArrayLength(env, games[i].rom);
+        if (sizes[i] <= 0 || (size_t)sizes[i] > MAX_ROM_BYTES)
+            return failure(env, "ROM empty or larger than 64 MiB");
+    }
+    const char *lib = (*env)->GetStringUTFChars(env, lib_dir, NULL);
+    const char *files = (*env)->GetStringUTFChars(env, files_dir, NULL);
+    const char *core = (*env)->GetStringUTFChars(env, core_name, NULL);
+    const char *file = games[0].file ? (*env)->GetStringUTFChars(env, games[0].file, NULL) : NULL;
+    const char *names[2] = {NULL, NULL};
+    int names_read = !games[0].file || file;
+    for (unsigned i = 0; i < count; ++i) {
+        names[i] = (*env)->GetStringUTFChars(env, games[i].name, NULL);
+        if (!names[i]) names_read = 0;
+    }
+    jbyte *bytes[2] = {NULL, NULL};
+    jstring result = NULL;
+    const char *error = NULL;
+    char library_path[2048];
+    if (!lib || !files || !core || !names_read) error = "Failed to read ROM metadata";
+    else if (!core_library(library_path, sizeof(library_path), lib, core)) error = "Invalid Libretro core path";
+    else error = open_session(library_path, files);
+    if (error) {
+        result = failure(env, error);
+        goto done;
+    }
     /* Before the game loads: the options read only then apply to it. */
     apply_core_options(env, core_options);
-    for (unsigned i = 0; i < count; ++i) {
+    for (unsigned i = 0; i < count && !file; ++i) {
         bytes[i] = (*env)->GetByteArrayElements(env, games[i].rom, NULL);
         if (!bytes[i]) {
             result = failure(env, "Unable to read ROM contents");
@@ -313,23 +353,11 @@ static jstring open_games(JNIEnv *env, jstring lib_dir, jstring files_dir, jstri
         const size_t lengths[2] = {(size_t)sizes[0], (size_t)sizes[1]};
         loaded = raven_frontend_load_linked(session, roms, lengths, names);
     } else {
-        loaded = raven_frontend_load_rom(session, bytes[0], (size_t)sizes[0], names[0]);
+        loaded = file ? raven_frontend_load_rom_file(session, file, names[0])
+                      : raven_frontend_load_rom(session, bytes[0], (size_t)sizes[0], names[0]);
     }
-    if (!loaded) {
-        result = failure(env, raven_frontend_last_error(session));
-    } else {
-        raven_core_info info = {0};
-        if (!raven_frontend_get_info(session, &info) ||
-                !raven_frame_pacer_configure(&frame_pacer, info.fps)) {
-            result = failure(env, "Unsupported Libretro core frame rate");
-            raven_frontend_unload(session);
-            goto done;
-        }
-        if (!raven_audio_open(info.sample_rate)) {
-            LOGE("Audio output unavailable; running game without sound");
-        }
-        raven_audio_set_running(!playback_paused);
-    }
+    error = loaded ? start_game() : raven_frontend_last_error(session);
+    if (error) result = failure(env, error);
 
 done:
     for (unsigned i = 0; i < count; ++i) {
@@ -339,6 +367,7 @@ done:
     if (lib) (*env)->ReleaseStringUTFChars(env, lib_dir, lib);
     if (files) (*env)->ReleaseStringUTFChars(env, files_dir, files);
     if (core) (*env)->ReleaseStringUTFChars(env, core_name, core);
+    if (file) (*env)->ReleaseStringUTFChars(env, games[0].file, file);
     return result;
 }
 
@@ -347,7 +376,17 @@ Java_com_ravenemu_app_bridge_NativeBridge_openRom(
     JNIEnv *env, jclass clazz, jstring lib_dir, jstring files_dir,
     jstring core_name, jbyteArray rom, jstring filename, jobjectArray core_options) {
     (void)clazz;
-    const jni_game game = {rom, filename};
+    const jni_game game = {rom, NULL, filename};
+    return open_games(env, lib_dir, files_dir, core_name, core_options, &game, 1);
+}
+
+/* A game read from its file, without a copy in Java: a Nintendo DS game. */
+JNIEXPORT jstring JNICALL
+Java_com_ravenemu_app_bridge_NativeBridge_openRomFile(
+    JNIEnv *env, jclass clazz, jstring lib_dir, jstring files_dir,
+    jstring core_name, jstring rom_file, jstring filename, jobjectArray core_options) {
+    (void)clazz;
+    const jni_game game = {NULL, rom_file, filename};
     return open_games(env, lib_dir, files_dir, core_name, core_options, &game, 1);
 }
 
@@ -358,7 +397,7 @@ Java_com_ravenemu_app_bridge_NativeBridge_openLinked(
     jbyteArray first, jstring first_name, jbyteArray second, jstring second_name,
     jobjectArray core_options) {
     (void)clazz;
-    const jni_game games[2] = {{first, first_name}, {second, second_name}};
+    const jni_game games[2] = {{first, NULL, first_name}, {second, NULL, second_name}};
     return open_games(env, lib_dir, files_dir, core_name, core_options, games, 2);
 }
 
@@ -397,6 +436,16 @@ Java_com_ravenemu_app_bridge_NativeBridge_clearButtons(
     (void)env;
     (void)clazz;
     raven_input_clear_buttons(&input);
+}
+
+/* The touch screen: a finger down at a fraction of the picture, or lifted. */
+JNIEXPORT void JNICALL
+Java_com_ravenemu_app_bridge_NativeBridge_setTouch(
+    JNIEnv *env, jclass clazz, jboolean down, jfloat x, jfloat y) {
+    (void)env;
+    (void)clazz;
+    if (down == JNI_TRUE) raven_input_touch(&input, x, y);
+    else raven_input_release_touch(&input);
 }
 
 JNIEXPORT jint JNICALL
@@ -616,65 +665,10 @@ Java_com_ravenemu_app_bridge_NativeBridge_stateCompatibility(JNIEnv *env, jclass
     return (*env)->NewStringUTF(env, identity);
 }
 
-/* A limit on JNI allocations; Libretro save RAM/state sizes are untrusted. */
-#define MAX_BATTERY_BYTES (1024u * 1024u)
+/* A limit on JNI allocations; Libretro state sizes are untrusted. */
 #define MAX_STATE_BYTES (16u * 1024u * 1024u)
 /* rcheevos' runtime for a game: a few kilobytes; far more is refused. */
 #define MAX_PROGRESS_BYTES (1024u * 1024u)
-
-static jbyteArray read_battery(JNIEnv *env, unsigned player) {
-    size_t size = raven_frontend_player_battery_size(session, player);
-    if (!size || size > MAX_BATTERY_BYTES) return NULL;
-    void *temp = malloc(size);
-    if (!temp) return NULL;
-    if (!raven_frontend_read_player_battery(session, player, temp, size)) {
-        free(temp);
-        return NULL;
-    }
-    jbyteArray bytes = (*env)->NewByteArray(env, (jsize)size);
-    if (bytes) (*env)->SetByteArrayRegion(env, bytes, 0, (jsize)size, (const jbyte *)temp);
-    free(temp);
-    return bytes;
-}
-
-static jboolean write_battery(JNIEnv *env, unsigned player, jbyteArray saved) {
-    if (!saved) return JNI_FALSE;
-    jsize size = (*env)->GetArrayLength(env, saved);
-    if (size <= 0 || (size_t)size > MAX_BATTERY_BYTES ||
-        (size_t)size != raven_frontend_player_battery_size(session, player)) return JNI_FALSE;
-    jbyte *bytes = (*env)->GetByteArrayElements(env, saved, NULL);
-    if (!bytes) return JNI_FALSE;
-    int restored = raven_frontend_restore_player_battery(session, player, bytes, (size_t)size);
-    (*env)->ReleaseByteArrayElements(env, saved, bytes, JNI_ABORT);
-    return restored ? JNI_TRUE : JNI_FALSE;
-}
-
-JNIEXPORT jbyteArray JNICALL
-Java_com_ravenemu_app_bridge_NativeBridge_saveBattery(JNIEnv *env, jclass clazz) {
-    (void)clazz;
-    return read_battery(env, 0);
-}
-
-JNIEXPORT jboolean JNICALL
-Java_com_ravenemu_app_bridge_NativeBridge_restoreBattery(
-    JNIEnv *env, jclass clazz, jbyteArray saved) {
-    (void)clazz;
-    return write_battery(env, 0, saved);
-}
-
-/* Linked games: each player's SRAM, for its own game's save file. */
-JNIEXPORT jbyteArray JNICALL
-Java_com_ravenemu_app_bridge_NativeBridge_savePlayerBattery(JNIEnv *env, jclass clazz, jint player) {
-    (void)clazz;
-    return player == 0 || player == 1 ? read_battery(env, (unsigned)player) : NULL;
-}
-
-JNIEXPORT jboolean JNICALL
-Java_com_ravenemu_app_bridge_NativeBridge_restorePlayerBattery(
-    JNIEnv *env, jclass clazz, jint player, jbyteArray saved) {
-    (void)clazz;
-    return player == 0 || player == 1 ? write_battery(env, (unsigned)player, saved) : JNI_FALSE;
-}
 
 /* The core's state, then how far each achievement had got (state_progress.h):
  * loading it later puts both back. Without achievements, the core's alone. */

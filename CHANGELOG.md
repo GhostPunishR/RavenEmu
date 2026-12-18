@@ -1,5 +1,16 @@
 # Journal des modifications de RavenEmu
 
+## 1.2.0 - 2026-12-18
+
+Mise à jour majeure : elle ajoute la Nintendo DS, à essayer (règles de numérotation d'[AGENTS.md](AGENTS.md#numéros-de-version)).
+
+- **Nintendo DS, à essayer** : RavenNDS, le cœur Nintendo DS de RavenCore, est dans l'application. Les fichiers `.nds` ont leur page **Nintendo DS** dans la bibliothèque, avec le pictogramme de la console (ouverte sur ses deux écrans). Un jeu DS, jusqu'à 512 Mio, est copié sans être chargé entier en mémoire, et son en-tête est vérifié comme le cœur le vérifie. En jeu : les deux écrans l'un au-dessus de l'autre, A, B, X et Y en losange, L et R, et l'écran du bas qui se touche du doigt comme au stylet, même en tenant la croix. Les manettes envoient X et Y. Pas encore de réglage de disposition des écrans ni de câble link pour la DS ; les jeux dont la zone sécurisée est chiffrée sont refusés ([MIGRATION_NATIVE.md](MIGRATION_NATIVE.md#nintendo-ds-lot-ds-1--ravennds-dans-lapplication)).
+- **RavenCore** passe à la version 0.18.0, révision `756a686` ([RavenCore #97](https://github.com/GhostPunishR/RavenCore/pull/97) : cœur Nintendo DS, codes Action Replay DS, cartouches à infrarouge). Les états instantanés pris avant cette version ne se rechargent pas, comme à chaque nouvelle révision de RavenCore ; les sauvegardes ne changent pas.
+- Les boutons déplacés gardent leur place : la disposition enregistrée compte désormais X et Y, l'ancienne se lit telle quelle.
+- **Skins Delta pour la Nintendo DS** : un `.deltaskin` DS se choisit pour la DS. Ses deux écrans vont où le skin les dessine, X, Y, L et R sont ses boutons, et son écran tactile répond au doigt comme le stylet.
+- Un skin dont l'image paysage manque dans l'archive n'est plus refusé : il s'importe pour le portrait, et les commandes classiques le remplacent en paysage.
+- **RetroAchievements pour la Nintendo DS** : un jeu DS est reconnu comme dans RetroArch, depuis son fichier et sans être chargé en mémoire, et ses succès lisent la mémoire de RavenNDS. À valider avec un compte sur téléphone.
+
 ## 1.1.2 - 2026-12-17
 
 Correctif de sauvegarde.

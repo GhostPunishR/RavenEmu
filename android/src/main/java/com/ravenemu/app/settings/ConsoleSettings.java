@@ -55,8 +55,10 @@ public final class ConsoleSettings {
     }
 
     /** The RavenCore Libretro core that runs a game of this console: "gbc",
-     * the Game Boy Color, which runs the Game Boy's games too, or "gba". */
+     * the Game Boy Color, which runs the Game Boy's games too, "gba" or
+     * "nds", the Nintendo DS. */
     public String coreFor(String system) {
+        if ("nds".equals(system)) return "nds";
         return "gba".equals(system) ? "gba" : "gbc";
     }
 

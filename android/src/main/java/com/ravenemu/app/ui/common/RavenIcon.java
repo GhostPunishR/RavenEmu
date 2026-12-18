@@ -26,11 +26,13 @@ import java.util.Map;
  * every screen draws the same crisp shapes at any density, never a font's
  * symbol. The console pictograms follow the beta's ConsoleIcons (portrait
  * handheld, the same with a colour screen, landscape handheld, a grid for
- * every game); no manufacturer logo or artwork. */
+ * every game), and RavenEmu's own for the Nintendo DS: a folding handheld
+ * open on its two screens, a d-pad and two buttons below; no manufacturer
+ * logo or artwork. */
 public final class RavenIcon extends Drawable {
     public enum Glyph {
         SETTINGS, ADD, MORE, SEARCH, BACK, CHEVRON, EXTERNAL,
-        ALL, GB, GBC, GBA,
+        ALL, GB, GBC, GBA, NDS,
         TROPHY, SLIDERS, SPEAKER, MONITOR, GAMEPAD, INFO,
         STAR, RADIO_ON, RADIO_OFF, MENU, SWAP, CLOUD,
     }
@@ -67,6 +69,10 @@ public final class RavenIcon extends Drawable {
         SPECS.put(Glyph.GBA, new String[]{rounded(1.8f, 6, 20.4f, 12, 4),
                 rounded(7.6f, 8.4f, 8.8f, 7.2f, 1) + cross(4.9f, 12, 2, 1.2f)
                         + circle(18.3f, 13.1f, 1) + circle(19.8f, 11.3f, 1)});
+        // Two halves, a gap for the hinge: a screen in each, the controls below.
+        SPECS.put(Glyph.NDS, new String[]{rounded(3.5f, 2.2f, 17, 8.4f, 2) + rounded(3.5f, 13.8f, 17, 8, 2),
+                rounded(8, 4.1f, 8, 4.4f, 0.8f) + rounded(9, 15.6f, 6, 4.2f, 0.7f)
+                        + cross(6.7f, 17.7f, 1.4f, 1.1f) + circle(16.8f, 16.9f, 0.8f) + circle(18.3f, 18.4f, 0.8f)});
         SPECS.put(Glyph.TROPHY, new String[]{"M8,4H16V9A4,4 0 0 1 8,9Z"
                 + "M8,6H6.5A2,2 0 0 0 6.5,10H8M16,6H17.5A2,2 0 0 1 17.5,10H16M12,13V17M10,17H14M8.5,20H15.5", ""});
         SPECS.put(Glyph.SLIDERS, new String[]{"M4,7H8M12,7H20M4,12H14M18,12H20M4,17H6M10,17H20"
@@ -108,6 +114,14 @@ public final class RavenIcon extends Drawable {
         fill.setStyle(Paint.Style.FILL);
         screen.setShader(new LinearGradient(8.5f, 0, 15.5f, 0, COLOR_SCREEN, null, Shader.TileMode.CLAMP));
         setTint(tint);
+    }
+
+    /** The pictogram of a console of the library: "gb", "gbc", "gba" or "nds". */
+    public static Glyph console(String system) {
+        if ("gbc".equals(system)) return Glyph.GBC;
+        if ("gba".equals(system)) return Glyph.GBA;
+        if ("nds".equals(system)) return Glyph.NDS;
+        return Glyph.GB;
     }
 
     public Glyph glyph() { return glyph; }

@@ -17,9 +17,9 @@ Une première connexion propre à cette application est nécessaire : le jeton d
 
 ## Console et identification
 
-L'intégration transmet au SDK la console du jeu : Game Boy, Game Boy Color ou Game Boy Advance. La ROM est utilisée **localement** pour son identification. Un jeu modifié, une région ou une révision différente peut ne pas être reconnu. Le lancement distingue un jeu reconnu, une ROM inconnue du service, un serveur qui ne répond pas et un refus du serveur, avec sa raison.
+L'intégration transmet au SDK la console du jeu : Game Boy, Game Boy Color, Game Boy Advance ou Nintendo DS. La ROM est utilisée **localement** pour son identification. Un jeu Nintendo DS n'est jamais chargé entier en mémoire : le SDK lit dans son fichier l'en-tête, les programmes des deux processeurs et l'icône, comme RetroArch. Un jeu modifié, une région ou une révision différente peut ne pas être reconnu. Le lancement distingue un jeu reconnu, une ROM inconnue du service, un serveur qui ne répond pas et un refus du serveur, avec sa raison.
 
-Le SDK observe la mémoire fournie par l'API C de RavenCore. Les restaurations d'état réinitialisent les conditions temporaires des succès.
+Le SDK observe la mémoire fournie par l'API C de RavenCore ; pour la Nintendo DS, la RAM principale et la mémoire de données rapide du processeur (DTCM). Les restaurations d'état réinitialisent les conditions temporaires des succès.
 
 ## Progression, défis et classements
 
@@ -63,7 +63,7 @@ La consultation fonctionne en Softcore. Les tentatives et soumissions officielle
 
 Le verrou `AwardPolicy.HARDCORE_APPROVED` reste à `false`. Le réglage ne peut pas activer ce mode tant que RavenEmu n'a pas été validé par RetroAchievements ([RAdmin](https://retroachievements.org/messages/create?to=RAdmin)).
 
-L'identifiant HTTP (User-Agent) est composé à partir du build, sans version recopiée à la main, par exemple `RavenEmu/0.1 (Android 15; arm64-v8a) RavenCore/0.17.4 rcheevos/12.5` : version numérique de l'application, version d'Android et architecture, version du moteur et clause du SDK. Le même identifiant est envoyé au serveur d'images. Le nom du client, `RavenEmu`, est aussi celui de la version PC : le format reste à confirmer avec RAdmin.
+L'identifiant HTTP (User-Agent) est composé à partir du build, sans version recopiée à la main, par exemple `RavenEmu/0.1 (Android 15; arm64-v8a) RavenCore/0.18.0 rcheevos/12.5` : version numérique de l'application, version d'Android et architecture, version du moteur et clause du SDK. Le même identifiant est envoyé au serveur d'images. Le nom du client, `RavenEmu`, est aussi celui de la version PC : le format reste à confirmer avec RAdmin.
 
 Ce que le code fait déjà en Hardcore :
 - **Barrière de démarrage.** Le jeu n'avance pas tant que le compte n'est pas connecté et que la ROM n'est pas identifiée ; le SDK continue d'être servi pendant l'attente. Dès que le jeu est reconnu, il redémarre depuis l'allumage, comme le demande le SDK, pour effacer les quelques images éventuellement jouées avant.

@@ -67,7 +67,7 @@ if grep -Fxq "application-debuggable" "$work/badging.txt"; then
 fi
 
 unzip -Z1 "$work/signed.apk" > "$work/entries.txt"
-for lib in libraven_android.so libravenemu_gbc_libretro.so libravenemu_gba_libretro.so; do
+for lib in libraven_android.so libravenemu_gbc_libretro.so libravenemu_gba_libretro.so libravenemu_nds_libretro.so; do
     grep -Fxq "lib/arm64-v8a/$lib" "$work/entries.txt" || fail "Bibliotheque ARM64 absente : $lib"
 done
 if grep -E '^lib/[^/]+/[^/]+\.so$' "$work/entries.txt" | grep -Ev '/lib[^/]*\.so$'; then

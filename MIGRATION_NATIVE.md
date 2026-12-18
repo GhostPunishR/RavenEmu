@@ -34,7 +34,8 @@ documentation et le README sur l'application native.
   l'APK Release publié est `com.ravenemu` (version 1.0.0, décision du
   22 novembre 2026). Une bêta `com.ravenemu.preview` déjà installée n'est ni
   lue ni modifiée.
-- **RavenCore** épinglé à la version 0.17.4 : son, image, HDMA et
+- **RavenCore** épinglé à la version 0.18.0, qui ajoute RavenNDS, le cœur
+  Nintendo DS, à essayer ; depuis la 0.17 : son, image, HDMA et
   minutage de la Game Boy et de la Game Boy Color plus proches de la console
   (SameSuite, 51 tests sur 76 au lieu de 22 ; GBMicrotest, 355 sur 513 au
   lieu de 304 ; Mealybug Tearoom et AGE du mode 3, 37 % de pixels faux en
@@ -59,6 +60,9 @@ documentation et le README sur l'application native.
   publication restent à décider ([RELEASING.md](RELEASING.md)).
 - **iOS** : retiré sur décision du propriétaire, à reconstruire sur l'API C
   du frontend si un jour il est demandé.
+- **Nintendo DS** (nouveauté, pas un écart de la bêta) : voir
+  [le lot DS-1](#nintendo-ds-lot-ds-1--ravennds-dans-lapplication) pour ce
+  qui reste à faire.
 
 ## Jalons et critères d'acceptation
 
@@ -1963,6 +1967,116 @@ et l'utiliser à la place du carillon.
   oublie l'attente, cri pour un succès et une fin de jeu mais pas pour le
   lancement, silence avec Son des succès ou le son du jeu coupés, cri seul sans
   popup). `UnlockChimeTest` est retiré avec le carillon.
+
+## Nintendo DS, lot DS-1 : RavenNDS dans l'application
+
+Demande du propriétaire (17 décembre 2026) : intégrer le cœur Nintendo DS de
+RavenCore à RavenEmu pour l'essayer, avec une catégorie DS dans la
+bibliothèque et l'icône de la console. La DS n'existait pas dans la bêta :
+c'est une nouveauté, pas un travail de parité.
+
+- **RavenCore** épinglé à la version 0.18.0, `756a686` (RavenCore #97 ; codes
+  Action Replay DS et cartouches à infrarouge depuis RavenCore #96). Le cœur `ravenemu_nds_libretro`, écrit pour
+  RavenCore d'après GBATEK, est construit et empaqueté avec les deux autres
+  (`libravenemu_nds_libretro.so`), contrôlé par la CI comme eux. Les états
+  instantanés pris avant ce changement ne se rechargent pas, comme à chaque
+  nouvelle révision de RavenCore ; les sauvegardes de cartouche ne changent pas.
+- **Frontend C** : `raven_frontend_load_rom_file` ouvre un jeu depuis son
+  fichier, projeté en lecture seule (`mmap`), jusqu'à 512 Mio, sans copie ;
+  le cœur garde ses données à lui. Tests : `raven_frontend_rom_file` (faux
+  cœur : fichier absent, vide, trop grand, dossier) et
+  `raven_frontend_nds_core` (le vrai cœur sur une ROM DS de 4 Kio écrite pour
+  le test : 256 × 384, cadence, fréquence audio, pointeur lu, disposition
+  côte à côte, état et SRAM de 1 Mio).
+- **Pont JNI** : `openRomFile`, et `setTouch` pour l'écran tactile. Le point
+  passe par l'entrée atomique (`raven_input`) et le core le lit comme le
+  pointeur Libretro au début de chaque image ; une touche plus brève qu'une
+  image arrive quand même au jeu. L'état d'un jeu DS pèse 8,3 Mo : les
+  images préventives sont coupées au-delà de 2 Mio d'état, avec un message
+  si elles étaient demandées.
+- **Bibliothèque** : les fichiers `.nds` ont leur page « Nintendo DS », avec un
+  pictogramme propre à RavenEmu (console ouverte sur ses deux écrans, croix et
+  boutons), sur les jaquettes et dans la barre des consoles. Un jeu DS est
+  copié en flux à côté de la bibliothèque pendant que son identité (SHA-256
+  avec la plateforme, comme les autres) est calculée et son en-tête vérifié
+  comme le cœur le vérifie (CRC16, binaires ARM9 et ARM7 dans la ROM et en
+  mémoire), puis déplacé en place. L'import de dossier copie les jeux DS dans
+  un budget de 4 Gio et tant que 256 Mio restent libres. L'export des
+  sauvegardes lit la ROM par morceaux pour la nommer. Pas de câble link.
+- **Lecteur** : le jeu est relu (taille et empreinte) avant chaque partie,
+  puis ouvert depuis son fichier. Commandes classiques : A, B, X et Y en
+  losange, L et R ; X et Y se déplacent comme les autres boutons (la
+  disposition enregistrée passe de 7 à 9 commandes, l'ancienne se lit telle
+  quelle). Les manettes envoient X et Y. L'écran tactile est la moitié basse
+  de l'image, placée comme le rendu la dessine (`AchievementOverlay.fit`) ; un
+  doigt y fait le stylet pendant qu'un autre tient la croix, un bouton posé
+  dessus reste prioritaire, et la pause, le menu ou le déplacement des boutons
+  relèvent le stylet.
+- **Skins Delta DS** (demande du propriétaire du 18 décembre 2026, avec un
+  skin DS à adapter) :
+  - les skins `com.rileytestut.delta.game.ds` sont acceptés et choisis pour
+    la DS seule ;
+  - X, Y, L et R sont des boutons de la DS ;
+  - l'élément `{"x": "touchScreenX", "y": "touchScreenY"}` est l'écran
+    tactile, et non une croix incomplète : le doigt qui s'y pose est le
+    stylet jusqu'à ce qu'il se lève, gardé au bord de l'écran s'il en
+    glisse, relevé par la pause ;
+  - comme dans Delta, le skin entier est ajusté à l'écran, en bas en
+    portrait. Les deux écrans vont dans son `gameScreenFrame`, ou dans le
+    cadre qui entoure tous ses `screens`. Sans l'un ni l'autre, ils se
+    placent comme pour les autres consoles.
+  - Les skins GB/GBC et GBA gardent leur mise en page.
+  - Pour toutes les consoles, une représentation paysage dont l'archive n'a
+    pas le PDF est écartée au lieu de faire refuser le skin, et les commandes
+    classiques la remplacent. Le PDF portrait reste obligatoire. Le skin du
+    propriétaire est dans ce cas.
+  - Le découpage de `DeltaSkinArchive.prepare`, en étapes nommées, est un
+    commit à part.
+- **RetroAchievements DS** (demande du propriétaire du 18 décembre 2026) :
+  - console RetroAchievements 18 pour les jeux `.nds` ;
+  - le jeu n'est jamais lu en Java : le frontend C l'identifie depuis le
+    fichier qu'il a projeté (`raven_frontend_mapped_rom`). rcheevos n'en lit
+    que l'en-tête, les programmes ARM9 et ARM7 et l'icône, et donne la même
+    empreinte que par le chemin du fichier, comme RetroArch ;
+  - les succès lisent la carte mémoire que RavenNDS déclare : RAM principale
+    à `0x02000000` (`$000000` pour RetroAchievements) et DTCM à `0x0E000000`
+    (`$1000000`), la convention de rcheevos ;
+  - le pont JNI refuse un jeu DS sans fichier projeté, et les octets d'un
+    jeu DS ;
+  - Hardcore, états et codes de triche suivent les mêmes règles que pour les
+    autres consoles.
+- Tests : `RomLibraryStreamTest`, `RomMetadataTest`, `FolderImportTest`,
+  `LinkCableTest` (import, en-tête, doublons, réparation, pas de câble),
+  `GameControlsViewTest` (losange en portrait et paysage, écran tactile,
+  deux doigts, pause), `PlayerNintendoDsTest` (jeu ouvert depuis son
+  fichier, commandes, fichier abîmé refusé, skin DS et son stylet),
+  `ControlLayoutTest`, `GamepadMapperTest`, `ConsoleSettingsTest`,
+  `RavenIconTest`, `DeltaSkinTest`, `DeltaSkinArchiveTest` et
+  `DeltaSkinInputTest` (skin DS synthétique, PDF paysage absent),
+  `PlayerNintendoDsTest` encore (succès suivis sans lire le jeu), et côté C
+  `test_input_driver`, `test_achievements` (vrai cœur RavenNDS, jeu DS
+  synthétique qui compte les images : empreinte du fichier, succès
+  débloqué) et la vérification JNI `AchievementsBridgeCheck`.
+
+Écarts restants, à faire :
+
+- **Validation sur téléphone** : image, son, cadence, tactile et sauvegardes
+  avec des jeux DS libres (homebrew) ; aucune ROM commerciale n'est fournie
+  ni téléchargée.
+- **Disposition des écrans** : l'un au-dessus de l'autre seulement ; le cœur
+  sait aussi côte à côte, inversés ou un seul écran
+  (`ravenemu_nds_screen_layout`), sans réglage dans l'application.
+- **Réglages** : langue de la console (en français, la langue que le
+  frontend annonce au cœur) et rendu 3D sur un second fil (actif), sans
+  page dans **Paramètres**.
+- **Couvercle** (L2 dans RavenCore), **microphone** : pas de commande.
+- **RetroAchievements DS** : à valider avec un compte et un jeu DS reconnu
+  sur téléphone (empreinte, déblocage, synchronisation).
+- **Skins Delta DS** : les deux écrans sont toujours l'un au-dessus de
+  l'autre. Un skin qui les place côte à côte, ou séparés, les reçoit empilés
+  dans le cadre qui les entoure. À valider sur téléphone avec de vrais skins.
+- **Jeux chiffrés** : le cœur refuse les ROM dont la zone sécurisée est
+  encore chiffrée, qui demanderaient le BIOS de Nintendo.
 
 ## Rotation du lecteur Android et session en mémoire
 

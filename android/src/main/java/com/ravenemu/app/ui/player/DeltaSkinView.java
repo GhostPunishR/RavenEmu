@@ -1,5 +1,6 @@
 package com.ravenemu.app.ui.player;
 
+import com.ravenemu.app.data.skins.DeltaSkin.Console;
 import com.ravenemu.app.data.skins.DeltaSkin.Kind;
 import com.ravenemu.app.data.skins.DeltaSkinException;
 import com.ravenemu.app.data.skins.DeltaSkinPdf;
@@ -24,13 +25,16 @@ import java.util.concurrent.Executors;
 /** A Delta skin in the player, after the beta's DeltaSkinControllerView: the
  * skin's PDF as it is, at the bottom of the area in portrait, fitted whole in
  * landscape (the beta had none), and only a faint mark over what is pressed;
- * never a RavenEmu button. The page is drawn off the UI
+ * never a RavenEmu button. On a DS skin, the finger that lands on its touch
+ * screen is the stylus until it lifts. The page is drawn off the UI
  * thread; until then, or when it fails, the view shows nothing and takes no
  * touch. The listener places the picture in the game's area. UI thread. */
 final class DeltaSkinView extends View {
     interface Listener {
         void onButtons(int mask);
         void onMenu();
+        /** The DS's stylus, at fractions of the whole picture (its lower half), or lifted. */
+        void onTouch(boolean down, float x, float y);
         /** The skin is drawn: the picture goes in the layout's game area. */
         void onReady(DeltaSkinLayout layout);
         void onError(DeltaSkinException.Code code);
@@ -58,6 +62,9 @@ final class DeltaSkinView extends View {
     private DeltaSkins.Asset asset;
     private DeltaSkinLayout layout;
     private DeltaSkinInput input;
+    /** The DS skin's touch screen on the view, and the finger on it; -1 for none. */
+    private DeltaSkinLayout.Box touchScreen;
+    private int stylus = -1;
     /** The representation shown has a "menu" item: the bar needs no ⋮. */
     private boolean menuInput;
     private Bitmap page;
@@ -100,6 +107,7 @@ final class DeltaSkinView extends View {
         asset = null;
         layout = null;
         input = null;
+        touchScreen = null;
         ready = false;
         setVisibility(value == null ? GONE : INVISIBLE);
         if (value != null) update();
@@ -112,8 +120,9 @@ final class DeltaSkinView extends View {
     DeltaSkinLayout layout() { return layout; }
     boolean hasMenu() { return menuInput; }
 
-    /** Pause, focus loss and detachment never leave a button held. */
+    /** Pause, focus loss and detachment never leave a button held, nor the stylus. */
     void releaseAll() {
+        lift();
         pointers.clear();
         fingers.releaseAll();
         active = Collections.emptySet();
@@ -171,17 +180,30 @@ final class DeltaSkinView extends View {
         switch (event.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
             case MotionEvent.ACTION_POINTER_DOWN: {
+                // A new gesture: no stylus of an earlier one is still down.
+                if (event.getActionMasked() == MotionEvent.ACTION_DOWN) lift();
                 int index = event.getActionIndex();
-                press(event.getPointerId(index), event.getX(index), event.getY(index));
+                float x = event.getX(index), y = event.getY(index);
+                if (stylus == -1 && touchScreen != null && touchScreen.contains(x, y)) {
+                    stylus = event.getPointerId(index);
+                    touch(x, y);
+                } else press(event.getPointerId(index), x, y);
                 if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
                 break;
             }
             case MotionEvent.ACTION_MOVE:
-                for (int i = 0; i < event.getPointerCount(); i++) press(event.getPointerId(i), event.getX(i), event.getY(i));
+                for (int i = 0; i < event.getPointerCount(); i++) {
+                    if (event.getPointerId(i) == stylus) touch(event.getX(i), event.getY(i));
+                    else press(event.getPointerId(i), event.getX(i), event.getY(i));
+                }
                 break;
             case MotionEvent.ACTION_UP:
             case MotionEvent.ACTION_POINTER_UP: {
                 int pointer = event.getPointerId(event.getActionIndex());
+                if (pointer == stylus) {
+                    lift();
+                    break;
+                }
                 pointers.remove(pointer);
                 fingers.release(pointer);
                 break;
@@ -204,6 +226,20 @@ final class DeltaSkinView extends View {
         if (mapped.empty()) pointers.remove(pointer);
         else pointers.put(pointer, mapped);
         fingers.update(pointer, mapped);
+    }
+
+    /** The stylus on the touch screen, kept on it while the finger slides off. */
+    private void touch(float x, float y) {
+        DeltaSkinLayout.Box box = touchScreen;
+        float across = (float) Math.max(0, Math.min(1, (x - box.left) / box.width()));
+        float down = (float) Math.max(0, Math.min(1, (y - box.top) / box.height()));
+        listener.onTouch(true, across, 0.5f + down / 2f);
+    }
+
+    private void lift() {
+        if (stylus == -1) return;
+        stylus = -1;
+        listener.onTouch(false, 0f, 0f);
     }
 
     private void visualsChanged(Set<DeltaSkinInput.Target> visuals) {
@@ -244,7 +280,10 @@ final class DeltaSkinView extends View {
             return;
         }
         DeltaSkins.Asset chosenAsset = assets.get(chosen);
-        DeltaSkinLayout next = landscape
+        DeltaSkinLayout next = config.console == Console.NDS
+                ? DeltaSkinLayout.calculateTwoScreens(getWidth(), getHeight(), chosenAsset.representation, landscape,
+                        config.screenWidth, config.screenHeight)
+                : landscape
                 ? DeltaSkinLayout.calculateLandscape(getWidth(), getHeight(), chosenAsset.representation,
                         config.screenWidth, config.screenHeight)
                 : DeltaSkinLayout.calculate(getWidth(), getHeight(), chosenAsset.representation.mapping,
@@ -256,6 +295,8 @@ final class DeltaSkinView extends View {
         boolean moved = layout == null || !layout.panel.equals(next.panel) || !layout.gameArea.equals(next.gameArea);
         layout = next;
         input = new DeltaSkinInput(config.console, chosenAsset.representation, next.panel);
+        if (touchScreen != null && !touchScreen.equals(input.touchScreen())) lift();
+        touchScreen = input.touchScreen();
         menuInput = DeltaSkinInput.hasMenu(chosenAsset.representation);
         int width = Math.max(1, (int) next.panel.width()), height = Math.max(1, (int) next.panel.height());
         if (chosen == kind && chosenAsset == asset && page != null && page.getWidth() == width

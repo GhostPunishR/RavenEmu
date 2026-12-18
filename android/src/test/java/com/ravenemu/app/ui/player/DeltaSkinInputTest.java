@@ -64,6 +64,46 @@ public final class DeltaSkinInputTest {
         assertEquals("The picture is not a button", 0, input.at(600, 300).mask);
     }
 
+    /** As in Delta: the whole DS skin at the bottom, its two screens in its
+     * gameScreenFrame, its touch screen over the lower one. */
+    @Test public void aDsSkinPutsBothScreensInItsFrameAndPressesXYLR() throws Exception {
+        DeltaSkin.Representation ds = DeltaSkin.parse(DeltaSkinFixtures.dsManifest("DS"))
+                .portrait(DeltaSkin.Kind.STANDARD);
+        DeltaSkinLayout layout = DeltaSkinLayout.calculateTwoScreens(640, 1200, ds, false, 256, 384);
+        assertEquals(2.0, layout.scale, 0);
+        assertEquals("Fitted whole, at the bottom", new Box(0, 64, 640, 1200), layout.panel);
+        assertEquals("Its gameScreenFrame", new Box(0, 64, 640, 720), layout.gameArea);
+        assertEquals(656, layout.gameScreen.height(), 0.001);
+        assertEquals(101.333, layout.gameScreen.left, 0.001);
+        // Two screens one above the other: the same area as one frame around both.
+        String twoScreens = DeltaSkinFixtures.dsManifest("DS").replace(
+                "\"gameScreenFrame\":{\"x\":0,\"y\":0,\"width\":320,\"height\":328}",
+                "\"screens\":[{\"outputFrame\":{\"x\":0,\"y\":0,\"width\":320,\"height\":164}},"
+                        + "{\"outputFrame\":{\"x\":0,\"y\":164,\"width\":320,\"height\":164}}]");
+        DeltaSkin.Representation screens = DeltaSkin.parse(twoScreens).portrait(DeltaSkin.Kind.STANDARD);
+        assertEquals(layout.gameArea, DeltaSkinLayout.calculateTwoScreens(640, 1200, screens, false, 256, 384).gameArea);
+        // Without a frame: above the panel in portrait, over the whole skin in landscape.
+        DeltaSkin.Representation bare = DeltaSkin.parse(DeltaSkinFixtures.dsManifest("DS").replace(
+                "\"gameScreenFrame\":{\"x\":0,\"y\":0,\"width\":320,\"height\":328},", ""))
+                .portrait(DeltaSkin.Kind.STANDARD);
+        assertEquals(DeltaSkinLayout.calculate(640, 1400, bare.mapping, 256, 384).gameArea,
+                DeltaSkinLayout.calculateTwoScreens(640, 1400, bare, false, 256, 384).gameArea);
+        DeltaSkinLayout wide = DeltaSkinLayout.calculateTwoScreens(1200, 640, bare, true, 256, 384);
+        assertEquals(wide.panel, wide.gameArea);
+
+        DeltaSkinInput input = new DeltaSkinInput(DeltaSkin.Console.NDS, ds, layout.panel);
+        assertEquals(new Box(102, 392, 538, 720), input.touchScreen());
+        assertEquals(NativeBridge.X, input.at(457, 871).mask);
+        assertEquals(NativeBridge.Y, input.at(369, 963).mask);
+        assertEquals(NativeBridge.L, input.at(97, 749).mask);
+        assertEquals(NativeBridge.R, input.at(545, 749).mask);
+        assertTrue("The touch screen presses nothing", input.at(320, 556).empty());
+        DeltaSkinInput gb = new DeltaSkinInput(DeltaSkin.Console.GB_GBC, ds, layout.panel);
+        assertNull("No touch screen but the DS's", gb.touchScreen());
+        assertEquals(0, gb.at(457, 871).mask);
+        assertEquals(0, gb.at(97, 749).mask);
+    }
+
     @Test public void aTallPhoneTakesTheEdgeToEdgeKindWhenTheSkinHasIt() {
         Set<DeltaSkin.Kind> both = EnumSet.allOf(DeltaSkin.Kind.class);
         assertEquals(DeltaSkin.Kind.STANDARD, DeltaSkinLayout.select(both, 1000, 1900));

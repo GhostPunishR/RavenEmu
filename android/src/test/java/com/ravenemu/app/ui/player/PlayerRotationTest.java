@@ -9,8 +9,6 @@ import com.ravenemu.app.data.library.RomLibrary;
 import com.ravenemu.app.data.saves.SaveStorage;
 import com.ravenemu.app.platform.ClearSealer;
 import com.ravenemu.app.platform.FakeHttp;
-import com.ravenemu.app.ui.player.PlayerActivityTest.FakeNative;
-import com.ravenemu.app.ui.player.PlayerActivityTest.QueuedGl;
 import java.util.concurrent.TimeUnit;
 import org.junit.Test;
 import org.junit.runner.RunWith;

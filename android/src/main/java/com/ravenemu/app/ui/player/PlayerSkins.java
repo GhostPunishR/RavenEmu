@@ -77,6 +77,7 @@ final class PlayerSkins {
         DeltaSkinView view = new DeltaSkinView(activity, new DeltaSkinView.Listener() {
             @Override public void onButtons(int mask) { activity.inputPart.setTouchButtons(mask); }
             @Override public void onMenu() { activity.menuPart.togglePlayerMenu(); }
+            @Override public void onTouch(boolean down, float x, float y) { activity.inputPart.setTouch(down, x, y); }
             @Override public void onReady(DeltaSkinLayout layout) { showSkin(layout); }
             @Override public void onError(DeltaSkinException.Code code) { skinFailed(); }
         }, landscape);
@@ -104,10 +105,17 @@ final class PlayerSkins {
     }
 
     /** The game's picture to RetroAchievements' overlay, so that its corner is
-     * the picture's: RavenCore's frame is 240 by 160 on the GBA, 160 by 144 on
-     * the Game Boy and the Game Boy Color. */
+     * the picture's, and to the DS's touch screen: RavenCore's frame is 256
+     * by 384 on the DS, its two screens one above the other, 240 by 160 on
+     * the GBA, 160 by 144 on the Game Boy and the Game Boy Color. */
     void showPictureTo(AchievementOverlay overlay, String system) {
         if (overlay == null || activity.surface == null) return;
+        if ("nds".equals(system)) {
+            overlay.setPicture(activity.surface, TouchScreenView.FRAME_WIDTH, TouchScreenView.FRAME_HEIGHT,
+                    activity.integerScale);
+            activity.gameControls.setTouchPicture(activity.surface, activity.integerScale);
+            return;
+        }
         final boolean gba = "gba".equals(system);
         overlay.setPicture(activity.surface, gba ? 240 : 160, gba ? 160 : 144, activity.integerScale);
     }

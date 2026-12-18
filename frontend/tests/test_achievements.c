@@ -1,15 +1,19 @@
 #include <ravenemu/achievements.h>
 #include <ravenemu/frontend.h>
+#include <rc_consoles.h>
+#include <rc_hash.h>
 
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 /* RetroAchievements end to end against a fake service: canned answers in the
  * formats of the pinned rcheevos, and RavenCore's real Game Boy core running
  * a ROM built here that counts frames in WRAM ($C001), which the achievement
- * watches through the core's memory map. No account, network, game or BIOS. */
+ * watches through the core's memory map. The same for RavenCore's Nintendo DS
+ * core, with a game read from its file. No account, network, game or BIOS. */
 #define CHECK(c) do { if (!(c)) { \
     fprintf(stderr, "%s:%d: %s\n", __FILE__, __LINE__, #c); exit(1); \
 } } while (0)
@@ -55,7 +59,17 @@
     "\"Flags\":3,\"Points\":5,\"MemAddr\":\"0xHc001<200_T:0xHc001=255\",\"Author\":\"Test\"," \
     "\"BadgeName\":\"00236\",\"Created\":1367266583,\"Modified\":1376929305}],\"Leaderboards\":[]}]}"
 
-static const char *gb_core;
+/* A DS game's set: its counter is the first byte of main RAM's second
+ * mebibyte (0x02100000), RetroAchievements' $100000. */
+#define NDS_SETS "{\"Success\":true,\"GameId\":4321,\"Title\":\"Synthetic DS game\",\"ConsoleId\":18," \
+    "\"ImageIconUrl\":\"https://media.retroachievements.org/Images/000002.png\",\"RichPresenceGameId\":4321," \
+    "\"RichPresencePatch\":\"\",\"Sets\":[{\"AchievementSetId\":2222,\"GameId\":4321,\"Title\":null," \
+    "\"Type\":\"core\",\"ImageIconUrl\":\"https://media.retroachievements.org/Images/000002.png\"," \
+    "\"Achievements\":[{\"ID\":6601,\"Title\":\"Sixty screens\",\"Description\":\"Count to sixty\"," \
+    "\"Flags\":3,\"Points\":10,\"MemAddr\":\"0xH100000=60\",\"Author\":\"Test\",\"BadgeName\":\"00237\"," \
+    "\"Created\":1367266583,\"Modified\":1376929305}],\"Leaderboards\":[]}]}"
+
+static const char *gb_core, *nds_core;
 static unsigned char rom[32 * 1024];
 
 /* No mapper: waits for line 144 (vertical blank), adds one to $C001, waits
@@ -75,6 +89,56 @@ static void make_counter_rom(void) {
     unsigned char checksum = 0;
     for (size_t i = 0x134; i <= 0x14c; ++i) checksum = (unsigned char)(checksum - rom[i] - 1);
     rom[0x14d] = checksum;
+}
+
+static void put32(uint8_t *at, uint32_t value) {
+    for (int byte = 0; byte < 4; ++byte) at[byte] = (uint8_t)(value >> (8 * byte));
+}
+
+/* GBATEK's CRC16 of the DS header: from 0xFFFF, the reflected polynomial 0xA001. */
+static uint16_t crc16(const uint8_t *data, size_t size) {
+    uint16_t crc = 0xffff;
+    for (size_t at = 0; at < size; ++at) {
+        crc ^= data[at];
+        for (int bit = 0; bit < 8; ++bit) crc = (crc & 1) ? (uint16_t)((crc >> 1) ^ 0xa001) : (uint16_t)(crc >> 1);
+    }
+    return crc;
+}
+
+/* A 4 KiB DS game (GBATEK's header, no secure area). The ARM9 waits for
+ * line 192 (VCOUNT, vertical blank), adds one to the byte at 0x02100000,
+ * waits for the line to pass, again: one count per frame. The ARM7 waits. */
+static void make_counter_nds(uint8_t game[4096]) {
+    static const uint32_t arm9[] = {
+        0xe3a00301,  /* mov r0, #0x04000000 */
+        0xe3a02621,  /* mov r2, #0x02100000 */
+        0xe1d010b6,  /* loop: ldrh r1, [r0, #6] */
+        0xe35100c0,  /* cmp r1, #192 */
+        0x1afffffc,  /* bne loop */
+        0xe5d23000,  /* ldrb r3, [r2] */
+        0xe2833001,  /* add r3, r3, #1 */
+        0xe5c23000,  /* strb r3, [r2] */
+        0xe1d010b6,  /* wait: ldrh r1, [r0, #6] */
+        0xe35100c0,  /* cmp r1, #192 */
+        0x0afffffc,  /* beq wait */
+        0xeafffff5,  /* b loop */
+    };
+    memset(game, 0, 4096);
+    memcpy(game, "RAVENCOUNT", 10);
+    memcpy(game + 0x0c, "####", 4);
+    put32(game + 0x20, 0x200);  /* ARM9: offset, entry, address, size */
+    put32(game + 0x24, 0x02000000);
+    put32(game + 0x28, 0x02000000);
+    put32(game + 0x2c, sizeof(arm9));
+    put32(game + 0x30, 0x400);  /* ARM7 */
+    put32(game + 0x34, 0x02380000);
+    put32(game + 0x38, 0x02380000);
+    put32(game + 0x3c, 4);
+    for (size_t word = 0; word < sizeof(arm9) / sizeof(arm9[0]); ++word) put32(game + 0x200 + 4 * word, arm9[word]);
+    put32(game + 0x400, 0xeafffffe);  /* b . */
+    const uint16_t crc = crc16(game, 0x15e);
+    game[0x15e] = (uint8_t)crc;
+    game[0x15f] = (uint8_t)(crc >> 8);
 }
 
 /* Answers the oldest request; returns its POST data (copied). */
@@ -439,12 +503,56 @@ static void indicators_carry_the_badges_retroarch_shows(void) {
     raven_frontend_destroy(host);
 }
 
+/* A DS game is identified from the file the frontend mapped, never copied,
+ * with the hash rcheevos gives that file by its path (as RetroArch names a
+ * DS game); its achievement then reads the DS core's main RAM. */
+static void a_ds_game_is_known_by_its_file_and_unlocks_from_its_ram(void) {
+    uint8_t game[4096];
+    make_counter_nds(game);
+    char file[] = "raven_nds_XXXXXX";
+    const int fd = mkstemp(file);
+    CHECK(fd >= 0 && write(fd, game, sizeof(game)) == (ssize_t)sizeof(game) && close(fd) == 0);
+    raven_frontend *host = raven_frontend_create();
+    CHECK(host && raven_frontend_open_core(host, nds_core, ".", "."));
+    raven_achievements *a = raven_achievements_create(host, NULL);
+    CHECK(a);
+    login(a);
+    raven_achievements_request request;
+    /* A game copied in memory is no mapped file: nothing to identify. */
+    CHECK(raven_frontend_load_rom(host, game, sizeof(game), "ravencount.nds"));
+    CHECK(raven_frontend_mapped_rom(host, NULL) == NULL);
+    raven_achievements_load_game(a, RAVEN_ACHIEVEMENTS_CONSOLE_NINTENDO_DS, NULL, 0);
+    CHECK(!raven_achievements_next_request(a, &request));
+
+    CHECK(raven_frontend_load_rom_file(host, file, "ravencount.nds"));
+    size_t mapped = 0;
+    CHECK(raven_frontend_mapped_rom(host, &mapped) != NULL && mapped == sizeof(game));
+    raven_achievements_load_game(a, RAVEN_ACHIEVEMENTS_CONSOLE_NINTENDO_DS, NULL, 0);
+    char hash[33], expected[40];
+    CHECK(rc_hash_generate_from_file(hash, RC_CONSOLE_NINTENDO_DS, file));
+    snprintf(expected, sizeof(expected), "m=%s", hash);
+    CHECK(raven_achievements_next_request(a, &request));
+    CHECK(strstr(request.post_data, "r=achievementsets") && strstr(request.post_data, expected));
+    raven_achievements_respond(a, request.id, NDS_SETS, strlen(NDS_SETS), 200);
+    answer_game(host, a, NDS_SETS);
+    raven_achievements_event event;
+    CHECK(take(a, "game", &event));
+    CHECK(strcmp(event.title, "Synthetic DS game") == 0 && strcmp(event.id, "4321") == 0);
+    CHECK(play_until_award(host, a, 400) > 0);
+    CHECK(strstr(last_post, "a=6601") != NULL);
+    CHECK(take(a, "achievement", &event) && strcmp(event.title, "Sixty screens") == 0);
+    raven_achievements_destroy(a);
+    raven_frontend_destroy(host);
+    CHECK(unlink(file) == 0);
+}
+
 int main(int argc, char **argv) {
-    if (argc != 2) {
-        fprintf(stderr, "usage: %s ravenemu_gbc_libretro\n", argv[0]);
+    if (argc != 3) {
+        fprintf(stderr, "usage: %s ravenemu_gbc_libretro ravenemu_nds_libretro\n", argv[0]);
         return 2;
     }
     gb_core = argv[1];
+    nds_core = argv[2];
     make_counter_rom();
     logins_say_why_they_fail();
     an_achievement_unlocks_from_ravencore_memory(0);
@@ -456,6 +564,7 @@ int main(int argc, char **argv) {
     closing_settles_requests_still_out();
     a_save_state_keeps_the_progress();
     indicators_carry_the_badges_retroarch_shows();
-    puts("Achievements: 10 scenarios passed");
+    a_ds_game_is_known_by_its_file_and_unlocks_from_its_ram();
+    puts("Achievements: 11 scenarios passed");
     return 0;
 }

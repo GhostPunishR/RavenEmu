@@ -11,13 +11,18 @@ import java.util.Set;
 
 /** One import of a chosen folder, after the beta's GbFolderImporter
  * (RavenEmu 0.8.1): its subfolders are read breadth first, within the beta's
- * limits, and each GB, GBC or GBA ROM is copied into the private library as
- * the + button copies one. Missing or damaged copies are repaired without
- * touching saves or the active game. The folder is reached through `Tree`, so that the
- * Android documents provider stays out of this class. Run off the UI thread. */
+ * limits, and each GB, GBC, GBA or Nintendo DS ROM is copied into the private
+ * library as the + button copies one. DS games, far larger, are copied in a
+ * stream within their own budget and while the storage keeps room. Missing or
+ * damaged copies are repaired without touching saves or the active game. The
+ * folder is reached through `Tree`, so that the Android documents provider
+ * stays out of this class. Run off the UI thread. */
 public final class FolderImport {
     public static final int MAX_ENTRIES = 4000, MAX_DIRECTORIES = 128, MAX_DEPTH = 8, MAX_ROM_CANDIDATES = 256;
     public static final long MAX_TOTAL_ROM_BYTES = 256L * 1024 * 1024;
+    /** Nintendo DS games of one import, and the room each leaves free. */
+    public static final long MAX_TOTAL_STREAMED_BYTES = 4L * 1024 * 1024 * 1024;
+    static final long STORAGE_MARGIN_BYTES = 256L * 1024 * 1024;
 
     /** A chosen folder: its documents by id. */
     public interface Tree {
@@ -61,7 +66,7 @@ public final class FolderImport {
     private final Set<String> seenFolders = new HashSet<>();
     private final ArrayDeque<String[]> pending = new ArrayDeque<>();
     private int added, repaired, duplicate, invalid, unreadable, otherFiles, folders, entries, candidates;
-    private long bytes;
+    private long bytes, streamedBytes;
     private boolean limited;
 
     private FolderImport(File files, Tree tree, Progress progress) {
@@ -119,6 +124,7 @@ public final class FolderImport {
 
     /** Reads, checks and stores one ROM; false once a limit stops the import. */
     private boolean candidate(Child child, String system) {
+        if (RomLibrary.streamed(system)) return streamedCandidate(child, system);
         if (++candidates > MAX_ROM_CANDIDATES
                 || bytes >= MAX_TOTAL_ROM_BYTES) {
             limited = true;
@@ -138,17 +144,7 @@ public final class FolderImport {
             bytes += rom.length;
             if (bytes > MAX_TOTAL_ROM_BYTES) { limited = true; return false; }
             try {
-                RomLibrary.ImportResult result = RomLibrary.storeRom(files, child.name, rom);
-                if (result == null) {
-                    // Other candidates can still repair an existing game.
-                    limited = true;
-                    return true;
-                }
-                switch (result.change) {
-                    case ADDED: added++; break;
-                    case REPAIRED: repaired++; break;
-                    case DUPLICATE: duplicate++; break;
-                }
+                count(RomLibrary.storeRom(files, child.name, rom));
             } catch (IOException | RuntimeException failure) {
                 // Stop on a storage or catalogue failure.
                 unreadable++;
@@ -158,6 +154,60 @@ public final class FolderImport {
             return true;
         } finally {
             progress.examined(candidates);
+        }
+    }
+
+    /** A Nintendo DS game, read from the folder as it is copied. */
+    private boolean streamedCandidate(Child child, String system) {
+        if (++candidates > MAX_ROM_CANDIDATES || streamedBytes >= MAX_TOTAL_STREAMED_BYTES) {
+            limited = true;
+            return false;
+        }
+        try {
+            if (child.size == 0 || child.size > RomLibrary.maxBytes(system)) { invalid++; return true; }
+            long room = files.getUsableSpace() - STORAGE_MARGIN_BYTES;
+            if (child.size > room || (child.size < 0 && RomLibrary.maxBytes(system) > room)) {
+                limited = true;
+                return false;
+            }
+            InputStream opened;
+            try {
+                opened = tree.open(child.id);
+            } catch (IOException | RuntimeException failure) {
+                opened = null;
+            }
+            if (opened == null) { unreadable++; return true; }
+            try (InputStream in = opened) {
+                RomLibrary.ImportResult result = RomLibrary.storeRom(files, child.name, in);
+                if (result != null) streamedBytes += result.entry.size;
+                count(result);
+            } catch (RomLibrary.InvalidRom refused) {
+                invalid++;
+            } catch (RomLibrary.UnreadableRom failure) {
+                unreadable++;
+            } catch (IOException | RuntimeException failure) {
+                // Stop on a storage or catalogue failure.
+                unreadable++;
+                limited = true;
+                return false;
+            }
+            return true;
+        } finally {
+            progress.examined(candidates);
+        }
+    }
+
+    /** One stored ROM counted; null when the library is full, which only
+     * stops new games: other candidates can still repair existing ones. */
+    private void count(RomLibrary.ImportResult result) {
+        if (result == null) {
+            limited = true;
+            return;
+        }
+        switch (result.change) {
+            case ADDED: added++; break;
+            case REPAIRED: repaired++; break;
+            case DUPLICATE: duplicate++; break;
         }
     }
 
