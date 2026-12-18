@@ -12,7 +12,7 @@ RavenEmu intègre un gestionnaire de skins `.deltaskin` sur Android, dans **Para
 
 ## Nintendo DS
 
-Un skin Delta de DS place les deux écrans où il les dessine, l'un au-dessus de l'autre. Le skin entier est ajusté à l'écran du téléphone, calé en bas en portrait. X, Y, L et R sont des boutons de la DS. Sa zone tactile est l'écran du bas : le doigt qui s'y pose fait le stylet jusqu'à ce qu'il se lève, même s'il glisse hors de la zone. Il est relevé quand le jeu se met en pause.
+Un skin Delta de DS place les deux écrans où il les dessine, l'un au-dessus de l'autre. Le skin entier est ajusté à l'écran du téléphone, calé en bas en portrait. S'il a une version bord à bord (« edge-to-edge »), elle est prise dès que les deux écrans y sont plus grands que dans sa version standard. Comme dans Delta, un skin DS qui a son propre bouton MENU prend tout l'écran, la place de la barre du lecteur comprise : son bouton MENU ouvre le menu du jeu, et le retour d'Android ramène à la bibliothèque. X, Y, L et R sont des boutons de la DS. Sa zone tactile est l'écran du bas : le doigt qui s'y pose fait le stylet jusqu'à ce qu'il se lève, même s'il glisse hors de la zone. Il est relevé quand le jeu se met en pause.
 
 Un skin qui place les deux écrans côte à côte ou séparés les reçoit tout de même l'un au-dessus de l'autre, dans le cadre qui les entoure.
 

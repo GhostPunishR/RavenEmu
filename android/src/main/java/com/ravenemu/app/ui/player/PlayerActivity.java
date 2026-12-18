@@ -80,6 +80,8 @@ public final class PlayerActivity extends Activity implements GLSurfaceView.Rend
     TextView gameTitle;
     /** The bar's ⋮: shown only where no touch Menu button is on screen. */
     View headerMenu;
+    /** The bar: a DS skin with its own Menu takes its place. */
+    LinearLayout header;
     int width = 1, height = 1, touchButtons;
     /** UI thread: a physical controller's keys and axes. */
     final GamepadMapper gamepad = new GamepadMapper();
@@ -316,7 +318,7 @@ public final class PlayerActivity extends Activity implements GLSurfaceView.Rend
      * the three-dot game menu only where no touch Menu is on screen
      * (landscape's classic controls, a skin without one). */
     private void addHeader(LinearLayout root) {
-        LinearLayout header = new LinearLayout(this);
+        header = new LinearLayout(this);
         header.setOrientation(LinearLayout.VERTICAL);
         header.setBackgroundColor(theme.background);
 

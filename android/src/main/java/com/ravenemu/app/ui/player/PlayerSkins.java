@@ -42,6 +42,7 @@ final class PlayerSkins {
                     showClassicControls();
                     return;
                 }
+                placeHeader(configuration);
                 DeltaSkins.Configuration current = activity.skinView.configuration();
                 // The same archive keeps its drawn page.
                 activity.skinView.setConfiguration(current != null && current.sha256.equals(configuration.sha256)
@@ -132,6 +133,7 @@ final class PlayerSkins {
     void showClassicControls() {
         if (activity.skinView == null) return;
         activity.skinView.setConfiguration(null, false);
+        placeHeader(null);
         if (activity.pictureFrame == null || activity.gameControls == null) return;
         placeAchievementOverlay(activity.pictureFrame);
         if (activity.gameControls.getVisibility() == View.VISIBLE) return;
@@ -162,6 +164,29 @@ final class PlayerSkins {
         boolean classic = activity.gameControls.getVisibility() == View.VISIBLE;
         boolean touchMenu = classic ? activity.gameControls.showsMenu() : activity.skinView != null && activity.skinView.hasMenu();
         activity.headerMenu.setVisibility(touchMenu ? View.GONE : View.VISIBLE);
+    }
+
+    /** The bar over the skin, or none: see takesTheBar. */
+    private void placeHeader(DeltaSkins.Configuration configuration) {
+        if (activity.header == null) return;
+        java.util.List<DeltaSkin.Representation> representations = new java.util.ArrayList<>();
+        boolean landscape = activity.classicLandscapePicture != null;
+        if (configuration != null)
+            for (DeltaSkins.Asset asset : configuration.assets(landscape).values()) representations.add(asset.representation);
+        boolean hidden = configuration != null && takesTheBar(configuration.console, representations);
+        activity.header.setVisibility(hidden ? View.GONE : View.VISIBLE);
+    }
+
+    /** As in Delta, a DS skin takes the whole screen, the bar's place too,
+     * when every representation of the orientation has its own Menu: the
+     * game menu stays a touch away, and Android's back still leaves the
+     * game. Decided by the skin, not by the representation the area picks,
+     * so that the room the bar frees cannot bring it back. */
+    static boolean takesTheBar(DeltaSkin.Console console, java.util.List<DeltaSkin.Representation> representations) {
+        if (console != DeltaSkin.Console.NDS || representations.isEmpty()) return false;
+        for (DeltaSkin.Representation representation : representations)
+            if (!DeltaSkinInput.hasMenu(representation)) return false;
+        return true;
     }
 
     /** A skin that cannot be drawn is unselected, as in the beta. */
