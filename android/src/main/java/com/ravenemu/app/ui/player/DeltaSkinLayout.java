@@ -6,6 +6,7 @@ import com.ravenemu.app.data.skins.DeltaSkin.Representation;
 import com.ravenemu.app.data.skins.DeltaSkin.Screen;
 import com.ravenemu.app.data.skins.DeltaSkin.Size;
 
+import java.util.Map;
 import java.util.Set;
 
 /** Where a Delta skin goes in the player, after the beta's
@@ -14,7 +15,8 @@ import java.util.Set;
  * above it. Landscape (the beta had none): the whole skin fitted in the area
  * and centred, the game's area the screen frame the skin names. The Nintendo
  * DS, as in Delta: its two screens in the frame the skin names, the skin
- * fitted whole, at the bottom in portrait. The picture is centred in the
+ * fitted whole, at the bottom in portrait, in the kind that shows them the
+ * largest. The picture is centred in the
  * game's area at the console's aspect. Pure geometry. */
 final class DeltaSkinLayout {
     /** A tall phone (twice as high as wide) takes the edge-to-edge representation. */
@@ -71,6 +73,29 @@ final class DeltaSkinLayout {
         if (available.contains(preferred)) return preferred;
         Kind other = preferred == Kind.STANDARD ? Kind.EDGE_TO_EDGE : Kind.STANDARD;
         return available.contains(other) ? other : null;
+    }
+
+    /** The Nintendo DS: the kind its two screens come out the largest in,
+     * fitted in this area, and select's choice when they tie or none fits.
+     * Between its system bars, a phone rarely reaches the tall aspect, yet
+     * the edge-to-edge kind, made for tall screens, fills more of it with
+     * the two screens one above the other than the standard one. */
+    static Kind selectTwoScreens(Map<Kind, Representation> available, double width, double height,
+                                 boolean landscape, double screenWidth, double screenHeight) {
+        Kind preferred = landscape ? select(available.keySet(), height, width) : select(available.keySet(), width, height);
+        Kind largest = preferred;
+        double largestArea = 0;
+        for (Map.Entry<Kind, Representation> entry : available.entrySet()) {
+            DeltaSkinLayout layout = calculateTwoScreens(width, height, entry.getValue(), landscape, screenWidth,
+                    screenHeight);
+            if (layout == null) continue;
+            double area = layout.gameScreen.width() * layout.gameScreen.height();
+            if (area > largestArea || (area == largestArea && entry.getKey() == preferred)) {
+                largest = entry.getKey();
+                largestArea = area;
+            }
+        }
+        return largest;
     }
 
     /** Null when the skin cannot fit: no room left above its panel. */

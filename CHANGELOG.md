@@ -1,5 +1,9 @@
 # Journal des modifications de RavenEmu
 
+## Non publié
+
+- **Skins Delta DS : des écrans bien plus grands** (capture du propriétaire du 18 décembre 2026, où ils n'occupaient que 68 % de la largeur, entre deux bandes noires). Comme dans Delta, un skin DS qui a son propre bouton MENU prend tout l'écran, la place de la barre du lecteur comprise : son bouton MENU ouvre le menu du jeu, et le retour d'Android ramène à la bibliothèque. Il prend aussi sa version « edge-to-edge », faite pour les écrans hauts, dès que ses deux écrans y sortent plus grands que dans sa version standard. Avec le skin Mythic Mew DS 2, les écrans passent à 92 % de la largeur du téléphone. Les skins GB/GBC et GBA ne changent pas.
+
 ## 1.2.0 - 2026-12-18
 
 Mise à jour majeure : elle ajoute la Nintendo DS, à essayer (règles de numérotation d'[AGENTS.md](AGENTS.md#numéros-de-version)).

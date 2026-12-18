@@ -6,8 +6,10 @@ import com.ravenemu.app.data.skins.DeltaSkinFixtures;
 import com.ravenemu.app.ui.player.DeltaSkinLayout.Box;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -111,6 +113,41 @@ public final class DeltaSkinInputTest {
         assertEquals(DeltaSkin.Kind.STANDARD, DeltaSkinLayout.select(EnumSet.of(DeltaSkin.Kind.STANDARD), 1000, 2400));
         assertEquals(DeltaSkin.Kind.EDGE_TO_EDGE, DeltaSkinLayout.select(EnumSet.of(DeltaSkin.Kind.EDGE_TO_EDGE), 1000, 1000));
         assertNull(DeltaSkinLayout.select(EnumSet.noneOf(DeltaSkin.Kind.class), 1000, 1000));
+    }
+
+    /** The owner's phone, the bar's place taken by the DS skin: 1080 by 2154,
+     * just short of the tall aspect. A DS skin's edge-to-edge kind still
+     * shows its two screens larger than its standard one, which left them at
+     * 68 % of the width, between two black bars. */
+    @Test public void aDsSkinTakesTheKindThatShowsItsScreensTheLargest() throws Exception {
+        String standardManifest = DeltaSkinFixtures.dsManifest("DS");
+        String edgeManifest = standardManifest.replace("\"standard\"", "\"edgeToEdge\"")
+                .replace("\"height\":568}", "\"height\":693}")
+                .replace("\"width\":320,\"height\":328}", "\"width\":320,\"height\":480}");
+        DeltaSkin.Representation standard = DeltaSkin.parse(standardManifest).portrait(DeltaSkin.Kind.STANDARD);
+        DeltaSkin.Representation edge = DeltaSkin.parse(edgeManifest).portrait(DeltaSkin.Kind.EDGE_TO_EDGE);
+        Map<DeltaSkin.Kind, DeltaSkin.Representation> both = new EnumMap<>(DeltaSkin.Kind.class);
+        both.put(DeltaSkin.Kind.STANDARD, standard);
+        both.put(DeltaSkin.Kind.EDGE_TO_EDGE, edge);
+        assertEquals("The other consoles' rule", DeltaSkin.Kind.STANDARD, DeltaSkinLayout.select(both.keySet(), 1080, 2154));
+        assertEquals(DeltaSkin.Kind.EDGE_TO_EDGE, DeltaSkinLayout.selectTwoScreens(both, 1080, 2154, false, 256, 384));
+        assertEquals(738.0, DeltaSkinLayout.calculateTwoScreens(1080, 2154, standard, false, 256, 384).gameScreen.width(), 0.1);
+        DeltaSkinLayout tall = DeltaSkinLayout.calculateTwoScreens(1080, 2154, edge, false, 256, 384);
+        assertEquals(994.6, tall.gameScreen.width(), 0.1);
+        assertEquals("Fitted whole, without room above", 0, tall.panel.top, 0.001);
+
+        // A standard kind whose screens come out larger keeps them, on a tall phone too.
+        DeltaSkin.Representation roomy = DeltaSkin.parse(standardManifest.replace(
+                "\"width\":320,\"height\":328}", "\"width\":320,\"height\":500}")).portrait(DeltaSkin.Kind.STANDARD);
+        both.put(DeltaSkin.Kind.STANDARD, roomy);
+        assertEquals(DeltaSkin.Kind.STANDARD, DeltaSkinLayout.selectTwoScreens(both, 900, 1900, false, 256, 384));
+        // A tie keeps the other consoles' rule; one kind or none.
+        both.put(DeltaSkin.Kind.STANDARD, edge);
+        assertEquals(DeltaSkin.Kind.STANDARD, DeltaSkinLayout.selectTwoScreens(both, 900, 1684, false, 256, 384));
+        assertEquals(DeltaSkin.Kind.EDGE_TO_EDGE, DeltaSkinLayout.selectTwoScreens(both, 900, 1900, false, 256, 384));
+        both.remove(DeltaSkin.Kind.EDGE_TO_EDGE);
+        assertEquals(DeltaSkin.Kind.STANDARD, DeltaSkinLayout.selectTwoScreens(both, 900, 1900, false, 256, 384));
+        assertNull(DeltaSkinLayout.selectTwoScreens(new EnumMap<>(DeltaSkin.Kind.class), 900, 1900, false, 256, 384));
     }
 
     @Test public void touchesPressTheSkinsButtonsAsTheBetaDoes() throws Exception {

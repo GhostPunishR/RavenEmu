@@ -2,6 +2,7 @@ package com.ravenemu.app.ui.player;
 
 import com.ravenemu.app.data.skins.DeltaSkin.Console;
 import com.ravenemu.app.data.skins.DeltaSkin.Kind;
+import com.ravenemu.app.data.skins.DeltaSkin.Representation;
 import com.ravenemu.app.data.skins.DeltaSkinException;
 import com.ravenemu.app.data.skins.DeltaSkinPdf;
 import com.ravenemu.app.data.skins.DeltaSkins;
@@ -272,9 +273,7 @@ final class DeltaSkinView extends View {
         DeltaSkins.Configuration config = configuration;
         if (config == null || getWidth() <= 0 || getHeight() <= 0) return;
         java.util.Map<Kind, DeltaSkins.Asset> assets = config.assets(landscape);
-        // Wide screens take the edge-to-edge kind in landscape, tall ones in portrait.
-        Kind chosen = landscape ? DeltaSkinLayout.select(assets.keySet(), getHeight(), getWidth())
-                : DeltaSkinLayout.select(assets.keySet(), getWidth(), getHeight());
+        Kind chosen = choose(config, assets);
         if (chosen == null) {
             fail(DeltaSkinException.Code.PORTRAIT_REPRESENTATION_MISSING);
             return;
@@ -329,6 +328,19 @@ final class DeltaSkinView extends View {
                 post(() -> { if (token == generation) fail(DeltaSkinException.Code.PDF_INVALID); });
             }
         });
+    }
+
+    /** Wide screens take the edge-to-edge kind in landscape, tall ones in
+     * portrait; the DS the kind that shows its two screens the largest. */
+    private Kind choose(DeltaSkins.Configuration config, java.util.Map<Kind, DeltaSkins.Asset> assets) {
+        if (config.console != Console.NDS)
+            return landscape ? DeltaSkinLayout.select(assets.keySet(), getHeight(), getWidth())
+                    : DeltaSkinLayout.select(assets.keySet(), getWidth(), getHeight());
+        java.util.Map<Kind, Representation> kinds = new java.util.EnumMap<>(Kind.class);
+        for (java.util.Map.Entry<Kind, DeltaSkins.Asset> entry : assets.entrySet())
+            kinds.put(entry.getKey(), entry.getValue().representation);
+        return DeltaSkinLayout.selectTwoScreens(kinds, getWidth(), getHeight(), landscape, config.screenWidth,
+                config.screenHeight);
     }
 
     private void becomeReady() {

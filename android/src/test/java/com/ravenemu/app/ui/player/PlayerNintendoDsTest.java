@@ -11,6 +11,7 @@ import com.ravenemu.app.bridge.NativeBridge;
 import com.ravenemu.app.data.library.NdsRomImage;
 import com.ravenemu.app.data.library.RomLibrary;
 import com.ravenemu.app.data.saves.SaveStorage;
+import com.ravenemu.app.data.skins.DeltaSkin;
 import com.ravenemu.app.data.skins.DeltaSkinFixtures;
 import com.ravenemu.app.data.skins.DeltaSkins;
 import com.ravenemu.app.settings.AchievementAccount;
@@ -19,6 +20,7 @@ import com.ravenemu.app.platform.ClearSealer;
 import com.ravenemu.app.platform.FakeHttp;
 import java.io.ByteArrayInputStream;
 import java.io.File;
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -60,6 +62,7 @@ public final class PlayerNintendoDsTest {
             assertEquals("The core's defaults: two screens, one above the other", 0, FakeNative.openOptions.length);
             assertEquals("nds", activity.activeCore);
             assertEquals(View.VISIBLE, activity.gameControls.getVisibility());
+            assertEquals("The bar over the classic controls", View.VISIBLE, activity.header.getVisibility());
             assertEquals(View.VISIBLE, labelled(activity, "X").getVisibility());
             assertEquals(View.VISIBLE, labelled(activity, "Y").getVisibility());
             assertEquals(View.VISIBLE, labelled(activity, "L").getVisibility());
@@ -102,6 +105,8 @@ public final class PlayerNintendoDsTest {
             DeltaSkinView skin = activity.skinView;
             assertTrue(skin.ready());
             assertEquals("The skin replaces the touch controls", View.GONE, activity.gameControls.getVisibility());
+            assertEquals("A DS skin with its own Menu takes the bar's place", View.GONE,
+                    activity.header.getVisibility());
             DeltaSkinLayout layout = skin.layout();
             assertEquals("The two screens in the skin's frame", Math.round(layout.gameArea.height()),
                     activity.pictureFrame.getLayoutParams().height);
@@ -128,11 +133,29 @@ public final class PlayerNintendoDsTest {
             touchSkin(skin, MotionEvent.ACTION_DOWN, left + 160 * sx, top + 246 * sy);
             skin.setEnabled(false);
             assertEquals("up", FakeNative.touches.get(FakeNative.touches.size() - 1));
+
+            activity.skinPart.showClassicControls();
+            assertEquals("The bar back with the classic controls", View.VISIBLE, activity.header.getVisibility());
         } finally {
             DeltaSkinView.renderer = previous;
             controller.pause().stop().destroy();
             SaveStorage.IO.submit(() -> {}).get(5, TimeUnit.SECONDS);
         }
+    }
+
+    /** As in Delta: a DS skin takes the bar's place only when every
+     * representation of the orientation opens the game menu itself. */
+    @Test public void onlyADsSkinWithItsOwnMenuTakesTheBarsPlace() throws Exception {
+        String manifest = DeltaSkinFixtures.dsManifest("DS");
+        DeltaSkin.Representation menu = DeltaSkin.parse(manifest).portrait(DeltaSkin.Kind.STANDARD);
+        DeltaSkin.Representation none = DeltaSkin.parse(manifest.replace(
+                "{\"inputs\":[\"menu\"],\"frame\":{\"x\":8,\"y\":533,\"width\":21,\"height\":21}},", ""))
+                .portrait(DeltaSkin.Kind.STANDARD);
+        assertTrue(PlayerSkins.takesTheBar(DeltaSkin.Console.NDS, List.of(menu)));
+        assertFalse("One without a Menu keeps the bar", PlayerSkins.takesTheBar(DeltaSkin.Console.NDS, List.of(menu, none)));
+        assertFalse(PlayerSkins.takesTheBar(DeltaSkin.Console.NDS, List.of()));
+        assertFalse("The other consoles keep the beta's bar", PlayerSkins.takesTheBar(DeltaSkin.Console.GB_GBC, List.of(menu)));
+        assertFalse(PlayerSkins.takesTheBar(DeltaSkin.Console.GBA, List.of(menu)));
     }
 
     @Test public void aDamagedDsFileIsNotOpened() throws Exception {
