@@ -263,6 +263,8 @@ kbd { display: inline-block; min-width: 1.6em; padding: 0 .4em; text-align: cent
 .screen-gb { aspect-ratio: 160 / 144; background: linear-gradient(160deg, #9bbc0f, #8bac0f 50%, #306230); }
 .screen-gbc { aspect-ratio: 160 / 144; background: linear-gradient(135deg, #f59e0b, #ef4444 35%, #8b5cf6 65%, #22d3ee); }
 .screen-gba { width: 96px; aspect-ratio: 240 / 160; background: linear-gradient(135deg, #6366f1, #a855f7 45%, #ec4899 75%, #f59e0b); }
+/* Two screens, one above the other, the hinge between them. */
+.screen-nds { width: 52px; aspect-ratio: 256 / 384; background: linear-gradient(180deg, #22d3ee, #6366f1 46%, #23212f 46% 54%, #a855f7 54%, #ec4899); }
 
 /* Plateformes */
 
@@ -415,6 +417,7 @@ pre code { color: #e9e5f7; font-size: .88rem; }
   .console { grid-template-columns: 80px 1fr; padding: 16px; gap: 16px; }
   .console-screen { width: 64px; }
   .screen-gba { width: 80px; }
+  .screen-nds { width: 44px; }
   .showcase-grid, .install-panel, .cta-panel { border-radius: 24px; }
 }
 
