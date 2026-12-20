@@ -2025,6 +2025,22 @@ c'est une nouveauté, pas un travail de parité.
     portrait. Les deux écrans vont dans son `gameScreenFrame`, ou dans le
     cadre qui entoure tous ses `screens`. Sans l'un ni l'autre, ils se
     placent comme pour les autres consoles.
+  - Écrans agrandis (capture du propriétaire du 18 décembre 2026 : 68 % de la
+    largeur, entre deux bandes noires ; choix de l'option « sans barre +
+    edge-to-edge » parmi trois aperçus). Comme dans Delta, un skin DS dont
+    toutes les représentations de l'orientation ont un bouton MENU prend la
+    place de la barre du lecteur (`PlayerSkins.takesTheBar`) : son MENU ouvre
+    le menu du jeu, le retour d'Android ferme le lecteur. La décision vient du
+    skin et non de la représentation choisie, pour que la place libérée ne
+    fasse pas revenir la barre. Entre ses versions standard et bord à bord,
+    la DS prend celle où ses deux écrans sortent les plus grands
+    (`DeltaSkinLayout.selectTwoScreens`), et la règle des autres consoles
+    quand elles se valent : même sans la barre, un téléphone atteint rarement
+    le format haut (deux fois plus haut que large). Avec le skin de la
+    capture, les écrans passent à 92 % de la largeur ; la version bord à bord
+    est ajustée entière, avec de fines bandes sur ses côtés, et ses L et R
+    passent en partie sous l'écran du bas, que le jeu recouvre. Les skins
+    GB/GBC et GBA gardent la barre et leur choix.
   - Les skins GB/GBC et GBA gardent leur mise en page.
   - Pour toutes les consoles, une représentation paysage dont l'archive n'a
     pas le PDF est écartée au lieu de faire refuser le skin, et les commandes
