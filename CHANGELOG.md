@@ -1,8 +1,14 @@
 # Journal des modifications de RavenEmu
 
-## Non publié
+## 1.2.1 - 2026-12-22
+
+Correctif pour la Nintendo DS (règles de numérotation d'[AGENTS.md](AGENTS.md#numéros-de-version)).
 
 - **Skins Delta DS : des écrans bien plus grands** (capture du propriétaire du 18 décembre 2026, où ils n'occupaient que 68 % de la largeur, entre deux bandes noires). Comme dans Delta, un skin DS qui a son propre bouton MENU prend tout l'écran, la place de la barre du lecteur comprise : son bouton MENU ouvre le menu du jeu, et le retour d'Android ramène à la bibliothèque. Il prend aussi sa version « edge-to-edge », faite pour les écrans hauts, dès que ses deux écrans y sortent plus grands que dans sa version standard. Avec le skin Mythic Mew DS 2, les écrans passent à 92 % de la largeur du téléphone. Les skins GB/GBC et GBA ne changent pas.
+- **3D de la Nintendo DS corrigée** ([RavenCore #98](https://github.com/GhostPunishR/RavenCore/pull/98)), d'après des essais de Pokémon Argent SoulSilver sur ordinateur :
+  - les bords des décors, des personnages et des objets en 3D sont adoucis quand le jeu le demande (anticrénelage) ; la documentation de la console n'en donne pas le détail, le calcul est celui de RavenCore et reste à comparer à une vraie DS ;
+  - deux surfaces translucides d'un même ensemble, comme l'eau, ne se mêlent plus deux fois là où elles se recouvrent.
+- **RavenCore** passe à la révision `30906a5` : la version 0.18.0 et ces corrections. Les cœurs Game Boy, Game Boy Color et Game Boy Advance ne changent pas. Les états instantanés pris avant cette version, toutes consoles comprises, ne se rechargent pas, comme à chaque nouvelle révision de RavenCore : enregistrez votre partie dans le jeu avant la mise à jour. Les fichiers des états sont conservés, et les sauvegardes ne changent pas.
 
 ## 1.2.0 - 2026-12-18
 
