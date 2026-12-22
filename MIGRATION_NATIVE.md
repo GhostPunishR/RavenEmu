@@ -35,7 +35,8 @@ documentation et le README sur l'application native.
   22 novembre 2026). Une bêta `com.ravenemu.preview` déjà installée n'est ni
   lue ni modifiée.
 - **RavenCore** épinglé à la version 0.18.0, qui ajoute RavenNDS, le cœur
-  Nintendo DS, à essayer ; depuis la 0.17 : son, image, HDMA et
+  Nintendo DS, à essayer, suivie des corrections de sa 3D (RavenCore #98) ;
+  depuis la 0.17 : son, image, HDMA et
   minutage de la Game Boy et de la Game Boy Color plus proches de la console
   (SameSuite, 51 tests sur 76 au lieu de 22 ; GBMicrotest, 355 sur 513 au
   lieu de 304 ; Mealybug Tearoom et AGE du mode 3, 37 % de pixels faux en
@@ -1975,8 +1976,9 @@ RavenCore à RavenEmu pour l'essayer, avec une catégorie DS dans la
 bibliothèque et l'icône de la console. La DS n'existait pas dans la bêta :
 c'est une nouveauté, pas un travail de parité.
 
-- **RavenCore** épinglé à la version 0.18.0, `756a686` (RavenCore #97 ; codes
-  Action Replay DS et cartouches à infrarouge depuis RavenCore #96). Le cœur `ravenemu_nds_libretro`, écrit pour
+- **RavenCore** épinglé à `30906a5` (RavenCore #98 : la version 0.18.0, puis
+  l'anticrénelage de la 3D et la règle des translucides du même identifiant ;
+  codes Action Replay DS et cartouches à infrarouge depuis RavenCore #96). Le cœur `ravenemu_nds_libretro`, écrit pour
   RavenCore d'après GBATEK, est construit et empaqueté avec les deux autres
   (`libravenemu_nds_libretro.so`), contrôlé par la CI comme eux. Les états
   instantanés pris avant ce changement ne se rechargent pas, comme à chaque
