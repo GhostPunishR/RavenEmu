@@ -1,5 +1,13 @@
 # Journal des modifications de RavenEmu
 
+## 1.2.2 - 2026-12-24
+
+Correctif pour la Nintendo DS (règles de numérotation d'[AGENTS.md](AGENTS.md#numéros-de-version)).
+
+- **Nintendo DS bien plus légère** ([RavenCore #99](https://github.com/GhostPunishR/RavenCore/pull/99)) : pour un jeu DS, le fil principal du cœur exécute environ trois fois moins d'instructions par image, avec la même image et le même son (mesuré sur ordinateur avec Pokémon Argent SoulSilver). La 3D et la 2D se dessinent aussi sur d'autres cœurs du téléphone. Le gain n'a pas encore été mesuré sur téléphone : un modèle d'entrée de gamme peut encore ralentir dans les scènes les plus lourdes.
+- **3D de la Nintendo DS** : les lignes et les fils de fer suivent le tracé relevé sur une console, au lieu de sortir trop épais ou en pointillés.
+- **RavenCore** passe à la révision `a6fa6db`. Les cœurs Game Boy, Game Boy Color et Game Boy Advance ne changent pas. Les états instantanés pris avant cette version, toutes consoles comprises, ne se rechargent pas, comme à chaque nouvelle révision de RavenCore : enregistrez votre partie dans le jeu avant la mise à jour. Les fichiers des états sont conservés, et les sauvegardes ne changent pas.
+
 ## 1.2.1 - 2026-12-22
 
 Correctif pour la Nintendo DS (règles de numérotation d'[AGENTS.md](AGENTS.md#numéros-de-version)).
