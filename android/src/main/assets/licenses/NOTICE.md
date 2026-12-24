@@ -26,7 +26,7 @@ RavenEmu n’est pas le frontend officiel de RetroArch. Le portage ciblé de ces
 
 ## Interface Libretro (libretro.h)
 
-Copyright (C) 2010-2024 The RetroArch team. Licence MIT (onglet « MIT »). Source : `libretro-common@a3194c18ba65ef89734e1898a2f61403c255d368`, via `RavenCore@30906a55f3884f02cc0f09dd43a495a8c8d5e3b6`. L’ABI Libretro est indépendante du frontend RetroArch.
+Copyright (C) 2010-2024 The RetroArch team. Licence MIT (onglet « MIT »). Source : `libretro-common@a3194c18ba65ef89734e1898a2f61403c255d368`, via `RavenCore@a4f1d9fb3c742dae34b7ed8a0dd402caa6616e16`. L’ABI Libretro est indépendante du frontend RetroArch.
 
 ## Effets d’écran Lissage net et Grille LCD
 

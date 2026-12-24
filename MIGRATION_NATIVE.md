@@ -35,7 +35,8 @@ documentation et le README sur l'application native.
   22 novembre 2026). Une bêta `com.ravenemu.preview` déjà installée n'est ni
   lue ni modifiée.
 - **RavenCore** épinglé à la version 0.18.0, qui ajoute RavenNDS, le cœur
-  Nintendo DS, à essayer, suivie des corrections de sa 3D (RavenCore #98) ;
+  Nintendo DS, à essayer, suivie des corrections de sa 3D (RavenCore #98 et
+  #99) et d'un RavenNDS plus rapide (RavenCore #99) ;
   depuis la 0.17 : son, image, HDMA et
   minutage de la Game Boy et de la Game Boy Color plus proches de la console
   (SameSuite, 51 tests sur 76 au lieu de 22 ; GBMicrotest, 355 sur 513 au
@@ -1976,8 +1977,10 @@ RavenCore à RavenEmu pour l'essayer, avec une catégorie DS dans la
 bibliothèque et l'icône de la console. La DS n'existait pas dans la bêta :
 c'est une nouveauté, pas un travail de parité.
 
-- **RavenCore** épinglé à `30906a5` (RavenCore #98 : la version 0.18.0, puis
-  l'anticrénelage de la 3D et la règle des translucides du même identifiant ;
+- **RavenCore** épinglé à `a4f1d9f` (RavenCore #99, pas encore fusionnée : la
+  version 0.18.0, puis l'anticrénelage de la 3D et la règle des translucides du
+  même identifiant (#98), les lignes 3D selon les pentes relevées sur console
+  et un cœur environ trois fois moins coûteux (#99) ;
   codes Action Replay DS et cartouches à infrarouge depuis RavenCore #96). Le cœur `ravenemu_nds_libretro`, écrit pour
   RavenCore d'après GBATEK, est construit et empaqueté avec les deux autres
   (`libravenemu_nds_libretro.so`), contrôlé par la CI comme eux. Les états
@@ -2085,8 +2088,8 @@ c'est une nouveauté, pas un travail de parité.
   sait aussi côte à côte, inversés ou un seul écran
   (`ravenemu_nds_screen_layout`), sans réglage dans l'application.
 - **Réglages** : langue de la console (en français, la langue que le
-  frontend annonce au cœur) et rendu 3D sur un second fil (actif), sans
-  page dans **Paramètres**.
+  frontend annonce au cœur) et image tracée sur d'autres fils (active),
+  sans page dans **Paramètres**.
 - **Couvercle** (L2 dans RavenCore), **microphone** : pas de commande.
 - **RetroAchievements DS** : à valider avec un compte et un jeu DS reconnu
   sur téléphone (empreinte, déblocage, synchronisation).
