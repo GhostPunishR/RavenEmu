@@ -1,15 +1,15 @@
 cmake_minimum_required(VERSION 3.22.1)
 project(RavenEmuNativeFrontend LANGUAGES C CXX)
 
-# RavenCore pinned by full commit SHA: the head of RavenCore #99, not merged
-# yet, 0.18.0 with a faster RavenNDS and the fixes of its 3D. RavenNDS, its
-# Nintendo DS core (preview), comes beside the Game Boy Color's, which runs the
-# Game Boy's games too, and the Game Boy Advance's. States of the Game Boy
-# cores taken before (formats 10 to 12) still load.
+# RavenCore pinned by full commit SHA: the merge of RavenCore #99, 0.18.0 with
+# a faster RavenNDS and the fixes of its 3D. RavenNDS, its Nintendo DS core
+# (preview), comes beside the Game Boy Color's, which runs the Game Boy's games
+# too, and the Game Boy Advance's. States of the Game Boy cores taken before
+# (formats 10 to 12) still load.
 include(FetchContent)
 set(RAVENEMU_BUILD_LIBRETRO ON CACHE BOOL "" FORCE)
 set(BUILD_TESTING OFF CACHE BOOL "" FORCE)
-set(RAVEN_CORE_REVISION "a4f1d9fb3c742dae34b7ed8a0dd402caa6616e16")
+set(RAVEN_CORE_REVISION "a6fa6db17de50a2906e08e4a8b41b84e7ff55c7e")
 FetchContent_Declare(ravencore
     GIT_REPOSITORY https://github.com/GhostPunishR/RavenCore.git
     GIT_TAG ${RAVEN_CORE_REVISION}

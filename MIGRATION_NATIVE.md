@@ -1977,8 +1977,7 @@ RavenCore à RavenEmu pour l'essayer, avec une catégorie DS dans la
 bibliothèque et l'icône de la console. La DS n'existait pas dans la bêta :
 c'est une nouveauté, pas un travail de parité.
 
-- **RavenCore** épinglé à `a4f1d9f` (RavenCore #99, pas encore fusionnée : la
-  version 0.18.0, puis l'anticrénelage de la 3D et la règle des translucides du
+- **RavenCore** épinglé à `a6fa6db` (RavenCore #99 : la version 0.18.0, puis l'anticrénelage de la 3D et la règle des translucides du
   même identifiant (#98), les lignes 3D selon les pentes relevées sur console
   et un cœur environ trois fois moins coûteux (#99) ;
   codes Action Replay DS et cartouches à infrarouge depuis RavenCore #96). Le cœur `ravenemu_nds_libretro`, écrit pour
