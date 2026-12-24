@@ -1,5 +1,11 @@
 # Journal des modifications de RavenEmu
 
+## Non publié
+
+- **Image de la Nintendo DS** ([RavenCore #100](https://github.com/GhostPunishR/RavenCore/pull/100)) : dans Pokémon SoulSilver, le halo de la montée de niveau n'est plus un disque bleu opaque. Les étincelles des attaques et les herbes d'entrée en combat s'estompent aussi.
+- **Son de la Nintendo DS** : les notes de niveau moyen sortaient jusqu'à quatre fois trop fort, ce qui déformait la musique et la faisait saturer plus souvent. Leur volume est maintenant juste.
+- **RavenCore** passe à la révision `00223ec`. Les cœurs Game Boy, Game Boy Color et Game Boy Advance ne changent pas. Les états instantanés pris avant cette version, toutes consoles comprises, ne se rechargent pas : enregistrez votre partie dans le jeu avant la mise à jour. Les sauvegardes ne changent pas.
+
 ## 1.2.2 - 2026-12-24
 
 Correctif pour la Nintendo DS (règles de numérotation d'[AGENTS.md](AGENTS.md#numéros-de-version)).
