@@ -1,7 +1,7 @@
 ## Libretro API header (libretro.h) — MIT
 
 Source: libretro/libretro-common@a3194c18ba65ef89734e1898a2f61403c255d368/include/libretro.h
-Bundled by RavenCore@3a32c34c5c34acafd6c7b0f0ce90eca9af031044
+Bundled by RavenCore@c5c8705aebd5200b11972304ea7188cff0487643
 
 Copyright (C) 2010-2024 The RetroArch team
 
