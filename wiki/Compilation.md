@@ -27,4 +27,4 @@ ctest --test-dir build/native-frontend --output-on-failure
 
 ## RavenCore
 
-[frontend/CMakeLists.txt](https://github.com/GhostPunishR/RavenEmu/blob/main/frontend/CMakeLists.txt) épingle RavenCore au commit `a6fa6db17de50a2906e08e4a8b41b84e7ff55c7e`, la version 0.18.0 suivie de corrections de la 3D de RavenNDS et d'un RavenNDS plus rapide, et en construit les trois cores Libretro : Game Boy Color, qui lit aussi les jeux Game Boy, Game Boy Advance et Nintendo DS. Aucun code moteur n'est copié dans RavenEmu.
+[frontend/CMakeLists.txt](https://github.com/GhostPunishR/RavenEmu/blob/main/frontend/CMakeLists.txt) épingle RavenCore au commit `3a32c34c5c34acafd6c7b0f0ce90eca9af031044`, la version 0.18.0 suivie de corrections de la 3D de RavenNDS et d'un RavenNDS plus rapide, et en construit les trois cores Libretro : Game Boy Color, qui lit aussi les jeux Game Boy, Game Boy Advance et Nintendo DS. Aucun code moteur n'est copié dans RavenEmu.
