@@ -5,7 +5,7 @@
 Correctif pour la Nintendo DS (règles de numérotation d'[AGENTS.md](AGENTS.md#numéros-de-version)).
 
 - **3D de la Nintendo DS** ([RavenCore #101](https://github.com/GhostPunishR/RavenCore/pull/101)) : les bords des décors, des personnages et des objets suivent ceux relevés sur une console. Des colonnes d'un point dépassaient à droite des objets, et des contours étaient troués. Sur 70 captures de console, 69 sont identiques, contre 18 avant. Une image demande 2 à 5 % de calcul en plus au cœur dans les scènes mesurées sur ordinateur.
-- **RavenCore** passe à la révision `2a30ad8`. Les cœurs Game Boy, Game Boy Color et Game Boy Advance ne changent pas. Les états instantanés pris avant cette version, toutes consoles comprises, ne se rechargent pas : enregistrez votre partie dans le jeu avant la mise à jour. Les sauvegardes ne changent pas.
+- **RavenCore** passe à la révision `c5c8705`. Les cœurs Game Boy, Game Boy Color et Game Boy Advance ne changent pas. Les états instantanés pris avant cette version, toutes consoles comprises, ne se rechargent pas : enregistrez votre partie dans le jeu avant la mise à jour. Les sauvegardes ne changent pas.
 
 ## 1.2.3 - 2026-12-24
 

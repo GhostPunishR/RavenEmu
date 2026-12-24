@@ -1977,7 +1977,7 @@ RavenCore à RavenEmu pour l'essayer, avec une catégorie DS dans la
 bibliothèque et l'icône de la console. La DS n'existait pas dans la bêta :
 c'est une nouveauté, pas un travail de parité.
 
-- **RavenCore** épinglé à `2a30ad8` (RavenCore #101, pas encore fusionnée :
+- **RavenCore** épinglé à `c5c8705` (RavenCore #101 :
   la version 0.18.0, puis l'anticrénelage de la 3D et la règle des translucides du
   même identifiant (#98), les lignes 3D selon les pentes relevées sur console
   et un cœur environ trois fois moins coûteux (#99), le mélange de la 3D
