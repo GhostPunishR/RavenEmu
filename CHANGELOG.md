@@ -1,5 +1,13 @@
 # Journal des modifications de RavenEmu
 
+## 1.2.5 - 2026-12-24
+
+Correctif pour la Nintendo DS (règles de numérotation d'[AGENTS.md](AGENTS.md#numéros-de-version)).
+
+- **3D de la Nintendo DS** ([RavenCore #102](https://github.com/GhostPunishR/RavenCore/pull/102)) : un jeu peut demander si un objet est à l'écran avant de le dessiner. Le cœur répondait toujours oui ; il répond maintenant juste, et les objets hors champ ne sont plus calculés. Dans Pokémon Argent SoulSilver, cela concerne 40 à 70 % des demandes au village, sur la route et au laboratoire.
+- **Nintendo DS plus légère** : avec une boucle des processeurs plus directe, le fil principal du cœur prend environ 8 % de temps en moins sur cinq scènes de ce jeu, mesurées sur ordinateur. Le gain n'est pas mesuré sur téléphone.
+- **RavenCore** passe à la révision `bdcc89d`. Les cœurs Game Boy, Game Boy Color et Game Boy Advance ne changent pas. Les états instantanés pris avant cette version, toutes consoles comprises, ne se rechargent pas : enregistrez votre partie dans le jeu avant la mise à jour. Les sauvegardes ne changent pas.
+
 ## 1.2.4 - 2026-12-24
 
 Correctif pour la Nintendo DS (règles de numérotation d'[AGENTS.md](AGENTS.md#numéros-de-version)).
