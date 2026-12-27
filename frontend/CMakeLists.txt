@@ -1,15 +1,15 @@
 cmake_minimum_required(VERSION 3.22.1)
 project(RavenEmuNativeFrontend LANGUAGES C CXX)
 
-# RavenCore pinned by full commit SHA: the merge of RavenCore #101, 0.18.0 with
-# a faster RavenNDS and the fixes of its 3D and sound. RavenNDS, its Nintendo
-# DS core (preview), comes beside the Game Boy Color's, which runs the Game
-# Boy's games too, and the Game Boy Advance's. States of the Game Boy cores
-# taken before (formats 10 to 12) still load.
+# RavenCore pinned by full commit SHA: the merge of RavenCore #106, 0.18.0 with
+# RavenN64, its Nintendo 64 core. RavenN64 and RavenNDS, the Nintendo DS core,
+# are previews beside the Game Boy Color's, which runs the Game Boy's games
+# too, and the Game Boy Advance's. States of the Game Boy cores taken before
+# (formats 10 to 12) still load.
 include(FetchContent)
 set(RAVENEMU_BUILD_LIBRETRO ON CACHE BOOL "" FORCE)
 set(BUILD_TESTING OFF CACHE BOOL "" FORCE)
-set(RAVEN_CORE_REVISION "bdcc89df6f55be7375f50c533bfb792b7e8ca913")
+set(RAVEN_CORE_REVISION "9936922f7b5559c98999b3ce57f43a193b26a965")
 FetchContent_Declare(ravencore
     GIT_REPOSITORY https://github.com/GhostPunishR/RavenCore.git
     GIT_TAG ${RAVEN_CORE_REVISION}
@@ -119,14 +119,16 @@ if(RAVEN_FRONTEND_TESTS AND NOT ANDROID)
              $<TARGET_FILE:raven_frontend_fake_core_lag>
              $<TARGET_FILE:raven_frontend_fake_core_lag_incomplete>)
     add_executable(raven_frontend_achievements_test tests/test_achievements.c)
-    # rcheevos too: the test hashes a DS file as RetroArch does, by its path.
+    # rcheevos too: the test hashes a mapped game as RetroArch does, by its path.
     target_link_libraries(raven_frontend_achievements_test PRIVATE raven_achievements raven_rcheevos)
-    add_dependencies(raven_frontend_achievements_test ravenemu_gbc_libretro ravenemu_nds_libretro)
+    add_dependencies(raven_frontend_achievements_test ravenemu_gbc_libretro ravenemu_nds_libretro
+        ravenemu_n64_libretro)
     if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
         target_compile_options(raven_frontend_achievements_test PRIVATE -Wall -Wextra -Wpedantic)
     endif()
     add_test(NAME raven_frontend_achievements COMMAND raven_frontend_achievements_test
-             $<TARGET_FILE:ravenemu_gbc_libretro> $<TARGET_FILE:ravenemu_nds_libretro>)
+             $<TARGET_FILE:ravenemu_gbc_libretro> $<TARGET_FILE:ravenemu_nds_libretro>
+             $<TARGET_FILE:ravenemu_n64_libretro>)
     add_executable(raven_frontend_real_core_test tests/test_real_cores.c)
     target_link_libraries(raven_frontend_real_core_test PRIVATE raven_frontend)
     add_dependencies(raven_frontend_real_core_test ravenemu_gbc_libretro ravenemu_gba_libretro)
@@ -142,4 +144,13 @@ if(RAVEN_FRONTEND_TESTS AND NOT ANDROID)
     endif()
     add_test(NAME raven_frontend_nds_core COMMAND raven_frontend_nds_core_test
         $<TARGET_FILE:ravenemu_nds_libretro>)
+    add_executable(raven_frontend_n64_core_test tests/test_n64_core.c)
+    target_link_libraries(raven_frontend_n64_core_test PRIVATE raven_frontend)
+    target_include_directories(raven_frontend_n64_core_test PRIVATE ${ravencore_SOURCE_DIR}/libretro/include)
+    add_dependencies(raven_frontend_n64_core_test ravenemu_n64_libretro)
+    if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+        target_compile_options(raven_frontend_n64_core_test PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+    add_test(NAME raven_frontend_n64_core COMMAND raven_frontend_n64_core_test
+        $<TARGET_FILE:ravenemu_n64_libretro>)
 endif()
