@@ -71,7 +71,7 @@ public final class DeltaSkinInputTest {
     @Test public void aDsSkinPutsBothScreensInItsFrameAndPressesXYLR() throws Exception {
         DeltaSkin.Representation ds = DeltaSkin.parse(DeltaSkinFixtures.dsManifest("DS"))
                 .portrait(DeltaSkin.Kind.STANDARD);
-        DeltaSkinLayout layout = DeltaSkinLayout.calculateTwoScreens(640, 1200, ds, false, 256, 384);
+        DeltaSkinLayout layout = DeltaSkinLayout.calculateWithScreens(640, 1200, ds, false, 256, 384);
         assertEquals(2.0, layout.scale, 0);
         assertEquals("Fitted whole, at the bottom", new Box(0, 64, 640, 1200), layout.panel);
         assertEquals("Its gameScreenFrame", new Box(0, 64, 640, 720), layout.gameArea);
@@ -83,14 +83,14 @@ public final class DeltaSkinInputTest {
                 "\"screens\":[{\"outputFrame\":{\"x\":0,\"y\":0,\"width\":320,\"height\":164}},"
                         + "{\"outputFrame\":{\"x\":0,\"y\":164,\"width\":320,\"height\":164}}]");
         DeltaSkin.Representation screens = DeltaSkin.parse(twoScreens).portrait(DeltaSkin.Kind.STANDARD);
-        assertEquals(layout.gameArea, DeltaSkinLayout.calculateTwoScreens(640, 1200, screens, false, 256, 384).gameArea);
+        assertEquals(layout.gameArea, DeltaSkinLayout.calculateWithScreens(640, 1200, screens, false, 256, 384).gameArea);
         // Without a frame: above the panel in portrait, over the whole skin in landscape.
         DeltaSkin.Representation bare = DeltaSkin.parse(DeltaSkinFixtures.dsManifest("DS").replace(
                 "\"gameScreenFrame\":{\"x\":0,\"y\":0,\"width\":320,\"height\":328},", ""))
                 .portrait(DeltaSkin.Kind.STANDARD);
         assertEquals(DeltaSkinLayout.calculate(640, 1400, bare.mapping, 256, 384).gameArea,
-                DeltaSkinLayout.calculateTwoScreens(640, 1400, bare, false, 256, 384).gameArea);
-        DeltaSkinLayout wide = DeltaSkinLayout.calculateTwoScreens(1200, 640, bare, true, 256, 384);
+                DeltaSkinLayout.calculateWithScreens(640, 1400, bare, false, 256, 384).gameArea);
+        DeltaSkinLayout wide = DeltaSkinLayout.calculateWithScreens(1200, 640, bare, true, 256, 384);
         assertEquals(wide.panel, wide.gameArea);
 
         DeltaSkinInput input = new DeltaSkinInput(DeltaSkin.Console.NDS, ds, layout.panel);
@@ -130,9 +130,9 @@ public final class DeltaSkinInputTest {
         both.put(DeltaSkin.Kind.STANDARD, standard);
         both.put(DeltaSkin.Kind.EDGE_TO_EDGE, edge);
         assertEquals("The other consoles' rule", DeltaSkin.Kind.STANDARD, DeltaSkinLayout.select(both.keySet(), 1080, 2154));
-        assertEquals(DeltaSkin.Kind.EDGE_TO_EDGE, DeltaSkinLayout.selectTwoScreens(both, 1080, 2154, false, 256, 384));
-        assertEquals(738.0, DeltaSkinLayout.calculateTwoScreens(1080, 2154, standard, false, 256, 384).gameScreen.width(), 0.1);
-        DeltaSkinLayout tall = DeltaSkinLayout.calculateTwoScreens(1080, 2154, edge, false, 256, 384);
+        assertEquals(DeltaSkin.Kind.EDGE_TO_EDGE, DeltaSkinLayout.selectLargestPicture(both, 1080, 2154, false, 256, 384));
+        assertEquals(738.0, DeltaSkinLayout.calculateWithScreens(1080, 2154, standard, false, 256, 384).gameScreen.width(), 0.1);
+        DeltaSkinLayout tall = DeltaSkinLayout.calculateWithScreens(1080, 2154, edge, false, 256, 384);
         assertEquals(994.6, tall.gameScreen.width(), 0.1);
         assertEquals("Fitted whole, without room above", 0, tall.panel.top, 0.001);
 
@@ -140,14 +140,14 @@ public final class DeltaSkinInputTest {
         DeltaSkin.Representation roomy = DeltaSkin.parse(standardManifest.replace(
                 "\"width\":320,\"height\":328}", "\"width\":320,\"height\":500}")).portrait(DeltaSkin.Kind.STANDARD);
         both.put(DeltaSkin.Kind.STANDARD, roomy);
-        assertEquals(DeltaSkin.Kind.STANDARD, DeltaSkinLayout.selectTwoScreens(both, 900, 1900, false, 256, 384));
+        assertEquals(DeltaSkin.Kind.STANDARD, DeltaSkinLayout.selectLargestPicture(both, 900, 1900, false, 256, 384));
         // A tie keeps the other consoles' rule; one kind or none.
         both.put(DeltaSkin.Kind.STANDARD, edge);
-        assertEquals(DeltaSkin.Kind.STANDARD, DeltaSkinLayout.selectTwoScreens(both, 900, 1684, false, 256, 384));
-        assertEquals(DeltaSkin.Kind.EDGE_TO_EDGE, DeltaSkinLayout.selectTwoScreens(both, 900, 1900, false, 256, 384));
+        assertEquals(DeltaSkin.Kind.STANDARD, DeltaSkinLayout.selectLargestPicture(both, 900, 1684, false, 256, 384));
+        assertEquals(DeltaSkin.Kind.EDGE_TO_EDGE, DeltaSkinLayout.selectLargestPicture(both, 900, 1900, false, 256, 384));
         both.remove(DeltaSkin.Kind.EDGE_TO_EDGE);
-        assertEquals(DeltaSkin.Kind.STANDARD, DeltaSkinLayout.selectTwoScreens(both, 900, 1900, false, 256, 384));
-        assertNull(DeltaSkinLayout.selectTwoScreens(new EnumMap<>(DeltaSkin.Kind.class), 900, 1900, false, 256, 384));
+        assertEquals(DeltaSkin.Kind.STANDARD, DeltaSkinLayout.selectLargestPicture(both, 900, 1900, false, 256, 384));
+        assertNull(DeltaSkinLayout.selectLargestPicture(new EnumMap<>(DeltaSkin.Kind.class), 900, 1900, false, 256, 384));
     }
 
     @Test public void touchesPressTheSkinsButtonsAsTheBetaDoes() throws Exception {
@@ -172,6 +172,27 @@ public final class DeltaSkinInputTest {
                 representation("[\"l\"]"), panel).at(370, 320).mask);
         assertEquals(NativeBridge.L, new DeltaSkinInput(DeltaSkin.Console.GBA,
                 representation("[\"l\"]"), panel).at(370, 320).mask);
+    }
+
+    /** As the classic controls: RavenN64 takes A and B as RetroPad B and Y. */
+    @Test public void anN64SkinPressesTheConsolesButtonsAndItsStickNone() throws Exception {
+        String manifest = DeltaSkinFixtures.n64Manifest("N64");
+        DeltaSkin.Representation skin = DeltaSkin.parse(manifest).portrait(DeltaSkin.Kind.STANDARD);
+        Box panel = new Box(0, 0, 320, 320);
+        DeltaSkinInput input = new DeltaSkinInput(DeltaSkin.Console.N64, skin, panel);
+        int[][] expected = {{268, 128, NativeBridge.B}, {208, 108, NativeBridge.Y}, {248, 68, NativeBridge.L2},
+                {18, 18, NativeBridge.L}, {298, 18, NativeBridge.R}, {163, 168, NativeBridge.START},
+                {238, 198, NativeBridge.SELECT}, {238, 278, NativeBridge.A}, {198, 238, NativeBridge.X},
+                {278, 238, NativeBridge.R2}, {80, 190, NativeBridge.UP}, {130, 290, NativeBridge.DOWN | NativeBridge.RIGHT}};
+        for (int[] one : expected) assertEquals(one[0] + "," + one[1], one[2], input.at(one[0], one[1]).mask);
+        assertTrue(input.at(163, 38).menu);
+        assertTrue("The stick presses nothing", input.at(80, 100).empty());
+        assertNull(input.touchScreen());
+        DeltaSkin.Representation select = DeltaSkin.parse(manifest.replace("[\"start\"]", "[\"select\"]"))
+                .portrait(DeltaSkin.Kind.STANDARD);
+        assertEquals("Not C-Up, which reaches the core as Select", 0,
+                new DeltaSkinInput(DeltaSkin.Console.N64, select, panel).at(163, 168).mask);
+        assertEquals("No Z on a GBA", 0, new DeltaSkinInput(DeltaSkin.Console.GBA, skin, panel).at(248, 68).mask);
     }
 
     @Test public void aButtonIsReleasedWithItsLastFingerAndTheMenuOpensOnce() throws Exception {

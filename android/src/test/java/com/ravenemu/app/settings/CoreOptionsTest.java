@@ -103,6 +103,17 @@ public final class CoreOptionsTest {
         }
     }
 
+    /** Swapped during the game, as on the console. */
+    @Test public void theN64ControllerHoldsTheChosenAccessory() {
+        PlaybackSettings image = PlaybackSettings.DEFAULTS;
+        assertArrayEquals(new String[]{"ravenemu_n64_accessory_1", "controller_pak"},
+                CoreOptions.atLoad("n64", null, image, CONSOLE, CARTRIDGE, true));
+        assertArrayEquals(new String[]{"ravenemu_n64_accessory_1", "rumble_pak"}, CoreOptions.live("n64", image,
+                CONSOLE.withN64Accessory(ConsoleSettings.RUMBLE_PAK), CARTRIDGE));
+        assertEquals("none", option(CoreOptions.live("n64", image,
+                CONSOLE.withN64Accessory(ConsoleSettings.NO_ACCESSORY), CARTRIDGE), "ravenemu_n64_accessory_1"));
+    }
+
     @Test public void anUnknownCoreGetsNoOption() {
         assertEquals(0, CoreOptions.atLoad("nes", null, PlaybackSettings.DEFAULTS, CONSOLE, CARTRIDGE, true).length);
         assertEquals("The retired Game Boy core gets nothing either", 0,

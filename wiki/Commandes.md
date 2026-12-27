@@ -9,14 +9,19 @@ Cette page décrit le lecteur de l'application Android native.
 | Game Boy et Game Boy Color | Croix directionnelle, A, B, Start et Select |
 | Game Boy Advance | Les mêmes commandes, avec L et R |
 | Nintendo DS | Croix, A, B, X et Y en losange, L, R, Start, Select et l'écran du bas tactile |
+| Nintendo 64 | Stick analogique, croix, A, B, les quatre boutons C, Z, L, R et Start |
 
 La croix prend en charge le glissement et les diagonales. Les boutons sont relâchés quand le lecteur est fermé ou que l'application passe en arrière-plan.
 
 En Nintendo DS, l'écran du bas de l'image répond au doigt comme le stylet : un doigt le touche pendant qu'un autre tient la croix ou un bouton. Le toucher est relâché quand le jeu est en pause ou que les commandes sont déplacées. Une manette Android envoie aussi X et Y. Un skin `.deltaskin` de DS, choisi dans **Paramètres → Interface**, remplace ces commandes : son écran tactile répond au doigt de la même façon.
 
-En portrait, le bouton **Menu** est seul au centre d'une rangée au-dessus de la croix et de A/B, pour les trois consoles : entre L et R en Game Boy Advance.
+En Nintendo 64, le stick suit le doigt : plus il s'éloigne du centre, plus le stick s'incline, et l'inclinaison est complète un peu avant le bord de l'anneau. Un doigt posé dessus peut en sortir sans le lâcher ; il revient au centre quand on le lève. En glissant d'un bouton C à son voisin, on appuie un instant sur les deux. Les commandes de cette console ont leur propre disposition : les déplacer ne change rien aux autres consoles.
+
+En portrait, le bouton **Menu** est au centre d'une rangée au-dessus des autres commandes : seul en Game Boy, entre L et R sur les autres consoles.
 
 En paysage, la disposition suit les overlays tactiles de RetroArch : la croix et A/B, plus grands, sont un peu sous le milieu des colonnes à gauche et à droite de l'image, là où reposent les pouces, B plus bas et à gauche de A ; L et R dans les coins du haut ; Select et Start sous l'image ; le bouton **Menu** dans le coin en bas à droite. Le centre reste à l'image, qui s'arrête aux colonnes. La taille réglée dans **Paramètres → Interface** élargit ou resserre les colonnes.
+
+En Nintendo 64, chaque colonne porte deux commandes : la croix au-dessus du stick à gauche, les boutons C au-dessus de A/B à droite. En portrait, le stick et A/B sont en haut, la croix et les boutons C en dessous. Z et L sont dans le coin en haut à gauche, R en haut à droite. Un skin `.deltaskin` de Nintendo 64, choisi dans **Paramètres → Interface**, remplace ces commandes.
 
 Avec ces commandes, le bandeau n'a pas de **⋮** : il ne revient qu'avec un skin qui n'a pas son propre bouton menu. Le bandeau donne le nom du jeu, sans l'extension du fichier ni les mentions de région ou de version (« Dragon Warrior III (USA).gbc » devient « Dragon Warrior III »).
 
@@ -54,6 +59,17 @@ Comme sur la console, l'inclinaison a pour repère la gravité : posé à plat, 
 ## Manettes et skins
 
 Le lecteur accepte les touches et axes des manettes Android avec un mappage par défaut. L'utilisation d'une manette masque les commandes tactiles ; toucher l'écran les réaffiche. Aucun éditeur complet de mappage n'est annoncé.
+
+En Nintendo 64, les boutons de la manette suivent leur place, et ses deux sticks restent analogiques :
+
+| Nintendo 64 | Manette Android |
+|---|---|
+| Stick | Stick gauche |
+| Croix | Croix |
+| A et B | Bouton du bas (A) et bouton de gauche (X) |
+| Z, L et R | Gâchette gauche, L1 et R1 |
+| Boutons C | Stick droit ; ou Select (haut), bouton de droite B (bas), bouton du haut Y (gauche), gâchette droite (droite) |
+| Start | Start |
 
 L'import, la sélection et le rendu portrait des skins `.deltaskin` sont intégrés. Voir [Skins de contrôleur](https://github.com/GhostPunishR/RavenEmu/blob/main/wiki/Skins-de-controleur.md).
 

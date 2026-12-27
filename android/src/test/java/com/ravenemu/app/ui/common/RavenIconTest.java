@@ -71,6 +71,20 @@ public final class RavenIconTest {
         assertEquals(RavenIcon.Glyph.GBC, RavenIcon.console("gbc"));
         assertEquals(RavenIcon.Glyph.GBA, RavenIcon.console("gba"));
         assertEquals(RavenIcon.Glyph.NDS, RavenIcon.console("nds"));
+        assertEquals(RavenIcon.Glyph.N64, RavenIcon.console("n64"));
+    }
+
+    @Test public void theNintendo64PadHasThreeGripsAndItsStickInTheMiddle() {
+        Bitmap bitmap = draw(RavenIcon.Glyph.N64, ACCENT);
+        // The grid's (12, 11.4): the stick. Below the body, at y 17: the three
+        // grips' lines, and nothing between them.
+        assertEquals(ACCENT, bitmap.getPixel(32, 31));
+        assertEquals(ACCENT, bitmap.getPixel(8 + 5, 8 + 33));
+        assertEquals(ACCENT, bitmap.getPixel(8 + 19, 8 + 34));
+        assertEquals(ACCENT, bitmap.getPixel(8 + 43, 8 + 33));
+        assertEquals(0, Color.alpha(bitmap.getPixel(8 + 16, 8 + 40)));
+        assertEquals(0, Color.alpha(bitmap.getPixel(8 + 32, 8 + 40)));
+        bitmap.recycle();
     }
 
     @Test public void aRadioMarkIsFilledOnlyWhenChosenAndTheTintFollows() {

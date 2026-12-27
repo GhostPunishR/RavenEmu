@@ -27,8 +27,8 @@ import java.util.concurrent.Executors;
  * skin's PDF as it is, at the bottom of the area in portrait, fitted whole in
  * landscape (the beta had none), and only a faint mark over what is pressed;
  * never a RavenEmu button. On a DS skin, the finger that lands on its touch
- * screen is the stylus until it lifts. The page is drawn off the UI
- * thread; until then, or when it fails, the view shows nothing and takes no
+ * screen is the stylus until it lifts; on a Nintendo 64 one, the finger on
+ * its stick tilts it (DeltaSkinStick). The page is drawn off the UI thread; until then, or when it fails, the view shows nothing and takes no
  * touch. The listener places the picture in the game's area. UI thread. */
 final class DeltaSkinView extends View {
     interface Listener {
@@ -36,6 +36,8 @@ final class DeltaSkinView extends View {
         void onMenu();
         /** The DS's stylus, at fractions of the whole picture (its lower half), or lifted. */
         void onTouch(boolean down, float x, float y);
+        /** The Nintendo 64's stick, -1 to 1 from left to right and from top to bottom. */
+        void onStick(float x, float y);
         /** The skin is drawn: the picture goes in the layout's game area. */
         void onReady(DeltaSkinLayout layout);
         void onError(DeltaSkinException.Code code);
@@ -66,6 +68,9 @@ final class DeltaSkinView extends View {
     /** The DS skin's touch screen on the view, and the finger on it; -1 for none. */
     private DeltaSkinLayout.Box touchScreen;
     private int stylus = -1;
+    /** The Nintendo 64 skin's analog stick and its image, null without one. */
+    private DeltaSkinStick stick;
+    private Bitmap stickImage;
     /** The representation shown has a "menu" item: the bar needs no ⋮. */
     private boolean menuInput;
     private Bitmap page;
@@ -109,6 +114,8 @@ final class DeltaSkinView extends View {
         layout = null;
         input = null;
         touchScreen = null;
+        stick = null;
+        stickImage = null;
         ready = false;
         setVisibility(value == null ? GONE : INVISIBLE);
         if (value != null) update();
@@ -121,9 +128,10 @@ final class DeltaSkinView extends View {
     DeltaSkinLayout layout() { return layout; }
     boolean hasMenu() { return menuInput; }
 
-    /** Pause, focus loss and detachment never leave a button held, nor the stylus. */
+    /** Pause, focus loss and detachment never leave a button held, nor the stylus or the stick. */
     void releaseAll() {
         lift();
+        if (stick != null) stick.release();
         pointers.clear();
         fingers.releaseAll();
         active = Collections.emptySet();
@@ -166,6 +174,8 @@ final class DeltaSkinView extends View {
         }
         canvas.drawBitmap(page, null, destination, null);
         if (clip) canvas.restore();
+        feedback(1f);
+        if (stick != null) stick.draw(canvas, stickImage, feedbackFill, feedbackLine);
         for (DeltaSkinInput.Target target : active) mark(canvas, target, 1f);
         if (!fading.isEmpty()) {
             float alpha = 1f - (SystemClock.uptimeMillis() - fadeStarted) / (float) FADE_MILLIS;
@@ -181,13 +191,18 @@ final class DeltaSkinView extends View {
         switch (event.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
             case MotionEvent.ACTION_POINTER_DOWN: {
-                // A new gesture: no stylus of an earlier one is still down.
-                if (event.getActionMasked() == MotionEvent.ACTION_DOWN) lift();
+                // A new gesture: no stylus or stick of an earlier one is still held.
+                if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
+                    lift();
+                    if (stick != null) stick.release();
+                }
                 int index = event.getActionIndex();
                 float x = event.getX(index), y = event.getY(index);
                 if (stylus == -1 && touchScreen != null && touchScreen.contains(x, y)) {
                     stylus = event.getPointerId(index);
                     touch(x, y);
+                } else if (stick != null && stick.take(event.getPointerId(index), x, y, input)) {
+                    if (haptics) performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
                 } else press(event.getPointerId(index), x, y);
                 if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
                 break;
@@ -195,6 +210,7 @@ final class DeltaSkinView extends View {
             case MotionEvent.ACTION_MOVE:
                 for (int i = 0; i < event.getPointerCount(); i++) {
                     if (event.getPointerId(i) == stylus) touch(event.getX(i), event.getY(i));
+                    else if (stick != null && stick.heldBy(event.getPointerId(i))) stick.move(event.getX(i), event.getY(i));
                     else press(event.getPointerId(i), event.getX(i), event.getY(i));
                 }
                 break;
@@ -203,6 +219,10 @@ final class DeltaSkinView extends View {
                 int pointer = event.getPointerId(event.getActionIndex());
                 if (pointer == stylus) {
                     lift();
+                    break;
+                }
+                if (stick != null && stick.heldBy(pointer)) {
+                    stick.release();
                     break;
                 }
                 pointers.remove(pointer);
@@ -260,9 +280,13 @@ final class DeltaSkinView extends View {
         invalidate();
     }
 
-    private void mark(Canvas canvas, DeltaSkinInput.Target target, float alpha) {
+    private void feedback(float alpha) {
         feedbackFill.setAlpha(Math.round(48 * alpha));
         feedbackLine.setAlpha(Math.round(90 * alpha));
+    }
+
+    private void mark(Canvas canvas, DeltaSkinInput.Target target, float alpha) {
+        feedback(alpha);
         mark.set((float) target.box.left, (float) target.box.top, (float) target.box.right, (float) target.box.bottom);
         canvas.drawRoundRect(mark, 4, 4, feedbackFill);
         canvas.drawRoundRect(mark, 4, 4, feedbackLine);
@@ -279,8 +303,8 @@ final class DeltaSkinView extends View {
             return;
         }
         DeltaSkins.Asset chosenAsset = assets.get(chosen);
-        DeltaSkinLayout next = config.console == Console.NDS
-                ? DeltaSkinLayout.calculateTwoScreens(getWidth(), getHeight(), chosenAsset.representation, landscape,
+        DeltaSkinLayout next = placesItsPicture(config.console)
+                ? DeltaSkinLayout.calculateWithScreens(getWidth(), getHeight(), chosenAsset.representation, landscape,
                         config.screenWidth, config.screenHeight)
                 : landscape
                 ? DeltaSkinLayout.calculateLandscape(getWidth(), getHeight(), chosenAsset.representation,
@@ -296,6 +320,10 @@ final class DeltaSkinView extends View {
         input = new DeltaSkinInput(config.console, chosenAsset.representation, next.panel);
         if (touchScreen != null && !touchScreen.equals(input.touchScreen())) lift();
         touchScreen = input.touchScreen();
+        if (stick != null) stick.release();
+        final DeltaSkinStick placed = DeltaSkinStick.of(config.console, chosenAsset.representation, next.panel,
+                this::stickTilted);
+        stick = placed;
         menuInput = DeltaSkinInput.hasMenu(chosenAsset.representation);
         int width = Math.max(1, (int) next.panel.width()), height = Math.max(1, (int) next.panel.height());
         if (chosen == kind && chosenAsset == asset && page != null && page.getWidth() == width
@@ -309,6 +337,7 @@ final class DeltaSkinView extends View {
         kind = chosen;
         asset = chosenAsset;
         page = null;
+        stickImage = null;
         ready = false;
         setVisibility(INVISIBLE);
         final long token = ++generation;
@@ -316,9 +345,12 @@ final class DeltaSkinView extends View {
         RENDER.execute(() -> {
             try {
                 Bitmap rendered = renderer.render(chosenAsset.pdf, config.sha256, renderKind, width, height);
+                Bitmap knob = placed == null || chosenAsset.stick == null ? null : renderer.render(chosenAsset.stick,
+                        config.sha256, renderKind, placed.imageWidth, placed.imageHeight);
                 post(() -> {
                     if (token != generation || configuration != config) return;
                     page = rendered;
+                    stickImage = knob;
                     becomeReady();
                     invalidate();
                 });
@@ -330,16 +362,28 @@ final class DeltaSkinView extends View {
         });
     }
 
+    private void stickTilted(float x, float y) {
+        listener.onStick(x, y);
+        invalidate();
+    }
+
+    /** The consoles the beta lacked: their skins may place the picture in
+     * portrait too. The others keep the beta's layout. */
+    private static boolean placesItsPicture(Console console) {
+        return console == Console.NDS || console == Console.N64;
+    }
+
     /** Wide screens take the edge-to-edge kind in landscape, tall ones in
-     * portrait; the DS the kind that shows its two screens the largest. */
+     * portrait; the DS and the Nintendo 64 the kind that shows their picture
+     * the largest. */
     private Kind choose(DeltaSkins.Configuration config, java.util.Map<Kind, DeltaSkins.Asset> assets) {
-        if (config.console != Console.NDS)
+        if (!placesItsPicture(config.console))
             return landscape ? DeltaSkinLayout.select(assets.keySet(), getHeight(), getWidth())
                     : DeltaSkinLayout.select(assets.keySet(), getWidth(), getHeight());
         java.util.Map<Kind, Representation> kinds = new java.util.EnumMap<>(Kind.class);
         for (java.util.Map.Entry<Kind, DeltaSkins.Asset> entry : assets.entrySet())
             kinds.put(entry.getKey(), entry.getValue().representation);
-        return DeltaSkinLayout.selectTwoScreens(kinds, getWidth(), getHeight(), landscape, config.screenWidth,
+        return DeltaSkinLayout.selectLargestPicture(kinds, getWidth(), getHeight(), landscape, config.screenWidth,
                 config.screenHeight);
     }
 

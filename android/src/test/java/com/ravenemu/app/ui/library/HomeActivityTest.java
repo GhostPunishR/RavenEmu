@@ -2,6 +2,8 @@ package com.ravenemu.app.ui.library;
 import com.ravenemu.app.R;
 import com.ravenemu.app.data.library.CoverRepository;
 import com.ravenemu.app.data.library.FolderImport;
+import com.ravenemu.app.data.library.N64RomImage;
+import com.ravenemu.app.data.library.NdsRomImage;
 import com.ravenemu.app.data.library.RomLibrary;
 import com.ravenemu.app.ui.common.GameDetailsSheet;
 import com.ravenemu.app.ui.common.RavenIcon;
@@ -556,6 +558,10 @@ public final class HomeActivityTest {
 
     @Test public void theToolbarSearchAndPagesUseDrawnIconsNotSymbols() throws Exception {
         seedLibrary();
+        // A console has its page once the library holds a game of it.
+        File files = RuntimeEnvironment.getApplication().getFilesDir();
+        RomLibrary.importRom(files, "Gamma.nds", new ByteArrayInputStream(NdsRomImage.of(1)));
+        RomLibrary.importRom(files, "Delta.z64", new ByteArrayInputStream(N64RomImage.of(1)));
         HomeActivity activity = open(null).get();
         View root = activity.getWindow().getDecorView();
         for (String symbol : new String[]{"⚙", "+", "⋮", "●", "⌕  Rechercher un jeu"})
@@ -566,6 +572,8 @@ public final class HomeActivityTest {
         assertEquals(RavenIcon.Glyph.ALL, glyph(described(root, "Tous les jeux")));
         assertEquals(RavenIcon.Glyph.GB, glyph(described(root, "Game Boy")));
         assertEquals(RavenIcon.Glyph.GBC, glyph(described(root, "Game Boy Color")));
+        assertEquals(RavenIcon.Glyph.NDS, glyph(described(root, "Nintendo DS")));
+        assertEquals(RavenIcon.Glyph.N64, glyph(described(root, "Nintendo 64")));
         EditText search = find(root, EditText.class);
         assertEquals("Rechercher un jeu", search.getHint().toString());
         assertTrue(search.getCompoundDrawablesRelative()[0] instanceof RavenIcon);

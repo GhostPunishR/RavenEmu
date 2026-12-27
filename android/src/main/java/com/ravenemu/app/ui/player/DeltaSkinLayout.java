@@ -14,10 +14,11 @@ import java.util.Set;
  * the skin's panel as wide as the area and at its bottom, the game's area
  * above it. Landscape (the beta had none): the whole skin fitted in the area
  * and centred, the game's area the screen frame the skin names. The Nintendo
- * DS, as in Delta: its two screens in the frame the skin names, the skin
- * fitted whole, at the bottom in portrait, in the kind that shows them the
- * largest. The picture is centred in the
- * game's area at the console's aspect. Pure geometry. */
+ * DS and the Nintendo 64, which the beta lacked, as in Delta: the picture in
+ * the frame the skin names, in portrait too, the skin fitted whole, at the
+ * bottom in portrait, in the kind that shows the picture the largest. The
+ * picture is centred in the game's area at the console's aspect. Pure
+ * geometry. */
 final class DeltaSkinLayout {
     /** A tall phone (twice as high as wide) takes the edge-to-edge representation. */
     static final double EDGE_TO_EDGE_ASPECT = 2.0;
@@ -75,18 +76,18 @@ final class DeltaSkinLayout {
         return available.contains(other) ? other : null;
     }
 
-    /** The Nintendo DS: the kind its two screens come out the largest in,
-     * fitted in this area, and select's choice when they tie or none fits.
-     * Between its system bars, a phone rarely reaches the tall aspect, yet
+    /** The Nintendo DS and the Nintendo 64: the kind their picture comes out
+     * the largest in, fitted in this area, and select's choice when they tie
+     * or none fits. On the DS, between its system bars, a phone rarely reaches the tall aspect, yet
      * the edge-to-edge kind, made for tall screens, fills more of it with
      * the two screens one above the other than the standard one. */
-    static Kind selectTwoScreens(Map<Kind, Representation> available, double width, double height,
+    static Kind selectLargestPicture(Map<Kind, Representation> available, double width, double height,
                                  boolean landscape, double screenWidth, double screenHeight) {
         Kind preferred = landscape ? select(available.keySet(), height, width) : select(available.keySet(), width, height);
         Kind largest = preferred;
         double largestArea = 0;
         for (Map.Entry<Kind, Representation> entry : available.entrySet()) {
-            DeltaSkinLayout layout = calculateTwoScreens(width, height, entry.getValue(), landscape, screenWidth,
+            DeltaSkinLayout layout = calculateWithScreens(width, height, entry.getValue(), landscape, screenWidth,
                     screenHeight);
             if (layout == null) continue;
             double area = layout.gameScreen.width() * layout.gameScreen.height();
@@ -125,11 +126,11 @@ final class DeltaSkinLayout {
         return fitted(width, height, representation, frame, false, screenWidth, screenHeight);
     }
 
-    /** The Nintendo DS: RavenCore's frame holds both screens, so the picture
-     * takes every screen the skin names, else its gameScreenFrame. Without
+    /** The Nintendo DS and the Nintendo 64: the picture takes every screen the
+     * skin names, RavenCore's DS frame holding both, else its gameScreenFrame. Without
      * either, as the other consoles: above the panel in portrait, over the
      * whole skin in landscape. Null when the skin cannot fit. */
-    static DeltaSkinLayout calculateTwoScreens(double width, double height, Representation representation,
+    static DeltaSkinLayout calculateWithScreens(double width, double height, Representation representation,
                                                boolean landscape, double screenWidth, double screenHeight) {
         Frame frame = representation.gameScreenFrame;
         if (!representation.screens.isEmpty()) {

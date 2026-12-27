@@ -194,6 +194,22 @@ public final class FolderImportTest {
         assertEquals(List.of("Alpha.gb:gb", "Démo.nds:nds"), titles);
     }
 
+    @Test public void n64GamesAreStreamedInAnyByteOrder() throws Exception {
+        FakeTree tree = new FakeTree().folder(null, "root")
+                .file("root", "Un.z64", N64RomImage.of(1))
+                .file("root", "Deux.n64", N64RomImage.ordered(N64RomImage.of(2), N64RomImage.N64))
+                .file("root", "Faux.v64", new byte[N64RomImage.SIZE])
+                .file("root", "Disque.ndd", new byte[N64RomImage.SIZE]);
+        tree.files.put("root/Géant.z64", N64RomImage.of(3));
+        tree.folders.get("root").add(new FolderImport.Child("root/Géant.z64", "Géant.z64", false,
+                RomLibrary.MAX_ROM_BYTES + 1L));
+        FolderImport.Result result = FolderImport.run(files, tree, roms -> {});
+        assertEquals(2, result.added);
+        assertEquals("No header, larger than a cartridge", 2, result.invalid);
+        assertEquals(1, result.otherFiles);
+        for (RomLibrary.Entry entry : RomLibrary.list(files)) assertEquals("n64", entry.system);
+    }
+
     @Test public void aDsGameLargerThanItsLargestCardIsNotCopied() throws Exception {
         FakeTree tree = new FakeTree().folder(null, "root");
         tree.files.put("root/Géant.nds", NdsRomImage.of(1));

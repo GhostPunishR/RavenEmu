@@ -147,7 +147,7 @@ public final class PlaybackSettingsActivityTest {
                 {"général", "émulation", "latence"},
                 {"audio", "son du jeu", "qualité du son"},
                 {"vidéo", "couleurs", "rendu", "taille et réglages"},
-                {"console", "game boy et gbc", "game boy advance"},
+                {"console", "game boy et gbc", "game boy advance", "nintendo 64"},
                 {"interface", "commandes tactiles", "cartouche"},
         };
         PlaybackSettingsActivity activity = open(null, null).get();
@@ -305,6 +305,18 @@ public final class PlaybackSettingsActivityTest {
         assertNotNull(text(activity, "Fichier du BIOS : absent"));
         assertNull(find(activity, view -> view instanceof TextView
                 && "Retirer le fichier du BIOS".contentEquals(((TextView)view).getText())));
+    }
+
+    @Test public void theNintendo64ControllersAccessoryIsChosenOnItsPage() {
+        PlaybackSettingsActivity activity = open(PlaybackSettingsActivity.CONSOLE_N64, null).get();
+        assertNotNull(choice(activity, "Controller Pak (défaut), choisi"));
+        choice(activity, "Rumble Pak").performClick();
+        assertEquals(ConsoleSettings.RUMBLE_PAK, ConsoleSettings.load(activity).n64Accessory);
+        assertNotNull(choice(activity, "Rumble Pak, choisi"));
+        choice(activity, "Aucun").performClick();
+        assertEquals(ConsoleSettings.NO_ACCESSORY, ConsoleSettings.load(activity).n64Accessory);
+        activity.onBackPressed();
+        assertNotNull(described(activity, "Ouvrir les réglages nintendo 64"));
     }
 
     @Test public void theBiosFileIsChosenCheckedAndRemoved() throws Exception {
@@ -551,13 +563,13 @@ public final class PlaybackSettingsActivityTest {
         assertNotNull(choice(activity, "Contraste élevé, choisi"));
         assertEquals(23, PlaybackSettings.load(activity).audioVolume);
 
-        ControlLayout.DEFAULT.with(1, 40, 0).save(activity, false);
-        ControlLayout.DEFAULT.with(0, 0, -60).save(activity, true);
+        ControlLayout.DEFAULT.with(1, 40, 0).save(activity, "gb", false);
+        ControlLayout.DEFAULT.with(0, 0, -60).save(activity, "gb", true);
         assertNotNull(find(activity, view -> view instanceof TextView
                 && ((TextView)view).getText().toString().contains("« Déplacer les boutons »")));
         text(activity, "Réinitialiser les commandes").performClick();
-        assertEquals("The buttons go back too", ControlLayout.DEFAULT, ControlLayout.load(activity, false));
-        assertEquals(ControlLayout.DEFAULT, ControlLayout.load(activity, true));
+        assertEquals("The buttons go back too", ControlLayout.DEFAULT, ControlLayout.load(activity, "gb", false));
+        assertEquals(ControlLayout.DEFAULT, ControlLayout.load(activity, "gb", true));
         ControlSettings restored = ControlSettings.load(activity);
         assertFalse(restored.haptics);
         assertEquals(100, restored.scale);

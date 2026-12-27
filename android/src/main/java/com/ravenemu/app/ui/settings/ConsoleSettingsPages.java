@@ -15,9 +15,11 @@ import java.io.InputStream;
 
 import static com.ravenemu.app.ui.settings.PlaybackSettingsActivity.CONSOLE_GB;
 import static com.ravenemu.app.ui.settings.PlaybackSettingsActivity.CONSOLE_GBA;
+import static com.ravenemu.app.ui.settings.PlaybackSettingsActivity.CONSOLE_N64;
 import static com.ravenemu.app.ui.settings.PlaybackSettingsActivity.PICK_BIOS;
 
-/** Settings → Console: the Game Boy's colours, the GBC of a GBA and the GBA BIOS. */
+/** Settings → Console: the Game Boy's colours, the GBC of a GBA, the GBA BIOS
+ * and the Nintendo 64 controller's accessory. */
 final class ConsoleSettingsPages {
     private final PlaybackSettingsActivity activity;
     private final SettingsWidgets widgets;
@@ -38,6 +40,7 @@ final class ConsoleSettingsPages {
     void consolePage() {
         widgets.category("Game Boy et GBC", "Jeux Game Boy en couleurs et GBC d'une GBA", CONSOLE_GB, null);
         widgets.category("Game Boy Advance", "BIOS et son fichier", CONSOLE_GBA, null);
+        widgets.category("Nintendo 64", "Accessoire de la manette", CONSOLE_N64, null);
     }
 
     void consoleGameBoyPage() {
@@ -89,6 +92,19 @@ final class ConsoleSettingsPages {
                 biosChanged(null);
             }));
         }
+    }
+
+    void consoleNintendo64Page() {
+        widgets.description("Accessoire de la manette",
+                "La manette n'en tient qu'un à la fois. Le Controller Pak est la carte mémoire où certains jeux "
+                        + "gardent leurs parties ; le Rumble Pak fait vibrer le téléphone ou la manette dans les jeux "
+                        + "qui s'en servent. Changé aussitôt, même en jeu, comme sur la console : ne changez pas "
+                        + "d'accessoire pendant qu'un jeu sauvegarde.");
+        widgets.choices(new String[]{"Controller Pak (défaut)", "Rumble Pak", "Aucun"},
+                new String[]{String.valueOf(ConsoleSettings.CONTROLLER_PAK), String.valueOf(ConsoleSettings.RUMBLE_PAK),
+                        String.valueOf(ConsoleSettings.NO_ACCESSORY)},
+                String.valueOf(console.n64Accessory),
+                value -> updateConsole(console.withN64Accessory(Integer.parseInt(value))));
     }
 
     private void updateConsole(ConsoleSettings updated) {

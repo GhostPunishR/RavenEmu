@@ -5,7 +5,7 @@ RavenEmu intègre un gestionnaire de skins `.deltaskin` sur Android, dans **Para
 ## Fonctions intégrées
 
 - Import d'une archive via le sélecteur Android, validation du manifeste et des chemins, limites de taille et stockage privé.
-- Sélection d'un skin pour chaque console : Game Boy et Game Boy Color partagent la leur, la Game Boy Advance et la Nintendo DS ont chacune la sienne.
+- Sélection d'un skin pour chaque console : Game Boy et Game Boy Color partagent la leur, la Game Boy Advance, la Nintendo DS et la Nintendo 64 ont chacune la sienne.
 - Rendu des représentations portrait et paysage et des commandes, avec prise en charge des images et des PDF via l'adaptateur Android.
 - Désélection et suppression ; repli sur les commandes natives si un skin ne peut plus être chargé.
 - Un skin dont l'archive n'a pas l'image paysage s'importe quand même : les commandes natives le remplacent en paysage. L'image portrait reste obligatoire.
@@ -15,6 +15,15 @@ RavenEmu intègre un gestionnaire de skins `.deltaskin` sur Android, dans **Para
 Un skin Delta de DS place les deux écrans où il les dessine, l'un au-dessus de l'autre. Le skin entier est ajusté à l'écran du téléphone, calé en bas en portrait. S'il a une version bord à bord (« edge-to-edge »), elle est prise dès que les deux écrans y sont plus grands que dans sa version standard. Comme dans Delta, un skin DS qui a son propre bouton MENU prend tout l'écran, la place de la barre du lecteur comprise : son bouton MENU ouvre le menu du jeu, et le retour d'Android ramène à la bibliothèque. X, Y, L et R sont des boutons de la DS. Sa zone tactile est l'écran du bas : le doigt qui s'y pose fait le stylet jusqu'à ce qu'il se lève, même s'il glisse hors de la zone. Il est relevé quand le jeu se met en pause.
 
 Un skin qui place les deux écrans côte à côte ou séparés les reçoit tout de même l'un au-dessus de l'autre, dans le cadre qui les entoure.
+
+## Nintendo 64
+
+À partir de la version qui suit la 1.2.5. En portrait, le skin est en bas de l'écran et le jeu au-dessus, en 4/3 ; si le skin nomme lui-même la place de l'image, elle y va. La barre du lecteur reste affichée.
+
+- Le stick suit le doigt qui s'y pose jusqu'à ce qu'il se lève, même s'il glisse sur un autre bouton. L'inclinaison est complète au bord de la zone que le skin donne au stick.
+- L'image mobile du stick doit être un PDF, comme le reste du skin. Si elle manque, le stick répond quand même, avec une simple marque sous le doigt.
+- A, B, Z, L, R, Start, la croix et les quatre boutons C sont reconnus. La console n'a pas de Select.
+- Un skin dont l'archive n'a pas l'image paysage laisse la place aux commandes de RavenEmu quand le téléphone est tourné.
 
 Un éditeur de skins n'est pas proposé ; les commandes tactiles natives, elles, se déplacent depuis le menu du jeu. Les archives et le rendu doivent être vérifiés sur appareil ; tous les skins conçus pour d'autres applications ne sont pas garantis compatibles. RavenEmu n'est ni affilié à Delta ni approuvé par ses auteurs.
 

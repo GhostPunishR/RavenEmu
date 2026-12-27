@@ -60,6 +60,14 @@ static unsigned focus_port(void) {
     return session && raven_frontend_players(session) == 2 ? link_focus : 0;
 }
 
+/* The shape the core gives its picture (a Nintendo 64's fills a 4:3
+ * television); 0, its own pixels: without a game, or half of a linked one's. */
+static double shown_aspect_ratio(void) {
+    raven_core_info info = {0};
+    return session && raven_frontend_players(session) == 1 && raven_frontend_get_info(session, &info)
+        ? info.aspect_ratio : 0.0;
+}
+
 static void on_video(const raven_video_frame *frame, void *userdata) {
     (void)userdata;
     if (!frame || !frame->pixels) return;  /* Libretro frame duplication. */
@@ -121,7 +129,9 @@ static void on_audio(const int16_t *samples, size_t count, void *userdata) {
 static int16_t on_input(unsigned port, unsigned device, unsigned index,
                         unsigned id, void *userdata) {
     (void)userdata;
-    if (port != focus_port() || index) return 0;
+    if (port != focus_port()) return 0;
+    if (device == RETRO_DEVICE_ANALOG) return raven_input_analog(&input, index, id);
+    if (index) return 0;
     if (device == RETRO_DEVICE_POINTER) return raven_input_pointer(&input, id);
     return device == RETRO_DEVICE_JOYPAD ? raven_input_pressed(&input, id) : 0;
 }
@@ -235,7 +245,8 @@ Java_com_ravenemu_app_bridge_NativeBridge_initGl(
  * any other name. */
 static int core_library(char *path, size_t size, const char *lib, const char *core) {
     int length = -1;
-    if (!strcmp(core, "gb") || !strcmp(core, "gbc") || !strcmp(core, "gba") || !strcmp(core, "nds"))
+    if (!strcmp(core, "gb") || !strcmp(core, "gbc") || !strcmp(core, "gba") || !strcmp(core, "nds") ||
+            !strcmp(core, "n64"))
         length = snprintf(path, size, "%s/libravenemu_%s_libretro.so", lib, core);
     return length > 0 && (size_t)length < size;
 }
@@ -438,6 +449,15 @@ Java_com_ravenemu_app_bridge_NativeBridge_clearButtons(
     raven_input_clear_buttons(&input);
 }
 
+/* The analog sticks, left then right: -1 to 1, down positive. */
+JNIEXPORT void JNICALL
+Java_com_ravenemu_app_bridge_NativeBridge_setSticks(
+    JNIEnv *env, jclass clazz, jfloat left_x, jfloat left_y, jfloat right_x, jfloat right_y) {
+    (void)env;
+    (void)clazz;
+    raven_input_set_sticks(&input, left_x, left_y, right_x, right_y);
+}
+
 /* The touch screen: a finger down at a fraction of the picture, or lifted. */
 JNIEXPORT void JNICALL
 Java_com_ravenemu_app_bridge_NativeBridge_setTouch(
@@ -488,6 +508,7 @@ Java_com_ravenemu_app_bridge_NativeBridge_drawFrame(
             }
         }
     }
+    raven_video_set_aspect_ratio(shown_aspect_ratio());
     raven_video_draw(image_ready ? rgba_pixels : NULL,
         (unsigned)image_width, (unsigned)image_height, image_dirty,
         surface_width, surface_height);

@@ -6,7 +6,7 @@ pilotes natifs.
 
 - `src/libretro_host.c` : charge dynamiquement un core Libretro, établit les callbacks
   de vidéo, audio et commandes, charge une ROM copiée en mémoire ou, pour les
-  gros jeux Nintendo DS, projetée depuis son fichier sans copie
+  jeux Nintendo DS et Nintendo 64, projetée depuis son fichier sans copie
   (`raven_frontend_load_rom_file`, jusqu'à 512 Mio), exécute des images,
   expose la SRAM et la sérialisation des états. Son état est dans
   `src/libretro_host.h`, privé au frontend.
@@ -18,8 +18,8 @@ pilotes natifs.
 - `include/ravenemu/` : API stable côté application (sans dépendre des
   détails de l'ABI Libretro dans les en-têtes publics).
 - `tests/` : faux cores Libretro et tests d'intégration, dont l'aller-retour
-  SRAM/save-state et le chargement des trois vrais cores.
-- `CMakeLists.txt` : reprend le SHA épinglé de RavenCore et active ses trois
+  SRAM/save-state et le chargement des quatre vrais cores.
+- `CMakeLists.txt` : reprend le SHA épinglé de RavenCore et active ses quatre
   bibliothèques Libretro ; `cmake/rcheevos.cmake` épingle rcheevos.
 
 ## Compiler et tester sur Linux
@@ -30,16 +30,19 @@ cmake --build build/native-frontend --parallel 2
 ctest --test-dir build/native-frontend --output-on-failure
 ```
 
-La compilation complète construit aussi les trois cores Libretro de RavenCore
+La compilation complète construit aussi les quatre cores Libretro de RavenCore
 (`ravenemu_gbc_libretro` pour la Game Boy Color et la Game Boy, `ravenemu_gba_libretro`,
-`ravenemu_nds_libretro` pour la Nintendo DS) et
+`ravenemu_nds_libretro` pour la Nintendo DS, `ravenemu_n64_libretro` pour la
+Nintendo 64) et
 les tests des pilotes natifs (`tests/hardware/`) et du pont JNI (`tests/jni/`).
 
 Un core est une bibliothèque partagée (`.so`) et doit être chargé par un frontend.
 Les tests vérifient les callbacks, le chargement d'une fausse ROM, en mémoire
 ou depuis un fichier (`raven_frontend_rom_file` : fichier absent, vide, trop
 grand ou refusé), et l'ouverture des vrais cores (le core Game Boy Color en
-Game Boy puis en Game Boy Color, le core GBA, et le core Nintendo DS avec un
+Game Boy puis en Game Boy Color, le core GBA, le core Nintendo 64 avec un jeu
+de 8 Kio écrit pour `raven_frontend_n64_core` : trois ordres d'octets, boutons,
+sticks, image en 4/3, code GameShark, état et sauvegarde, et le core Nintendo DS avec un
 jeu de 4 Kio généré par `raven_frontend_nds_core` : image des deux écrans,
 disposition côte à côte, écran tactile, état instantané et puce de
 sauvegarde) ; ils ne prétendent pas que le jeu fonctionne sur Android.

@@ -2,12 +2,15 @@ package com.ravenemu.app.ui.player;
 
 import android.view.InputDevice;
 import android.view.KeyEvent;
+import android.view.MotionEvent;
 import com.ravenemu.app.bridge.NativeBridge;
 
 /** The buttons held on the touch screen and on a controller, merged for the
  * core, and the controller whose motor and sensors stand in for the cartridge's. */
 final class PlayerInput {
     private final PlayerActivity activity;
+    /** The touch stick, which wins over the controller's while it is tilted. */
+    private float touchStickX, touchStickY;
 
     PlayerInput(PlayerActivity activity) {
         this.activity = activity;
@@ -18,7 +21,25 @@ final class PlayerInput {
         // Played on the screen: the phone rumbles and moves again.
         if (mask != 0) controllerUsed(null);
         activity.touchButtons = mask;
-        NativeBridge.setButtons(activity.gamepad.mask() | activity.touchButtons);
+        publish();
+    }
+
+    /** The Nintendo 64's stick on the screen. */
+    void setTouchStick(float x, float y) {
+        if (activity.disposed.get() || activity.gamePaused) return;
+        if (x != 0f || y != 0f) controllerUsed(null);
+        touchStickX = x;
+        touchStickY = y;
+        publish();
+    }
+
+    /** Every button and stick held, to the core. */
+    private void publish() {
+        GamepadMapper gamepad = activity.gamepad;
+        NativeBridge.setButtons(gamepad.mask() | activity.touchButtons);
+        boolean touch = touchStickX != 0f || touchStickY != 0f;
+        NativeBridge.setSticks(touch ? touchStickX : gamepad.leftX, touch ? touchStickY : gamepad.leftY,
+                gamepad.rightX, gamepad.rightY);
     }
 
     /** The Nintendo DS's touch screen, as the touch buttons; a lift always
@@ -32,6 +53,7 @@ final class PlayerInput {
     void releaseInput() {
         activity.gamepad.reset();
         activity.touchButtons = 0;
+        touchStickX = touchStickY = 0f;
         if (activity.gameControls != null) activity.gameControls.releaseAll();
         if (activity.skinView != null) activity.skinView.releaseAll();
         NativeBridge.clearButtons();
@@ -52,8 +74,31 @@ final class PlayerInput {
     boolean gamepadKey(int keyCode, KeyEvent event) {
         if (activity.gamePaused || !activity.gamepad.handles(keyCode)) return false;
         controllerUsed(event.getDevice());
-        if (activity.gamepad.key(keyCode, event.getAction(), event.getRepeatCount()))
-            NativeBridge.setButtons(activity.gamepad.mask() | activity.touchButtons);
+        if (activity.gamepad.key(keyCode, event.getAction(), event.getRepeatCount())) publish();
         return true;
+    }
+
+    /** A controller's sticks and triggers, and its D-pad when it comes as hat
+     * axes, as on many Bluetooth controllers, while the game runs. */
+    boolean gamepadMotion(MotionEvent event) {
+        if (activity.gamePaused || !event.isFromSource(InputDevice.SOURCE_JOYSTICK)
+                || event.getAction() != MotionEvent.ACTION_MOVE) return false;
+        controllerUsed(event.getDevice());
+        activity.gamepad.axes(event.getAxisValue(MotionEvent.AXIS_HAT_X), event.getAxisValue(MotionEvent.AXIS_HAT_Y),
+                event.getAxisValue(MotionEvent.AXIS_X), event.getAxisValue(MotionEvent.AXIS_Y));
+        // One trigger has two names, by the controller.
+        activity.gamepad.secondAxes(event.getAxisValue(MotionEvent.AXIS_Z), event.getAxisValue(MotionEvent.AXIS_RZ),
+                Math.max(event.getAxisValue(MotionEvent.AXIS_LTRIGGER), event.getAxisValue(MotionEvent.AXIS_BRAKE)),
+                Math.max(event.getAxisValue(MotionEvent.AXIS_RTRIGGER), event.getAxisValue(MotionEvent.AXIS_GAS)));
+        publish();
+        return true;
+    }
+
+    /** A controller switched off sends no last motion: its stick or hat would
+     * stay held. The touch keeps its own. */
+    void controllerRemoved(int deviceId) {
+        activity.gamepad.reset();
+        publish();
+        if (deviceId == activity.controllerId) controllerUsed(null);
     }
 }

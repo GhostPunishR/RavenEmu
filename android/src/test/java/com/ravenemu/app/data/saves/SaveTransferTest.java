@@ -139,6 +139,14 @@ public final class SaveTransferTest {
         refused(archive, "x.zip", SaveTransfer.sha256(new byte[]{3}), "Cette archive ne contient aucune sauvegarde de ce jeu.");
     }
 
+    @Test public void aNintendo64GameKeepsItsSaveInTheLibraryArchive() throws Exception {
+        String rom = SaveTransfer.sha256(new byte[]{6});
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        assertEquals(1, export(Collections.singletonList(
+                new SaveTransfer.Game("Démo.z64", "n64", rom, new byte[]{6, 4})), out));
+        assertArrayEquals(new byte[]{6, 4}, readSystem(out.toByteArray(), rom, "n64").battery);
+    }
+
     @Test public void twoGamesOfTheSameFolderNameStayApart() throws Exception {
         String first = "aaaaaaaa" + String.join("", Collections.nCopies(56, "0"));
         String second = "aaaaaaaa" + String.join("", Collections.nCopies(56, "1"));

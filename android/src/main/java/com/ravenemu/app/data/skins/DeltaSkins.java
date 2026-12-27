@@ -43,20 +43,22 @@ public final class DeltaSkins {
         }
     }
 
-    /** One representation and its PDF. */
+    /** One representation, its PDF and its analog stick's, null without one. */
     public static final class Asset {
         public final DeltaSkin.Representation representation;
-        public final File pdf;
+        public final File pdf, stick;
 
-        Asset(DeltaSkin.Representation representation, File pdf) {
+        Asset(DeltaSkin.Representation representation, File pdf, File stick) {
             this.representation = representation;
             this.pdf = pdf;
+            this.stick = stick;
         }
     }
 
     /** What the player shows for a console: the skin's PDFs, portrait and
      * landscape, and the console's own screen size for the picture: RavenCore's
-     * frame, the DS's two screens one above the other. */
+     * frame, the DS's two screens one above the other; the Nintendo 64's, of
+     * any size, fills a 4:3 television. */
     public static final class Configuration {
         public final String sha256;
         public final Console console;
@@ -73,8 +75,12 @@ public final class DeltaSkins {
             this.console = console;
             this.assets = Collections.unmodifiableMap(assets);
             this.landscape = Collections.unmodifiableMap(landscape);
-            screenWidth = console == Console.NDS ? 256 : console == Console.GBA ? 240 : 160;
-            screenHeight = console == Console.NDS ? 384 : console == Console.GBA ? 160 : 144;
+            switch (console) {
+                case GBA: screenWidth = 240; screenHeight = 160; break;
+                case NDS: screenWidth = 256; screenHeight = 384; break;
+                case N64: screenWidth = 320; screenHeight = 240; break;
+                default: screenWidth = 160; screenHeight = 144; break;
+            }
         }
 
         public Map<Kind, Asset> assets(boolean inLandscape) { return inLandscape ? landscape : assets; }
@@ -103,7 +109,9 @@ public final class DeltaSkins {
         preferences = this.context.getSharedPreferences(PlaybackSettings.PREFERENCES, Context.MODE_PRIVATE);
     }
 
+    /** The console whose skin a game wears. */
     public static Console console(String system) {
+        if ("n64".equals(system)) return Console.N64;
         if ("nds".equals(system)) return Console.NDS;
         return "gba".equals(system) ? Console.GBA : Console.GB_GBC;
     }
@@ -113,6 +121,7 @@ public final class DeltaSkins {
         switch (console) {
             case GBA: return "Game Boy Advance";
             case NDS: return "Nintendo DS";
+            case N64: return "Nintendo 64";
             default: return "Game Boy / Game Boy Color";
         }
     }
@@ -199,10 +208,12 @@ public final class DeltaSkins {
             for (Kind kind : Kind.values()) {
                 DeltaSkin.Representation representation = installed.manifest.portrait(kind);
                 File pdf = installed.pdf(kind);
-                if (representation != null && pdf != null) assets.put(kind, new Asset(representation, pdf));
+                if (representation != null && pdf != null) assets.put(kind,
+                        new Asset(representation, pdf, installed.stick(kind, false)));
                 DeltaSkin.Representation wide = installed.manifest.landscape(kind);
                 File widePdf = installed.pdf(kind, true);
-                if (wide != null && widePdf != null) landscape.put(kind, new Asset(wide, widePdf));
+                if (wide != null && widePdf != null) landscape.put(kind,
+                        new Asset(wide, widePdf, installed.stick(kind, true)));
             }
         }
         if (installed == null || assets.isEmpty()) {

@@ -6,13 +6,17 @@ import java.util.Arrays;
 import java.util.Locale;
 
 /** Where the player moved each touch control: an offset in dp from its
- * default place, one layout for portrait and one for landscape. The view
- * keeps every control inside its own bounds. */
+ * default place, one layout for portrait and one for landscape. The Nintendo
+ * 64, whose controls have other places, keeps its own two. The view keeps
+ * every control inside its own bounds. */
 public final class ControlLayout {
-    /** The controls, in the order of the offsets; X and Y are the Nintendo DS's. */
-    public static final String[] CONTROLS = {"dpad", "a", "b", "select", "start", "l", "r", "x", "y"};
-    /** Before the Nintendo DS: seven controls, the DS's X and Y at their places. */
-    private static final int FORMER_CONTROLS = 7;
+    /** The controls, in the order of the offsets; X and Y are the Nintendo DS's,
+     * the stick, Z and the C buttons the Nintendo 64's. */
+    public static final String[] CONTROLS = {"dpad", "a", "b", "select", "start", "l", "r", "x", "y",
+            "stick", "z", "c"};
+    /** Before the Nintendo DS, then before the Nintendo 64: those that follow
+     * stay at their places. */
+    private static final int BEFORE_NDS = 7, BEFORE_N64 = 9;
     public static final ControlLayout DEFAULT = new ControlLayout(new float[CONTROLS.length * 2]);
     /** Far beyond any screen: a larger stored value is not a layout. */
     private static final float LIMIT = 4000f;
@@ -36,32 +40,36 @@ public final class ControlLayout {
         return true;
     }
 
-    public static ControlLayout load(Context context, boolean landscape) {
+    /** `system`: the console played, null before a game. */
+    public static ControlLayout load(Context context, String system, boolean landscape) {
         Object stored = context.getSharedPreferences(PlaybackSettings.PREFERENCES, Context.MODE_PRIVATE)
-                .getAll().get(key(landscape));
+                .getAll().get(key(system, landscape));
         return stored instanceof String ? parse((String)stored) : DEFAULT;
     }
 
-    public void save(Context context, boolean landscape) {
+    public void save(Context context, String system, boolean landscape) {
         context.getSharedPreferences(PlaybackSettings.PREFERENCES, Context.MODE_PRIVATE).edit()
-                .putString(key(landscape), toString()).apply();
+                .putString(key(system, landscape), toString()).apply();
     }
 
-    /** Both orientations back to the original places. */
+    /** Every console and both orientations back to the original places. */
     public static void reset(Context context) {
         context.getSharedPreferences(PlaybackSettings.PREFERENCES, Context.MODE_PRIVATE).edit()
-                .remove(key(false)).remove(key(true)).apply();
+                .remove(key(null, false)).remove(key(null, true))
+                .remove(key("n64", false)).remove(key("n64", true)).apply();
     }
 
-    private static String key(boolean landscape) {
-        return landscape ? "controls.layout.landscape" : "controls.layout.portrait";
+    private static String key(String system, boolean landscape) {
+        return ("n64".equals(system) ? "controls.layout.n64." : "controls.layout.")
+                + (landscape ? "landscape" : "portrait");
     }
 
-    /** Two numbers per control, or the former fourteen; anything else is the
-     * default layout. */
+    /** Two numbers per control, or as many as there once were; anything else
+     * is the default layout. */
     static ControlLayout parse(String stored) {
         String[] parts = stored.split(",", -1);
-        if (parts.length != CONTROLS.length * 2 && parts.length != FORMER_CONTROLS * 2) return DEFAULT;
+        int controls = parts.length % 2 == 0 ? parts.length / 2 : 0;
+        if (controls != CONTROLS.length && controls != BEFORE_N64 && controls != BEFORE_NDS) return DEFAULT;
         float[] offsets = new float[CONTROLS.length * 2];
         try {
             for (int i = 0; i < parts.length; i++) {

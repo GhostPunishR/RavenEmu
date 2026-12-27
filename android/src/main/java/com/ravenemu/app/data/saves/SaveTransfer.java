@@ -118,7 +118,8 @@ public final class SaveTransfer {
     }
 
     private static boolean validSystem(String system) {
-        return "gb".equals(system) || "gbc".equals(system) || "gba".equals(system) || "nds".equals(system);
+        return "gb".equals(system) || "gbc".equals(system) || "gba".equals(system) || "nds".equals(system)
+                || "n64".equals(system);
     }
 
     /** Readable and unique: the ROM's name, then the start of its SHA-256. */

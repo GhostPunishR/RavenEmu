@@ -7,7 +7,7 @@ import java.util.List;
 /** Two games of the library on one phone, joined by a virtual link cable,
  * after the beta's LinkCable: a Game Boy and a Game Boy Color in any mix, or
  * two Game Boy Advance. A game is never linked to itself: a cartridge has only
- * one save. A Nintendo DS game has no cable. Free of Android types. */
+ * one save. A Nintendo DS or Nintendo 64 game has no cable. Free of Android types. */
 public final class LinkCable {
     private LinkCable() {}
 

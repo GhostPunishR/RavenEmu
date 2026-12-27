@@ -20,6 +20,11 @@ void raven_video_set_options(int integer_scale, int brightness, int contrast);
 #define RAVEN_VIDEO_EFFECT_LCD 2    /* a handheld LCD's grid */
 void raven_video_set_effect(int effect);
 
+/* Width over height as shown, for a console whose pixels are not square (the
+ * Nintendo 64's television); 0, the picture's own. Kept until the next call;
+ * GL owner only, no immediate GL calls. */
+void raven_video_set_aspect_ratio(double ratio);
+
 /* rgba is tightly packed, top-first RGBA8888, with width*height*4 bytes.
  * dirty announces new CPU pixels; identical frames still redraw but do not
  * upload. Allocation/upload failures retain a retry even after dirty clears.

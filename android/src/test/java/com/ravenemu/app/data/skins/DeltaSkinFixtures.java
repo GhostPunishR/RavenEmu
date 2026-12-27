@@ -111,6 +111,48 @@ public final class DeltaSkinFixtures {
         return new DeltaSkinRepository(root).install(prepared, true).skin;
     }
 
+    public static final String N64_IDENTIFIER = "com.ravenemu.tests.n64-skin";
+
+    /** A Nintendo 64 skin made as Delta's, 320 × 320 under the picture: an
+     * analog stick whose moving part is its own PDF, a D-pad just below it,
+     * every button of the console, and a landscape representation whose PDF
+     * the archive lacks. */
+    public static String n64Manifest(String name) {
+        String items = "\"mappingSize\":{\"width\":320,\"height\":320},\"items\":["
+                + "{\"thumbstick\":{\"name\":\"knob.pdf\",\"width\":90,\"height\":100},\"inputs\":{\"up\":\"analogStickUp\","
+                + "\"down\":\"analogStickDown\",\"left\":\"analogStickLeft\",\"right\":\"analogStickRight\"},"
+                + "\"frame\":{\"x\":40,\"y\":60,\"width\":80,\"height\":80},"
+                + "\"extendedEdges\":{\"top\":20,\"bottom\":60,\"left\":20,\"right\":20}},"
+                + "{\"inputs\":{\"up\":\"up\",\"down\":\"down\",\"left\":\"left\",\"right\":\"right\"},"
+                + "\"frame\":{\"x\":20,\"y\":180,\"width\":120,\"height\":120}}";
+        String[] buttons = {"a", "b", "z", "l", "r", "start", "menu", "cUp", "cDown", "cLeft", "cRight"};
+        int[][] places = {{250, 110}, {190, 90}, {230, 50}, {0, 0}, {280, 0}, {145, 150}, {145, 20}, {220, 180}, {220, 260},
+                {180, 220}, {260, 220}};
+        StringBuilder all = new StringBuilder(items);
+        for (int i = 0; i < buttons.length; i++)
+            all.append(",{\"inputs\":[\"").append(buttons[i]).append("\"],\"frame\":{\"x\":").append(places[i][0])
+                    .append(",\"y\":").append(places[i][1]).append(",\"width\":36,\"height\":36}}");
+        return "{\"name\":\"" + name + "\",\"identifier\":\"" + N64_IDENTIFIER + "\",\"gameTypeIdentifier\":\""
+                + DeltaSkin.Console.N64.gameType + "\",\"debug\":false,\"representations\":{\"iphone\":{\"standard\":{"
+                + "\"portrait\":{\"assets\":{\"resizable\":\"n64.pdf\"}," + all + "]},"
+                + "\"landscape\":{\"assets\":{\"resizable\":\"absent.pdf\"}," + all + "]}}}}}";
+    }
+
+    public static Map<String, byte[]> n64Skin(String name) {
+        Map<String, byte[]> entries = new LinkedHashMap<>();
+        entries.put("knob.pdf", pdf(1, 90, 100));
+        entries.put("n64.pdf", pdf(1, 1000, 1000));
+        entries.put("info.json", n64Manifest(name).getBytes(StandardCharsets.UTF_8));
+        return entries;
+    }
+
+    /** An installed Nintendo 64 skin. */
+    public static DeltaSkinRepository.Installed installN64(File root, File work, String name) throws Exception {
+        File archive = zip(work, name.replace(' ', '_') + "-n64.deltaskin", n64Skin(name));
+        DeltaSkinArchive.Prepared prepared = new DeltaSkinArchive(root, INSPECTOR).prepare(archive, archive.getName());
+        return new DeltaSkinRepository(root).install(prepared, true).skin;
+    }
+
     static String representation(String pdf) {
         return "{\"assets\":{\"resizable\":\"" + pdf + "\"},\"mappingSize\":{\"width\":400,\"height\":300},"
                 + "\"extendedEdges\":{\"top\":5,\"bottom\":5,\"left\":5,\"right\":5},\"items\":["

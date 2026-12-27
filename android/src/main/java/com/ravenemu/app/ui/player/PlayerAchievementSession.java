@@ -74,7 +74,7 @@ final class PlayerAchievementSession {
             final boolean restartGame = account != null && HardcorePolicy.enabled(hardcore)
                     && (previous == null || !previous.endsWith("\ntrue"));
             byte[] rom = null;
-            // A DS game is never read here: the native side hashes the file it mapped.
+            // A DS or N64 game is never read here: the native side hashes the file it mapped.
             if (account != null && !RomLibrary.streamed(entry.system)) {
                 try { rom = RomLibrary.readRom(activity.getFilesDir(), entry); }
                 catch (IOException unreadable) { activity.postStatus("RetroAchievements : jeu illisible"); return; }

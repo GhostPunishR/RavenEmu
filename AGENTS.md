@@ -302,7 +302,7 @@ Ne jamais supposer qu'un outil, un accès ou une skill existe.
 
 Le frontend C est dans `frontend/`. L'application native est dans
 `android/` : écrans Java, JNI, rendu GLES2, AAudio, bibliothèque
-GB/GBC/GBA et Nintendo DS, sauvegardes, jaquettes locales, skins Delta,
+GB/GBC/GBA, Nintendo DS et Nintendo 64, sauvegardes, jaquettes locales, skins Delta,
 câble link local, codes de triche et RetroAchievements. Le câble sans fil,
 l'import des états de la bêta et la validation complète sur téléphones
 restent à faire ; la liste des écarts est tenue dans `MIGRATION_NATIVE.md`.

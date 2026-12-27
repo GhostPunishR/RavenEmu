@@ -23,6 +23,7 @@ void raven_input_clear_buttons(raven_input *input) {
     /* Do not mutate the owner's snapshot from the UI during a running frame. */
     atomic_store_explicit(&input->live, 0, memory_order_relaxed);
     atomic_store_explicit(&input->touch, 0, memory_order_relaxed);
+    atomic_store_explicit(&input->sticks, 0, memory_order_relaxed);
 }
 
 /* Libretro's pointer axis, offset by 0x8000: the core's pixel is then
@@ -43,6 +44,17 @@ void raven_input_release_touch(raven_input *input) {
     atomic_fetch_and_explicit(&input->touch, ~TOUCH_DOWN, memory_order_relaxed);
 }
 
+static uint64_t stick_axis(float value) {
+    if (!(value > -1.0f)) value = value <= -1.0f ? -1.0f : 0.0f;  /* NaN: centred. */
+    if (value > 1.0f) value = 1.0f;
+    return (uint16_t)(int16_t)(value * 32767.0f);
+}
+
+void raven_input_set_sticks(raven_input *input, float left_x, float left_y, float right_x, float right_y) {
+    atomic_store_explicit(&input->sticks, stick_axis(left_x) | (stick_axis(left_y) << 16) |
+        (stick_axis(right_x) << 32) | (stick_axis(right_y) << 48), memory_order_relaxed);
+}
+
 uint16_t raven_input_begin_frame(raven_input *input) {
     uint32_t previous = atomic_load_explicit(&input->live, memory_order_relaxed);
     while (!atomic_compare_exchange_weak_explicit(
@@ -53,6 +65,8 @@ uint16_t raven_input_begin_frame(raven_input *input) {
     input->touching = (touch & (TOUCH_DOWN | TOUCH_PENDING)) != 0;
     input->touch_x = input->touching ? (int16_t)((int32_t)(touch & 0xffff) - 0x8000) : 0;
     input->touch_y = input->touching ? (int16_t)((int32_t)((touch >> 16) & 0xffff) - 0x8000) : 0;
+    const uint64_t sticks = atomic_load_explicit(&input->sticks, memory_order_relaxed);
+    for (unsigned axis = 0; axis < 4; ++axis) input->stick_axes[axis] = (int16_t)(uint16_t)(sticks >> (16 * axis));
     return input->frame;
 }
 
@@ -68,4 +82,9 @@ int16_t raven_input_pointer(const raven_input *input, unsigned id) {
     case RETRO_DEVICE_ID_POINTER_COUNT: return input->touching;
     default: return 0;
     }
+}
+
+int16_t raven_input_analog(const raven_input *input, unsigned index, unsigned id) {
+    return index <= RETRO_DEVICE_INDEX_ANALOG_RIGHT && id <= RETRO_DEVICE_ID_ANALOG_Y
+        ? input->stick_axes[2 * index + id] : 0;
 }

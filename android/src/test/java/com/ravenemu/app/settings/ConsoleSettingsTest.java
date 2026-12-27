@@ -35,6 +35,10 @@ public final class ConsoleSettingsTest {
         assertEquals("The Nintendo DS has its own core", "nds", value.coreFor("nds"));
         assertNull(value.hardwareFor("nds"));
         assertEquals("", value.stateVariant("nds", null));
+        assertEquals("n64", value.coreFor("n64"));
+        assertNull(value.hardwareFor("n64"));
+        assertEquals("", value.stateVariant("n64", null));
+        assertEquals("The memory card some games save on", ConsoleSettings.CONTROLLER_PAK, value.n64Accessory);
         assertEquals("gb", value.hardwareFor("gb"));
         assertEquals("gbc", value.hardwareFor("gbc"));
         assertNull(value.hardwareFor("gba"));
@@ -59,27 +63,34 @@ public final class ConsoleSettingsTest {
 
     @Test public void settingsPersistAlongsideThePlaybackOnes() {
         PlaybackSettings.DEFAULTS.withAudio(false, 30).save(context);
-        new ConsoleSettings(true, 5, true, ConsoleSettings.BIOS_REAL_SKIP_INTRO).save(context);
+        new ConsoleSettings(true, 5, true, ConsoleSettings.BIOS_REAL_SKIP_INTRO, ConsoleSettings.RUMBLE_PAK)
+                .save(context);
         ConsoleSettings saved = ConsoleSettings.load(context);
         assertTrue(saved.gbInColor);
         assertEquals(5, saved.gbColors);
         assertTrue(saved.gbcOnGba);
         assertEquals(ConsoleSettings.BIOS_REAL_SKIP_INTRO, saved.gbaBios);
+        assertEquals(ConsoleSettings.RUMBLE_PAK, saved.n64Accessory);
         assertEquals("Console settings must keep the sound ones", 30, PlaybackSettings.load(context).audioVolume);
         ConsoleSettings changed = saved.withGbColors(2);
         assertTrue(changed.gbInColor);
         assertTrue(changed.gbcOnGba);
         assertEquals(ConsoleSettings.BIOS_REAL_SKIP_INTRO, changed.gbaBios);
+        assertEquals(ConsoleSettings.RUMBLE_PAK, changed.withGbaBios(ConsoleSettings.BIOS_REAL).n64Accessory);
+        assertEquals(ConsoleSettings.NO_ACCESSORY,
+                changed.withN64Accessory(ConsoleSettings.NO_ACCESSORY).withGbInColor(false).n64Accessory);
     }
 
     @Test public void malformedOrOutOfRangeValuesFallBackOnTheirOwn() {
         preferences.edit().putString("console.gb_in_color", "yes").putInt("console.gb_colors", 99)
-                .putBoolean("console.gbc_on_gba", true).putInt("console.gba_bios", -4).commit();
+                .putBoolean("console.gbc_on_gba", true).putInt("console.gba_bios", -4)
+                .putInt("console.n64_accessory", 7).commit();
         ConsoleSettings value = ConsoleSettings.load(context);
         assertFalse(value.gbInColor);
         assertEquals(ConsoleSettings.GB_COLORS.length - 1, value.gbColors);
         assertTrue(value.gbcOnGba);
         assertEquals(ConsoleSettings.BIOS_RAVENCORE, value.gbaBios);
+        assertEquals(ConsoleSettings.NO_ACCESSORY, value.n64Accessory);
     }
 
     @Test public void anotherConsoleThanTheGamesOwnAndARealBiosSetStatesApart() {

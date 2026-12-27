@@ -273,7 +273,7 @@ public final class PlayerActivityTest {
         View done = find(activity.getWindow().getDecorView(), view ->
                 view instanceof TextView && "Terminé".contentEquals(((TextView)view).getText()));
         done.performClick(); pump(activity);
-        assertTrue("The place is kept", ControlLayout.load(activity, false).dy(1) < -100f);
+        assertTrue("The place is kept", ControlLayout.load(activity, "gb", false).dy(1) < -100f);
     }
 
     @Test public void theGameWaitsWhileTheButtonsAreMovedAndTheirPlacesAreKept() throws Exception {
@@ -295,8 +295,8 @@ public final class PlayerActivityTest {
         assertFalse(controls.isEditing());
         assertFalse(done.isShown());
         assertFalse("The game goes on", FakeNative.paused);
-        assertEquals(8f, ControlLayout.load(activity, false).dx(1), 0f);
-        assertEquals(ControlLayout.DEFAULT, ControlLayout.load(activity, true));
+        assertEquals(8f, ControlLayout.load(activity, "gb", false).dx(1), 0f);
+        assertEquals(ControlLayout.DEFAULT, ControlLayout.load(activity, "gb", true));
 
         // Back while editing keeps the places too, and they come back on resume.
         openMenu(activity);
@@ -306,8 +306,8 @@ public final class PlayerActivityTest {
                 new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_BACK)));
         assertFalse(controls.isEditing());
         assertFalse(activity.isFinishing());
-        assertEquals(8f, ControlLayout.load(activity, false).dy(1), 0f);
-        ControlLayout.DEFAULT.save(activity, false);
+        assertEquals(8f, ControlLayout.load(activity, "gb", false).dy(1), 0f);
+        ControlLayout.DEFAULT.save(activity, "gb", false);
         ActivityController<PlayerActivity> controller = activities.get(activities.size() - 1);
         controller.pause(); controller.resume();
         assertEquals(ControlLayout.DEFAULT, controls.controlLayout());
@@ -610,7 +610,8 @@ public final class PlayerActivityTest {
     }
 
     @Test public void gameBoyGamesInColorRunOnTheGbcWithTheirColorsAndTheirOwnStates() throws Exception {
-        new ConsoleSettings(true, 3, true, ConsoleSettings.BIOS_RAVENCORE).save(RuntimeEnvironment.getApplication());
+        new ConsoleSettings(true, 3, true, ConsoleSettings.BIOS_RAVENCORE, ConsoleSettings.CONTROLLER_PAK)
+                .save(RuntimeEnvironment.getApplication());
         ActivityController<PlayerActivity> controller = open(null);
         PlayerActivity activity = controller.get();
         activity.onWindowFocusChanged(true); pump(activity);
@@ -634,7 +635,7 @@ public final class PlayerActivityTest {
 
     @Test public void theRealGbaBiosRunsOnlyOnceInstalledAndNamesItsStates() throws Exception {
         key = RomLibrary.importRom(files, "Libre.gba", new byte[0x200]).key;
-        new ConsoleSettings(false, 0, false, ConsoleSettings.BIOS_REAL).save(RuntimeEnvironment.getApplication());
+        ConsoleSettings.DEFAULTS.withGbaBios(ConsoleSettings.BIOS_REAL).save(RuntimeEnvironment.getApplication());
         PlayerActivity missing = loaded();
         assertEquals("gba", FakeNative.openCore);
         assertEquals("disabled", option(FakeNative.openOptions, "ravenemu_gba_bios"));

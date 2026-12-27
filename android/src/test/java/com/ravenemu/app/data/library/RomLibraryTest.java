@@ -13,6 +13,10 @@ public final class RomLibraryTest {
         assertEquals("gbc", RomLibrary.detectSystem("Pokemon.GBC"));
         assertEquals("gba", RomLibrary.detectSystem("Demo.Gba"));
         assertEquals("nds", RomLibrary.detectSystem("Demo.NDS"));
+        assertEquals("n64", RomLibrary.detectSystem("Demo.Z64"));
+        assertEquals("n64", RomLibrary.detectSystem("demo.n64"));
+        assertEquals("n64", RomLibrary.detectSystem("demo.v64"));
+        assertNull("A 64DD disk is not played yet", RomLibrary.detectSystem("disque.ndd"));
         assertNull(RomLibrary.detectSystem("danger.zip"));
         assertNull(RomLibrary.detectSystem("../not-a-game.gb.exe"));
         assertNull(RomLibrary.detectSystem(null));
@@ -36,6 +40,8 @@ public final class RomLibraryTest {
         assertEquals("Zelda", RomLibrary.displayTitle("Zelda (En,Fr,De).gbc"));
         assertEquals("Tetris", RomLibrary.displayTitle("Tetris.gb"));
         assertEquals("Démo tactile", RomLibrary.displayTitle("Démo tactile (Europe) (En,Fr).nds"));
+        assertEquals("Démo du stick", RomLibrary.displayTitle("Démo du stick (Europe) (En,Fr,De).z64"));
+        assertEquals("Démo du stick", RomLibrary.displayTitle("Démo du stick (Japan).N64"));
         assertEquals("A name the player wrote keeps its words",
                 "Zelda (Oracle des âges)", RomLibrary.displayTitle("Zelda (Oracle des âges).gbc"));
         assertEquals("Only tags: the name stays", "(USA)", RomLibrary.displayTitle("(USA).gb"));
@@ -75,12 +81,15 @@ public final class RomLibraryTest {
         assertEquals(Arrays.asList(gbc, gb, gba), entries);
     }
 
-    /** A DS game, up to 512 MiB, is streamed; the Game Boy family stays in memory. */
-    @Test public void onlyTheNintendoDsIsStreamedAndItsLimitIsItsLargestCard() {
+    /** A DS game, up to 512 MiB, and an N64 one are streamed; the Game Boy
+     * family stays in memory. */
+    @Test public void largeGamesAreStreamedAndTheirLimitIsTheirLargestCartridge() {
         assertTrue(RomLibrary.streamed("nds"));
+        assertTrue(RomLibrary.streamed("n64"));
         assertFalse(RomLibrary.streamed("gba"));
         assertFalse(RomLibrary.streamed(null));
         assertEquals(512 * 1024 * 1024, RomLibrary.maxBytes("nds"));
+        assertEquals(64 * 1024 * 1024, RomLibrary.maxBytes("n64"));
         assertEquals(RomLibrary.MAX_ROM_BYTES, RomLibrary.maxBytes("gb"));
     }
 }

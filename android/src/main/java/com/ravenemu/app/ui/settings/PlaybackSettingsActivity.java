@@ -49,6 +49,7 @@ public final class PlaybackSettingsActivity extends Activity implements RavenThe
     public static final String VIDEO_SHADER_PARAMETERS = "video/shaders/parameters";
     public static final String CONSOLE_GB = "console/gb";
     public static final String CONSOLE_GBA = "console/gba";
+    public static final String CONSOLE_N64 = "console/n64";
     public static final String INTERFACE_CONTROLS = "interface/controls";
     public static final String INTERFACE_CARTRIDGE = "interface/cartridge";
     public static final String INTERFACE_SKINS = "interface/skins";
@@ -56,12 +57,12 @@ public final class PlaybackSettingsActivity extends Activity implements RavenThe
     private static final String[] PAGES = {HOME, AUDIO, VIDEO, CONSOLE, INTERFACE, GENERAL, ABOUT,
             GENERAL_EMULATION, GENERAL_LATENCY, AUDIO_SOUND, AUDIO_QUALITY, VIDEO_COLORS, VIDEO_RENDERING,
             VIDEO_PICTURE, CONSOLE_GB, CONSOLE_GBA, INTERFACE_CONTROLS, INTERFACE_CARTRIDGE, INTERFACE_SKINS, RETRO,
-            INTERFACE_THEME, CLOUD, VIDEO_SHADERS, VIDEO_SHADER_PARAMETERS};
+            INTERFACE_THEME, CLOUD, VIDEO_SHADERS, VIDEO_SHADER_PARAMETERS, CONSOLE_N64};
     private static final String[] TITLES = {"Paramètres", "Audio", "Vidéo", "Console", "Interface",
             "Général", "À propos", "Émulation", "Latence", "Son du jeu", "Qualité du son", "Couleurs",
             "Rendu", "Taille et réglages", "Game Boy et GBC", "Game Boy Advance", "Commandes tactiles",
             "Cartouche", "Skin Delta", "RetroAchievements", "Thème", "Sauvegardes cloud", "Shaders",
-            "Paramètres du shader"};
+            "Paramètres du shader", "Nintendo 64"};
     static final int PICK_BIOS = 1;
     static final int PICK_SKIN = 2;
     static final int PICK_SHADER_ZIP = 3;
@@ -184,6 +185,7 @@ public final class PlaybackSettingsActivity extends Activity implements RavenThe
             case VIDEO_PICTURE: video.videoPicturePage(); break;
             case CONSOLE_GB: consoles.consoleGameBoyPage(); break;
             case CONSOLE_GBA: consoles.consoleAdvancePage(); break;
+            case CONSOLE_N64: consoles.consoleNintendo64Page(); break;
             case INTERFACE_CONTROLS: interfaces.interfaceControlsPage(); break;
             case INTERFACE_CARTRIDGE: interfaces.interfaceCartridgePage(); break;
             case INTERFACE_SKINS: skinPage.interfaceSkinsPage(); break;
@@ -210,7 +212,7 @@ public final class PlaybackSettingsActivity extends Activity implements RavenThe
         widgets.category("Audio", "Son du jeu, volume et qualité", AUDIO, RavenIcon.Glyph.SPEAKER);
         widgets.category("Vidéo", "Couleurs, rendu, taille, luminosité et contraste", VIDEO, RavenIcon.Glyph.MONITOR);
         // The beta drew Console with About's icon; the owner wanted its own: a handheld.
-        widgets.category("Console", "Jeux Game Boy en couleurs, GBC d'une GBA, BIOS GBA", CONSOLE, RavenIcon.Glyph.GB);
+        widgets.category("Console", "Jeux Game Boy en couleurs, GBC d'une GBA, BIOS GBA, manette N64", CONSOLE, RavenIcon.Glyph.GB);
         // The beta says "Vibrations, capteurs, commandes, retour arrière, style et
         // Skin Delta": the owner left rewind out of the native player, and the
         // Delta skins wait for their port, so neither is announced.

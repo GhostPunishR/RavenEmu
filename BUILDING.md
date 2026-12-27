@@ -37,7 +37,7 @@ ctest --test-dir build/native-frontend --output-on-failure
 
 ## Liaison RavenCore
 
-[frontend/CMakeLists.txt](frontend/CMakeLists.txt) récupère RavenCore au SHA complet d'un commit (`RAVEN_CORE_REVISION`) et en construit les cores Libretro GB, GBC et GBA. Aucun code moteur n'est copié dans ce dépôt ; publier une version de RavenCore ne change pas la révision utilisée. Le SDK rcheevos est épinglé séparément au commit `1433173220a7eaede6a9ed7a18e94117be1821e0` ([frontend/cmake/rcheevos.cmake](frontend/cmake/rcheevos.cmake)).
+[frontend/CMakeLists.txt](frontend/CMakeLists.txt) récupère RavenCore au SHA complet d'un commit (`RAVEN_CORE_REVISION`) et en construit les cores Libretro : Game Boy Color (qui lit aussi les jeux Game Boy), GBA, Nintendo DS et Nintendo 64. Aucun code moteur n'est copié dans ce dépôt ; publier une version de RavenCore ne change pas la révision utilisée. Le SDK rcheevos est épinglé séparément au commit `1433173220a7eaede6a9ed7a18e94117be1821e0` ([frontend/cmake/rcheevos.cmake](frontend/cmake/rcheevos.cmake)).
 
 Après un changement de révision, mettre à jour les licences embarquées (`android/src/main/assets/licenses/`), qui nomment le commit utilisé.
 

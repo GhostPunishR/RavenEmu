@@ -155,15 +155,16 @@ Java_com_ravenemu_app_bridge_NativeAchievements_createAccount(JNIEnv *env, jclas
 /* GL thread, once the game loaded: the player's instance, in its mode,
  * signed in with the stored token, identifying the ROM. Replaces the
  * previous one; 0 without a game, a valid console or memory. A Nintendo DS
- * game comes without bytes (rom null): its file, which the session mapped,
- * is hashed; any other console needs its bytes. */
+ * or Nintendo 64 game comes without bytes (rom null): its file, which the
+ * session mapped, is hashed; any other console needs its bytes. */
 JNIEXPORT jlong JNICALL
 Java_com_ravenemu_app_bridge_NativeAchievements_startGame(
     JNIEnv *env, jclass clazz, jbyteArray user, jbyteArray token, jint console, jbyteArray rom, jboolean hardcore) {
     (void)clazz;
     raven_bridge_achievements_close();
     raven_frontend *session = raven_bridge_session();
-    const int mapped = console == RAVEN_ACHIEVEMENTS_CONSOLE_NINTENDO_DS;
+    const int mapped = console == RAVEN_ACHIEVEMENTS_CONSOLE_NINTENDO_DS ||
+                       console == RAVEN_ACHIEVEMENTS_CONSOLE_NINTENDO_64;
     if (!session || mapped != !rom || (mapped && !raven_frontend_mapped_rom(session, NULL)) ||
         (!mapped && console != RAVEN_ACHIEVEMENTS_CONSOLE_GAMEBOY &&
             console != RAVEN_ACHIEVEMENTS_CONSOLE_GAMEBOY_COLOR &&

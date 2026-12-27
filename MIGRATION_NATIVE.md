@@ -36,7 +36,8 @@ documentation et le README sur l'application native.
   lue ni modifiée.
 - **RavenCore** épinglé à la version 0.18.0, qui ajoute RavenNDS, le cœur
   Nintendo DS, à essayer, suivie des corrections de sa 3D (RavenCore #98 et
-  #99) et d'un RavenNDS plus rapide (RavenCore #99) ;
+  #99), d'un RavenNDS plus rapide (RavenCore #99 et #102) et de RavenN64, le
+  cœur Nintendo 64, à essayer (RavenCore #103 à #106) ;
   depuis la 0.17 : son, image, HDMA et
   minutage de la Game Boy et de la Game Boy Color plus proches de la console
   (SameSuite, 51 tests sur 76 au lieu de 22 ; GBMicrotest, 355 sur 513 au
@@ -65,6 +66,8 @@ documentation et le README sur l'application native.
 - **Nintendo DS** (nouveauté, pas un écart de la bêta) : voir
   [le lot DS-1](#nintendo-ds-lot-ds-1--ravennds-dans-lapplication) pour ce
   qui reste à faire.
+- **Nintendo 64** (nouveauté elle aussi) : voir
+  [le lot N64-1](#nintendo-64-lot-n64-1--ravenn64-dans-lapplication).
 
 ## Jalons et critères d'acceptation
 
@@ -2102,6 +2105,76 @@ c'est une nouveauté, pas un travail de parité.
   dans le cadre qui les entoure. À valider sur téléphone avec de vrais skins.
 - **Jeux chiffrés** : le cœur refuse les ROM dont la zone sécurisée est
   encore chiffrée, qui demanderaient le BIOS de Nintendo.
+
+## Nintendo 64, lot N64-1 : RavenN64 dans l'application
+
+Demande du propriétaire (27 décembre 2026) : rendre le cœur Nintendo 64 de
+RavenCore disponible dans RavenEmu Android. Comme la DS, c'est une nouveauté,
+pas un travail de parité.
+
+- **RavenCore** épinglé à `9936922` (RavenCore #106). Le cœur
+  `ravenemu_n64_libretro`, écrit pour RavenCore d'après la documentation
+  matérielle publique, sans code, table ni donnée d'un autre émulateur et sans
+  BIOS, est construit, empaqueté (`libravenemu_n64_libretro.so`) et contrôlé
+  par la CI comme les trois autres. Les moteurs GB/GBC, GBA et DS ne changent
+  pas de comportement ; les états instantanés de toutes les consoles pris
+  avant ne se rechargent pas, comme à chaque nouvelle révision.
+- **Frontend C** : `raven_core_info.aspect_ratio` donne les proportions que
+  demande le cœur, au chargement puis en cours de partie
+  (`RETRO_ENVIRONMENT_SET_GEOMETRY`), et le rendu les suit. La Nintendo 64 envoie des images de plusieurs tailles, toutes
+  affichées en 4/3. Test : `raven_frontend_n64_core` (vrai cœur, jeu de 8 Kio
+  écrit pour le test : trois ordres d'octets, tous les boutons, les deux
+  sticks, code GameShark, état et sauvegarde).
+- **Pont JNI** : `setSticks` range les deux sticks dans l'entrée atomique, lue
+  au début de chaque image comme `RETRO_DEVICE_ANALOG`. RetroAchievements
+  connaît la console 2 ; rcheevos identifie le jeu depuis le fichier projeté,
+  avec la même empreinte dans les trois ordres d'octets. Un état pèse 11,7 Mo :
+  les images préventives sont coupées, avec un message si elles étaient
+  demandées.
+- **Bibliothèque** : page « Nintendo 64 » et son pictogramme, pour les fichiers
+  `.z64`, `.v64` et `.n64` jusqu'à 64 Mio, copiés en flux et vérifiés d'après
+  leur en-tête, comme un jeu DS. Deux copies du même jeu dans deux ordres
+  d'octets restent deux jeux : leur identité est l'empreinte du fichier.
+- **Lecteur** : `TouchStick` (stick analogique), `TouchCButtons` (quatre
+  boutons C) et `N64ControlsLayout` (portrait et paysage). Cette console garde
+  ses propres positions de commandes ; celles des autres ne bougent pas. À la
+  manette, les sticks restent analogiques et les boutons vont à la place qu'ils
+  ont sur RetroPad.
+- **Réglage** : Paramètres > Console > Nintendo 64, l'accessoire de la manette
+  (`ravenemu_n64_accessory_1`), appliqué aussitôt.
+- **Skins Delta** (demande du propriétaire du 27 décembre 2026, avec un skin à
+  adapter, resté hors du dépôt) : les skins
+  `com.rileytestut.delta.game.n64` sont acceptés. Quatre directions
+  `analogStick...` font un stick et non une croix (`DeltaSkinStick`) ; son image
+  mobile (`thumbstick`) est extraite sous un nom fixe
+  (`stick-standard-portrait.pdf`…), bornée à la taille du skin, et facultative.
+  L'image du jeu va dans le cadre que nomme le skin, même en portrait, sinon
+  au-dessus de lui. La barre du lecteur reste.
+- Tests : `N64ControlsTest`, `PlayerNintendo64Test`, `DeltaSkinStickTest`, et
+  des cas ajoutés à `RomMetadataTest`, `RomLibraryStreamTest`,
+  `FolderImportTest`, `SaveTransferTest`, `LinkCableTest`, `RavenIconTest`,
+  `GamepadMapperTest`, `ControlLayoutTest`, `ConsoleSettingsTest`,
+  `CoreOptionsTest`, `DeltaSkinTest`, `DeltaSkinArchiveTest` et
+  `DeltaSkinInputTest`.
+
+Écarts restants, à faire :
+
+- **Vitesse sur téléphone**, jamais mesurée : c'est le premier point à
+  vérifier. Sur un serveur, une image prend 10 à 15 ms en moyenne sur les
+  20 ms d'une trame à 50 Hz, avec des pointes à 35 ms.
+- **Validation sur téléphone** : image, son, stick, manettes, sauvegardes et
+  skins, avec des jeux libres. Aucune ROM commerciale n'est fournie ni
+  téléchargée.
+- **64DD** : ni les disques `.ndd`, ni l'IPL que le cœur demande.
+- **Transfer Pak** : le cœur le gère, l'application n'a pas d'écran pour lui
+  donner une cartouche Game Boy.
+- **Micro** (VRU) : le micro du téléphone n'est pas branché.
+- **Options par jeu** : puce de sauvegarde et Expansion Pak restent
+  automatiques.
+- **Une seule manette.**
+- **Sauvegardes d'autres émulateurs** : l'organisation du fichier diffère
+  (264 224 octets ici), sans conversion.
+- **Site** : `docs/` sera mis à jour avec la version qui apporte la console.
 
 ## Rotation du lecteur Android et session en mémoire
 

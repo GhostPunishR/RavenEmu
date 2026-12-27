@@ -162,12 +162,36 @@ static int quick_tap_lasts_one_frame(void) {
     return 1;
 }
 
+static int sticks_keep_their_place(void) {
+    raven_input input = RAVEN_INPUT_INITIALIZER;
+    raven_input_set_sticks(&input, 0.5f, -1.0f, -0.25f, 1.0f);
+    CHECK(raven_input_analog(&input, 0, 0) == 0);  /* the frame's snapshot, not the live stick */
+    for (int frame = 0; frame < 2; ++frame) {
+        raven_input_begin_frame(&input);
+        CHECK(raven_input_analog(&input, RETRO_DEVICE_INDEX_ANALOG_LEFT, RETRO_DEVICE_ID_ANALOG_X) == 16383);
+        CHECK(raven_input_analog(&input, RETRO_DEVICE_INDEX_ANALOG_LEFT, RETRO_DEVICE_ID_ANALOG_Y) == -0x7fff);
+        CHECK(raven_input_analog(&input, RETRO_DEVICE_INDEX_ANALOG_RIGHT, RETRO_DEVICE_ID_ANALOG_X) == -8191);
+        CHECK(raven_input_analog(&input, RETRO_DEVICE_INDEX_ANALOG_RIGHT, RETRO_DEVICE_ID_ANALOG_Y) == 0x7fff);
+        CHECK(raven_input_analog(&input, RETRO_DEVICE_INDEX_ANALOG_BUTTON, 0) == 0);
+        CHECK(raven_input_analog(&input, 0, 2) == 0);
+    }
+    /* Beyond the edges, the edge; no number, the centre. */
+    raven_input_set_sticks(&input, -7.0f, 3.0f, NAN, INFINITY);
+    raven_input_begin_frame(&input);
+    CHECK(raven_input_analog(&input, 0, 0) == -0x7fff && raven_input_analog(&input, 0, 1) == 0x7fff);
+    CHECK(raven_input_analog(&input, 1, 0) == 0 && raven_input_analog(&input, 1, 1) == 0x7fff);
+    raven_input_clear_buttons(&input);
+    raven_input_begin_frame(&input);
+    for (unsigned axis = 0; axis < 4; ++axis) CHECK(raven_input_analog(&input, axis / 2, axis % 2) == 0);
+    return 1;
+}
+
 int main(void) {
     if (!initial_and_invalid_buttons() || !brief_press_lasts_one_frame() ||
         !held_then_released() || !callbacks_share_one_snapshot() ||
         !combinations_keep_each_press() || !clear_discards_held_and_pending() ||
         !gba_shoulders_use_libretro_slots() || !touch_maps_the_picture() ||
-        !quick_tap_lasts_one_frame()) return 1;
-    puts("Native joypad and touch screen: 9 input scenarios passed");
+        !quick_tap_lasts_one_frame() || !sticks_keep_their_place()) return 1;
+    puts("Native joypad, touch screen and sticks: 10 input scenarios passed");
     return 0;
 }

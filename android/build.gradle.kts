@@ -80,11 +80,11 @@ android {
                 providers.gradleProperty("ravenRcheevosSource").orNull?.let {
                     arguments += "-DFETCHCONTENT_SOURCE_DIR_RCHEEVOS=${rootProject.file(it).absolutePath}"
                 }
-                // RavenCore's three Libretro cores: the Game Boy Color, which
-                // runs the Game Boy's games too, the Game Boy Advance and the
-                // Nintendo DS.
+                // RavenCore's four Libretro cores: the Game Boy Color, which
+                // runs the Game Boy's games too, the Game Boy Advance, the
+                // Nintendo DS and the Nintendo 64.
                 targets += listOf("raven_android", "ravenemu_gbc_libretro", "ravenemu_gba_libretro",
-                    "ravenemu_nds_libretro")
+                    "ravenemu_nds_libretro", "ravenemu_n64_libretro")
             }
         }
     }

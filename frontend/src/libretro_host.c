@@ -149,6 +149,75 @@ static bool keep_link_subsystem(raven_frontend *host, const struct retro_subsyst
     return true;
 }
 
+/* The picture's size or shape changed during the game, within the maximum
+ * given at load: Nintendo DS screens moved, Nintendo 64 video modes. */
+static bool keep_geometry(raven_frontend *host, const struct retro_game_geometry *shape) {
+    if (!shape) return false;
+    host->av.geometry.base_width = shape->base_width;
+    host->av.geometry.base_height = shape->base_height;
+    host->av.geometry.aspect_ratio = shape->aspect_ratio;
+    return true;
+}
+
+/* The core's messages to the player. */
+static bool message_environment(unsigned command, void *data) {
+    switch (command) {
+        case RETRO_ENVIRONMENT_GET_MESSAGE_INTERFACE_VERSION:
+            if (!data) return false;
+            *(unsigned *)data = 1;
+            return true;
+        case RETRO_ENVIRONMENT_SET_MESSAGE: {
+            const struct retro_message *message = (const struct retro_message *)data;
+            if (!message) return false;
+            keep_message(active, message->msg);
+            return true;
+        }
+        case RETRO_ENVIRONMENT_SET_MESSAGE_EXT: {
+            const struct retro_message_ext *message = (const struct retro_message_ext *)data;
+            if (!message) return false;
+            if (message->target != RETRO_MESSAGE_TARGET_LOG && message->level != RETRO_LOG_DEBUG)
+                keep_message(active, message->msg);
+            return true;
+        }
+        default:
+            return false;
+    }
+}
+
+/* The core's options, declared then read. */
+static bool option_environment(unsigned command, void *data) {
+    switch (command) {
+        case RETRO_ENVIRONMENT_GET_CORE_OPTIONS_VERSION:
+            if (!data) return false;
+            *(unsigned *)data = 2;
+            return true;
+        case RETRO_ENVIRONMENT_SET_CORE_OPTIONS_V2:
+            return raven_options_declare_v2(&active->options, (const struct retro_core_options_v2 *)data);
+        case RETRO_ENVIRONMENT_SET_CORE_OPTIONS_V2_INTL:
+            return data && raven_options_declare_v2(&active->options, ((const struct retro_core_options_v2_intl *)data)->us);
+        case RETRO_ENVIRONMENT_SET_CORE_OPTIONS:
+            return raven_options_declare_v1(&active->options, (const struct retro_core_option_definition *)data);
+        case RETRO_ENVIRONMENT_SET_CORE_OPTIONS_INTL:
+            return data && raven_options_declare_v1(&active->options, ((const struct retro_core_options_intl *)data)->us);
+        case RETRO_ENVIRONMENT_SET_VARIABLES:
+            return raven_options_declare_variables(&active->options, (const struct retro_variable *)data);
+        case RETRO_ENVIRONMENT_GET_VARIABLE_UPDATE:
+            if (!data) return false;
+            *(bool *)data = active->options_updated != 0;
+            active->options_updated = 0;
+            return true;
+        case RETRO_ENVIRONMENT_GET_VARIABLE: {
+            struct retro_variable *variable = (struct retro_variable *)data;
+            if (!variable) return false;
+            const raven_option *option = find_option(active, variable->key);
+            variable->value = option ? option->values[option->selected] : NULL;
+            return option != NULL;
+        }
+        default:
+            return false;
+    }
+}
+
 static bool environment(unsigned command, void *data) {
     if (!active) return false;
     switch (command) {
@@ -167,23 +236,6 @@ static bool environment(unsigned command, void *data) {
             struct retro_sensor_interface *sensors = (struct retro_sensor_interface *)data;
             sensors->set_sensor_state = host_sensor_state;
             sensors->get_sensor_input = host_sensor_input;
-            return true;
-        }
-        case RETRO_ENVIRONMENT_GET_MESSAGE_INTERFACE_VERSION:
-            if (!data) return false;
-            *(unsigned *)data = 1;
-            return true;
-        case RETRO_ENVIRONMENT_SET_MESSAGE: {
-            const struct retro_message *message = (const struct retro_message *)data;
-            if (!message) return false;
-            keep_message(active, message->msg);
-            return true;
-        }
-        case RETRO_ENVIRONMENT_SET_MESSAGE_EXT: {
-            const struct retro_message_ext *message = (const struct retro_message_ext *)data;
-            if (!message) return false;
-            if (message->target != RETRO_MESSAGE_TARGET_LOG && message->level != RETRO_LOG_DEBUG)
-                keep_message(active, message->msg);
             return true;
         }
         case RETRO_ENVIRONMENT_SET_PIXEL_FORMAT: {
@@ -211,34 +263,10 @@ static bool environment(unsigned command, void *data) {
             if (!data) return false;
             *(const char **)data = active->system_directory;
             return true;
-        case RETRO_ENVIRONMENT_GET_CORE_OPTIONS_VERSION:
-            if (!data) return false;
-            *(unsigned *)data = 2;
-            return true;
-        case RETRO_ENVIRONMENT_SET_CORE_OPTIONS_V2:
-            return raven_options_declare_v2(&active->options, (const struct retro_core_options_v2 *)data);
-        case RETRO_ENVIRONMENT_SET_CORE_OPTIONS_V2_INTL:
-            return data && raven_options_declare_v2(&active->options, ((const struct retro_core_options_v2_intl *)data)->us);
-        case RETRO_ENVIRONMENT_SET_CORE_OPTIONS:
-            return raven_options_declare_v1(&active->options, (const struct retro_core_option_definition *)data);
-        case RETRO_ENVIRONMENT_SET_CORE_OPTIONS_INTL:
-            return data && raven_options_declare_v1(&active->options, ((const struct retro_core_options_intl *)data)->us);
-        case RETRO_ENVIRONMENT_SET_VARIABLES:
-            return raven_options_declare_variables(&active->options, (const struct retro_variable *)data);
-        case RETRO_ENVIRONMENT_GET_VARIABLE_UPDATE:
-            if (!data) return false;
-            *(bool *)data = active->options_updated != 0;
-            active->options_updated = 0;
-            return true;
-        case RETRO_ENVIRONMENT_GET_VARIABLE: {
-            struct retro_variable *variable = (struct retro_variable *)data;
-            if (!variable) return false;
-            const raven_option *option = find_option(active, variable->key);
-            variable->value = option ? option->values[option->selected] : NULL;
-            return option != NULL;
-        }
         case RETRO_ENVIRONMENT_SET_INPUT_DESCRIPTORS:
             return true;
+        case RETRO_ENVIRONMENT_SET_GEOMETRY:
+            return keep_geometry(active, (const struct retro_game_geometry *)data);
         case RETRO_ENVIRONMENT_GET_LOG_INTERFACE:
             if (!data) return false;
             ((struct retro_log_callback *)data)->log = core_log;
@@ -266,7 +294,7 @@ static bool environment(unsigned command, void *data) {
         /* Features not yet exposed: hardware rendering, option visibility,
          * and subsystems other than "link". */
         default:
-            return false;
+            return message_environment(command, data) || option_environment(command, data);
     }
 }
 
@@ -659,6 +687,7 @@ int raven_frontend_get_info(const raven_frontend *host, raven_core_info *out) {
     out->extensions = host->system.valid_extensions;
     out->width = host->av.geometry.base_width;
     out->height = host->av.geometry.base_height;
+    out->aspect_ratio = host->av.geometry.aspect_ratio > 0.0f ? host->av.geometry.aspect_ratio : 0.0;
     out->fps = host->av.timing.fps;
     out->sample_rate = host->av.timing.sample_rate;
     return 1;

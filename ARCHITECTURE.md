@@ -35,7 +35,7 @@ L'application publiée est **RavenEmu**, identifiant `com.ravenemu` ; l'APK de d
 
 ## 1. Principes immuables
 
-1. **Moteur** : la logique d'émulation GB/GBC/GBA et Nintendo DS reste dans
+1. **Moteur** : la logique d'émulation GB/GBC/GBA, Nintendo DS et Nintendo 64 reste dans
    **RavenCore en C++20**, exposée par des cores Libretro distincts. L'hôte ne réimplémente
    jamais le CPU, les PPU, l'APU ou les détails des consoles.
 2. **Frontend** : le propriétaire d'une session d'émulation et de l'ABI
@@ -89,10 +89,10 @@ L'application publiée est **RavenEmu**, identifiant `com.ravenemu` ; l'APK de d
                                             |
                              ABI publique Libretro [C]
                                             |
-                            +---------------+---------------+
-                            |               |               |
-                      RavenCore GBC   RavenCore GBA   RavenCore NDS
-                         [C++20]         [C++20]         [C++20]
+            +---------------+---------------+---------------+
+            |               |               |               |
+      RavenCore GBC   RavenCore GBA   RavenCore NDS   RavenCore N64
+         [C++20]         [C++20]         [C++20]         [C++20]
 ```
 
 **Dépendances autorisées :** les plateformes appellent l'API C du frontend ;
@@ -117,7 +117,7 @@ mécanisme explicite de transition.
 | `android/src/main/java/` | UI Android **Java**, bibliothèque, gestion fichiers, permissions, états de navigation et cycle de vie |
 | `android/src/main/cpp/` | Pont **JNI**, rendu natif, audio AAudio, commandes et intégration des cores |
 | `android/src/main/res/` | Thème, icônes et ressources fidèles à RavenEmu ; adaptation aux densités et insets système |
-| `RavenCore` (dépôt indépendant) | Cores **C++20** adaptés à l'ABI Libretro : un seul pour la Game Boy Color et la Game Boy, le core Game Boy Color (la console émulée se choisit par jeu, option `ravenemu_gbc_hardware`), un pour la GBA, un pour la Nintendo DS (`ravenemu_nds_libretro`) ; révisions immuables et licences suivies |
+| `RavenCore` (dépôt indépendant) | Cores **C++20** adaptés à l'ABI Libretro : un seul pour la Game Boy Color et la Game Boy, le core Game Boy Color (la console émulée se choisit par jeu, option `ravenemu_gbc_hardware`), un pour la GBA, un pour la Nintendo DS (`ravenemu_nds_libretro`), un pour la Nintendo 64 (`ravenemu_n64_libretro`) ; révisions immuables et licences suivies |
 | `policy/` et `.github/workflows/` | Tests des frontières, de l'architecture, de la compilation et de la compatibilité |
 | `MIGRATION_NATIVE.md` | Historique de la migration et écarts de parité restants, **pas** une autre architecture |
 | Bêta retirée (`androidApp/`, `shared/`, `iosApp/`, `native/`) | Supprimée de `main` ; consultable au commit `de1c9cc` comme référence de design et de compatibilité, jamais comme cible |
@@ -135,7 +135,8 @@ cible est définie par la séparation des responsabilités.
 - Les commandes tactiles et manette passent par des événements ou un
   état atomique, sans bloquer le thread UI ; l'écran tactile de la DS
   aussi, lu par le core comme le pointeur Libretro (`RETRO_DEVICE_POINTER`)
-  au début de chaque image ; les accès de données
+  au début de chaque image, et les sticks de la Nintendo 64, lus comme les
+  sticks Libretro (`RETRO_DEVICE_ANALOG`) ; les accès de données
   partagées sont synchronisés. Ne pas exécuter d'E/S longues sur le
   thread GL, audio temps réel ou UI.
 - Pause, reprise, arrière-plan, changement de ROM, rotation et destruction
@@ -144,7 +145,10 @@ cible est définie par la séparation des responsabilités.
 - Le frontend gère les erreurs de core, les changements de format vidéo,
   les fréquences d'images et les taux d'échantillonnage déclarés ; ne pas
   supposer une cadence exacte de 60 Hz ni une fréquence audio universelle.
-- Le rendu natif doit respecter l'aspect et le cadrage du jeu ;
+- Le rendu natif doit respecter l'aspect et le cadrage du jeu, y compris
+  les proportions que le core demande au chargement ou en cours de partie
+  (`raven_core_info.aspect_ratio` : 4/3 en Nintendo 64, dont les images ont
+  plusieurs tailles) ;
   les menus ne doivent pas détruire l'état GL du core. Les pilotes sont
   remplaçables sans modifier RavenCore.
 
@@ -187,7 +191,7 @@ cible est définie par la séparation des responsabilités.
   plafonds de taille, détection des corruptions, écriture atomique.
   Utiliser le sélecteur de documents Android plutôt que l'accès large
   au stockage.
-- Un jeu Nintendo DS (jusqu'à 512 Mio) n'entre jamais entier en mémoire
+- Un jeu Nintendo DS (jusqu'à 512 Mio) ou Nintendo 64 (jusqu'à 64 Mio) n'entre jamais entier en mémoire
   Java : il est copié en flux dans l'espace privé pendant que son identité
   est calculée et son en-tête vérifié, puis déplacé en place. Avant chaque
   partie, son fichier est relu (taille et SHA-256) et le frontend C le
@@ -213,7 +217,9 @@ montrer dans un menu, les capacités qu'offrait la bêta :
   console et contrôles de performance/cadence. La **Nintendo DS**, ajoutée
   à la demande du propriétaire (17 décembre 2026), n'existait pas dans la
   bêta : ses écarts (disposition des écrans, réglages, câble link) sont des
-  travaux à venir, tenus dans MIGRATION_NATIVE.md.
+  travaux à venir, tenus dans MIGRATION_NATIVE.md. De même pour la
+  **Nintendo 64**, ajoutée à la demande du propriétaire (27 décembre 2026) :
+  vitesse sur téléphone, 64DD, Transfer Pak et micro restent à faire.
 - Bibliothèque, import de fichiers/dossiers pris en charge, jaquettes,
   recherche, gestion des jeux et identité des sauvegardes.
 - SRAM, save states et emplacements, import/export des sauvegardes,

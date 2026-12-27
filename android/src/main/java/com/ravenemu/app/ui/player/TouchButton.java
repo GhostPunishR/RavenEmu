@@ -6,12 +6,13 @@ import android.graphics.RectF;
 import android.graphics.Typeface;
 
 /** One console button of GameControlsView, with its label: round (A, B), a
- * slim pill (Select, Start) or a shoulder (L, R). */
+ * slim pill (Select, Start) or a shoulder (L, R, Z). */
 final class TouchButton extends TouchControl {
-    /** Round A/B, the slim Select/Start pills, the L/R shoulders. */
+    /** Round A/B, the slim Select/Start pills, the L/R/Z shoulders. */
     static final int ROUND = 0, PILL = 1, SHOULDER = 2;
     final String label;
-    final int button;
+    /** What it sends; A and B change with the console (GameControlsView.setConsole). */
+    int button;
     final int kind;
     final Paint text = new Paint(Paint.ANTI_ALIAS_FLAG);
     final RectF bounds = new RectF();

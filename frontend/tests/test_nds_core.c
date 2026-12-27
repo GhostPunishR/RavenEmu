@@ -122,6 +122,7 @@ int main(int argc, char **argv) {
     CHECK(raven_frontend_load_rom_file(host, game, "raventest.nds"));
     CHECK(raven_frontend_get_info(host, &info));
     CHECK(info.width == 256 && info.height == 384);
+    CHECK(info.aspect_ratio > 0.666 && info.aspect_ratio < 0.667);  /* square pixels */
     CHECK(info.fps > 59.8 && info.fps < 59.9);
     CHECK(info.sample_rate > 32728.0 && info.sample_rate < 32729.0);
     for (int frame = 0; frame < 3; ++frame) CHECK(raven_frontend_run_frame(host));
@@ -133,6 +134,8 @@ int main(int argc, char **argv) {
     CHECK(raven_frontend_set_option(host, "ravenemu_nds_screen_layout", "left_right"));
     CHECK(raven_frontend_run_frame(host));
     CHECK(seen.width == 512 && seen.height == 192);
+    CHECK(raven_frontend_get_info(host, &info));
+    CHECK(info.width == 512 && info.height == 192 && info.aspect_ratio > 2.66 && info.aspect_ratio < 2.67);
 
     check_state(host);
     CHECK(raven_frontend_player_battery_size(host, 0) == 1024u * 1024u);

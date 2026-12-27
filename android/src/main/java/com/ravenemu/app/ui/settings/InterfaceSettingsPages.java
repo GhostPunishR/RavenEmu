@@ -78,7 +78,8 @@ final class InterfaceSettingsPages {
                 new String[]{ControlSettings.STYLE_CLASSIC, ControlSettings.STYLE_CONTRAST}, controls.style,
                 style -> updateControls(controls.withStyle(style)));
         widgets.add(widgets.text("Pour déplacer les boutons, ouvrez le menu du jeu puis « Déplacer les boutons ». Le "
-                + "portrait et le paysage gardent chacun leur disposition.", 12, theme.muted), 8);
+                + "portrait et le paysage gardent chacun leur disposition, et la Nintendo 64 garde les siennes.", 12,
+                theme.muted), 8);
         Button reset = widgets.textButton("Réinitialiser les commandes", theme.accent);
         reset.setOnClickListener(view -> {
             updateControls(ControlSettings.DEFAULTS);

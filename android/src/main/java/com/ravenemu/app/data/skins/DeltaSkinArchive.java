@@ -26,6 +26,7 @@ import java.util.Collections;
 import java.util.Enumeration;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -130,21 +131,24 @@ public final class DeltaSkinArchive {
                 withPdf(manifest.edgeLandscape, inspection.entries)};
         final String[] keptFiles = {STANDARD_PORTRAIT_FILE, EDGE_PORTRAIT_FILE, STANDARD_LANDSCAPE_FILE,
                 EDGE_LANDSCAPE_FILE};
-        // Every kept representation's PDF is checked.
-        List<Representation> used = new ArrayList<>();
-        for (Representation representation : kept) if (representation != null) used.add(representation);
-        Set<String> referenced = new LinkedHashSet<>();
-        for (Representation representation : used) referenced.add(representation.resizable);
-        requireRoom(archive, inspection.entries, referenced);
+        // Each file kept, and its name in the archive.
+        Map<String, String> pdfs = new LinkedHashMap<>();
+        for (int i = 0; i < kept.length; i++) {
+            if (kept[i] == null) continue;
+            pdfs.put(keptFiles[i], kept[i].resizable);
+            String stick = stickPdf(kept[i], validation.console, inspection.entries);
+            if (stick != null) pdfs.put(stickFile(keptFiles[i]), stick);
+        }
+        requireRoom(archive, inspection.entries, new LinkedHashSet<>(pdfs.values()));
 
         File staging = newStaging();
         try {
             File copy = new File(staging, ARCHIVE_FILE);
             Files.copy(archive.toPath(), copy.toPath());
             write(new File(staging, MANIFEST_FILE), manifestBytes);
-            Map<String, PdfInfo> infos = extractPdfs(archive, staging, kept, keptFiles, referenced);
-            for (Representation representation : used)
-                checkAspect(infos.get(representation.resizable), representation.mapping);
+            Map<String, PdfInfo> infos = extractPdfs(archive, staging, pdfs);
+            for (Representation representation : kept)
+                if (representation != null) checkAspect(infos.get(representation.resizable), representation.mapping);
 
             DeltaSkinRepository.Metadata metadata = new DeltaSkinRepository.Metadata(
                     storageKey(manifest.identifier), manifest.identifier, validation.console, sha256(copy),
@@ -169,12 +173,26 @@ public final class DeltaSkinArchive {
 
     /** A landscape representation, or null when the archive lacks its PDF. */
     private static Representation withPdf(Representation landscape, List<ZipEntry> entries) {
-        if (landscape == null) return null;
-        for (ZipEntry entry : entries)
-            if (!entry.isDirectory() && !ignored(entry.getName()) && entry.getName().equals(landscape.resizable))
-                return landscape;
-        return null;
+        return landscape != null && contains(entries, landscape.resizable) ? landscape : null;
     }
+
+    /** The PDF of a representation's stick, or null: without it the stick
+     * still answers, and only its moving part is missing. */
+    private static String stickPdf(Representation representation, DeltaSkin.Console console, List<ZipEntry> entries) {
+        DeltaSkin.Item stick = console == DeltaSkin.Console.N64 ? representation.stick() : null;
+        if (stick == null || stick.thumbstick == null) return null;
+        String name = stick.thumbstick.name;
+        return name.toLowerCase(Locale.ROOT).endsWith(".pdf") && contains(entries, name) ? name : null;
+    }
+
+    private static boolean contains(List<ZipEntry> entries, String name) {
+        for (ZipEntry entry : entries)
+            if (!entry.isDirectory() && !ignored(entry.getName()) && entry.getName().equals(name)) return true;
+        return false;
+    }
+
+    /** The fixed name of the stick's PDF, from its representation's. */
+    static String stickFile(String page) { return "stick-" + page; }
 
     /** Every referenced PDF is in the archive, and the storage has room for the skin. */
     private void requireRoom(File archive, List<ZipEntry> entries, Set<String> referenced) throws DeltaSkinException {
@@ -202,20 +220,19 @@ public final class DeltaSkinArchive {
         return staging;
     }
 
-    /** The kept PDFs under their fixed names, the other referenced ones only
-     * checked; each PDF's page count and size, by its name in the archive. */
-    private Map<String, PdfInfo> extractPdfs(File archive, File staging, Representation[] kept, String[] keptFiles,
-                                             Set<String> referenced) throws DeltaSkinException, IOException {
+    /** The PDFs under their fixed names, each checked once; its page count and
+     * size, by its name in the archive. */
+    private Map<String, PdfInfo> extractPdfs(File archive, File staging, Map<String, String> pdfs)
+            throws DeltaSkinException, IOException {
         File assets = new File(staging, ASSETS_DIRECTORY);
         if (!assets.mkdir()) throw new DeltaSkinException(Code.STORAGE_ERROR, "Impossible de préparer les assets du skin");
         Map<String, PdfInfo> infos = new HashMap<>();
         try (ZipFile zip = new ZipFile(archive, StandardCharsets.UTF_8)) {
             // A PDF several representations share is extracted once, then copied.
             Map<String, File> extracted = new HashMap<>();
-            for (int i = 0; i < kept.length; i++) {
-                if (kept[i] == null) continue;
-                String name = kept[i].resizable;
-                File target = new File(assets, keptFiles[i]);
+            for (Map.Entry<String, String> pdf : pdfs.entrySet()) {
+                String name = pdf.getValue();
+                File target = new File(assets, pdf.getKey());
                 File first = extracted.get(name);
                 if (first != null) {
                     Files.copy(first.toPath(), target.toPath());
@@ -223,13 +240,6 @@ public final class DeltaSkinArchive {
                     infos.put(name, extract(zip, name, target));
                     extracted.put(name, target);
                 }
-            }
-            int index = 0;
-            for (String name : referenced) {
-                if (infos.containsKey(name)) continue;
-                File check = new File(staging, "validation-" + index++ + ".pdf");
-                try { infos.put(name, extract(zip, name, check)); }
-                finally { check.delete(); }
             }
         }
         return infos;
