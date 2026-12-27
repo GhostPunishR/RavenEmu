@@ -67,6 +67,8 @@ Dans le menu **⋮** du lecteur, chaque jeu dispose de **quatre emplacements**, 
 
 - Game Boy et Game Boy Color : Game Genie (`ABC-DEF-GHI` ou `ABC-DEF`) et GameShark (8 chiffres, comme `010238CD`).
 - Game Boy Advance : Codebreaker non chiffré (`XAAAAAAA YYYY`), GameShark v1/v2 et Action Replay v3 (`XXXXXXXX YYYYYYYY`) tels que l'appareil les affiche.
+- Nintendo DS : Action Replay DS (`XXXXXXXX YYYYYYYY`).
+- Nintendo 64 : GameShark et Action Replay (`XXXXXXXX YYYY`).
 - Un code de plusieurs lignes s'écrit d'un bloc. Les codes actifs s'appliquent dès l'image suivante, ne sont jamais enregistrés dans un état, et ne tournent pas en mode Hardcore.
 
 La liste est gardée dans le stockage privé de l'application, au format de RavenEmu PC (une ligne par code : `1`, nom et code séparés par des tabulations).

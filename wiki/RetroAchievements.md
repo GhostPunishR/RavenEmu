@@ -17,9 +17,9 @@ Une première connexion propre à cette application est nécessaire : le jeton d
 
 ## Console et identification
 
-L'intégration transmet au SDK la console du jeu : Game Boy, Game Boy Color, Game Boy Advance ou Nintendo DS. La ROM est utilisée **localement** pour son identification. Un jeu Nintendo DS n'est jamais chargé entier en mémoire : le SDK lit dans son fichier l'en-tête, les programmes des deux processeurs et l'icône, comme RetroArch. Un jeu modifié, une région ou une révision différente peut ne pas être reconnu. Le lancement distingue un jeu reconnu, une ROM inconnue du service, un serveur qui ne répond pas et un refus du serveur, avec sa raison.
+L'intégration transmet au SDK la console du jeu : Game Boy, Game Boy Color, Game Boy Advance, Nintendo DS ou Nintendo 64. La ROM est utilisée **localement** pour son identification. Un jeu Nintendo DS n'est jamais chargé entier en mémoire : le SDK lit dans son fichier l'en-tête, les programmes des deux processeurs et l'icône, comme RetroArch. Un jeu Nintendo 64 non plus : son fichier est lu sur place, et donne la même empreinte dans les trois ordres d'octets. Un jeu modifié, une région ou une révision différente peut ne pas être reconnu. Le lancement distingue un jeu reconnu, une ROM inconnue du service, un serveur qui ne répond pas et un refus du serveur, avec sa raison.
 
-Le SDK observe la mémoire fournie par l'API C de RavenCore ; pour la Nintendo DS, la RAM principale et la mémoire de données rapide du processeur (DTCM). Les restaurations d'état réinitialisent les conditions temporaires des succès.
+Le SDK observe la mémoire fournie par l'API C de RavenCore ; pour la Nintendo DS, la RAM principale et la mémoire de données rapide du processeur (DTCM) ; pour la Nintendo 64, ses 8 Mio de RDRAM. Les restaurations d'état réinitialisent les conditions temporaires des succès.
 
 ## Progression, défis et classements
 

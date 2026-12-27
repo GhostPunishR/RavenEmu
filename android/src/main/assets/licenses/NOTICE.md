@@ -2,7 +2,7 @@
 
 ## RavenEmu et RavenCore
 
-Copyright (C) 2026 GhostPunishR. Licence GNU Affero General Public License, version 3 (onglet « AGPLv3 »). RavenCore reste le moteur d’émulation GB, GBC, GBA et Nintendo DS. Son processeur ARM et son cœur Nintendo DS sont écrits pour RavenCore d’après la documentation publique GBATEK, sans code, table ni donnée d’un autre émulateur et sans BIOS ni firmware de Nintendo.
+Copyright (C) 2026 GhostPunishR. Licence GNU Affero General Public License, version 3 (onglet « AGPLv3 »). RavenCore reste le moteur d’émulation GB, GBC, GBA, Nintendo DS et Nintendo 64. Son processeur ARM et son cœur Nintendo DS sont écrits pour RavenCore d’après la documentation publique GBATEK, son cœur Nintendo 64 d’après la documentation matérielle publique, sans code, table ni donnée d’un autre émulateur et sans BIOS ni firmware de Nintendo.
 
 - [RavenEmu](https://github.com/GhostPunishR/RavenEmu)
 - [RavenCore](https://github.com/GhostPunishR/RavenCore)

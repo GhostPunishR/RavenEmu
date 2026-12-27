@@ -1,5 +1,17 @@
 # Journal des modifications de RavenEmu
 
+## Non publié
+
+- **Nintendo 64, à essayer** : RavenN64, le cœur Nintendo 64 de RavenCore, entre dans l'application. Il est écrit pour RavenCore d'après la documentation matérielle publique, sans BIOS à fournir. **Sa vitesse sur téléphone n'est pas encore mesurée** ; sur ordinateur il a peu de marge, et des ralentissements sont probables, même sur un modèle récent.
+  - **Bibliothèque** : une page « Nintendo 64 » et son pictogramme, pour les fichiers `.z64`, `.v64` et `.n64` jusqu'à 64 Mio.
+  - **Commandes** : un stick analogique, les quatre boutons C, Z, L, R, A, B, Start et la croix, dans une disposition que vous déplacez sans toucher à celle des autres consoles. À la manette, les deux sticks sont analogiques.
+  - **Paramètres → Console → Nintendo 64** : Controller Pak (la carte mémoire de certains jeux), Rumble Pak (la vibration) ou aucun accessoire, à changer même en jeu.
+  - **Skins Delta** : les skins `.deltaskin` de Nintendo 64, avec leur stick qui suit le doigt. Un skin sans image paysage laisse la place aux commandes de RavenEmu quand le téléphone est tourné.
+  - Image en 4/3, sauvegardes, quatre états par jeu, codes GameShark et RetroAchievements.
+  - Pas encore : les disques du 64DD, le Transfer Pak, le micro et les sauvegardes venues d'autres émulateurs. La liste est tenue dans [MIGRATION_NATIVE.md](MIGRATION_NATIVE.md#nintendo-64-lot-n64-1--ravenn64-dans-lapplication).
+- **Codes de triche** : l'aide cite aussi les formats de la Nintendo DS et de la Nintendo 64.
+- **RavenCore** passe à la révision `9936922`. Les cœurs Game Boy, Game Boy Color, Game Boy Advance et Nintendo DS ne changent pas. Les états instantanés pris avant cette version, toutes consoles comprises, ne se rechargent pas : enregistrez votre partie dans le jeu avant la mise à jour. Les sauvegardes ne changent pas.
+
 ## 1.2.5 - 2026-12-24
 
 Correctif pour la Nintendo DS (règles de numérotation d'[AGENTS.md](AGENTS.md#numéros-de-version)).

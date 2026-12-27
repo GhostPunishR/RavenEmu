@@ -1,6 +1,6 @@
 # Consoles et compatibilité
 
-L'application utilise les moteurs de [RavenCore](https://github.com/GhostPunishR/RavenCore) : un seul pour la Game Boy Color et la Game Boy, un pour la Game Boy Advance et un pour la Nintendo DS, chargés comme cores Libretro et récupérés à une **révision épinglée** dans la [configuration du frontend](https://github.com/GhostPunishR/RavenEmu/blob/main/frontend/CMakeLists.txt).
+L'application utilise les moteurs de [RavenCore](https://github.com/GhostPunishR/RavenCore) : un seul pour la Game Boy Color et la Game Boy, un pour la Game Boy Advance, un pour la Nintendo DS et un pour la Nintendo 64, chargés comme cores Libretro et récupérés à une **révision épinglée** dans la [configuration du frontend](https://github.com/GhostPunishR/RavenEmu/blob/main/frontend/CMakeLists.txt).
 
 Les possibilités d'un moteur dans RavenCore ne sont pas toutes exposées dans l'application. Les anciennes descriptions matérielles de l'ancienne application ne constituent pas une liste de fonctions disponibles dans ce lecteur.
 
@@ -12,8 +12,9 @@ Les possibilités d'un moteur dans RavenCore ne sont pas toutes exposées dans l
 | Game Boy Color | `.gbc` ou ROM couleur reconnue par en-tête | 160 × 144, couleur | Croix, A/B, Start/Select |
 | Game Boy Advance | `.gba`, après validation | 240 × 160 | Les mêmes, plus L/R |
 | Nintendo DS | `.nds`, après vérification de l'en-tête | 256 × 384, deux écrans | Croix, A/B/X/Y, L/R, Start/Select, écran tactile |
+| Nintendo 64 | `.z64`, `.v64` et `.n64`, après vérification de l'en-tête | Affichée en 4/3 | Stick, croix, A/B, quatre boutons C, Z/L/R, Start |
 
-Bibliothèque, rendu, audio et sauvegardes sont raccordés aux moteurs sur Android. La compatibilité et les performances restent à vérifier **jeu par jeu et appareil par appareil**, en particulier pour GBC, GBA et Nintendo DS.
+Bibliothèque, rendu, audio et sauvegardes sont raccordés aux moteurs sur Android. La compatibilité et les performances restent à vérifier **jeu par jeu et appareil par appareil**, en particulier pour GBC, GBA, Nintendo DS et Nintendo 64.
 
 ## Choix GB ou GBC
 
@@ -31,11 +32,13 @@ Lors de la reclassification des anciennes importations de cette nouvelle version
 
 ## Paramètres → Console
 
-Ces options sont prises en compte au lancement du jeu, sauf les couleurs, qui changent aussitôt. Elles ne concernent pas deux jeux reliés sur un même téléphone.
+Ces options sont prises en compte au lancement du jeu, sauf les couleurs et l'accessoire de la Nintendo 64, qui changent aussitôt. Elles ne concernent pas deux jeux reliés sur un même téléphone.
 
 - **Jeux Game Boy en couleurs** : les jeux Game Boy tournent sur une Game Boy Color, qui les colore. Par défaut, ce sont les couleurs que sa boot ROM choisit pour chaque jeu (Pokémon Rouge en rouge, Bleu en bleu…) ; on peut aussi choisir le gris ou l'une des 12 combinaisons de touches que l'on tenait pendant le logo de la console.
 - **Game Boy Color d'une Game Boy Advance** : la GBC intégrée à une Game Boy Advance. Des jeux comme Zelda Oracle ou Shantae débloquent alors leurs bonus.
 - **BIOS GBA** : celui de RavenCore (par défaut), ou le vrai BIOS de votre console, avec ou sans son animation de démarrage. Choisissez son fichier (16 Kio exactement) avec **Choisir le fichier du BIOS** : RavenEmu en garde une copie privée. Aucun BIOS n'est fourni. S'il manque, un message le dit au lancement et RavenCore utilise le sien.
+
+- **Nintendo 64** : l'accessoire de la manette. Le **Controller Pak**, par défaut, est la carte mémoire où certains jeux gardent leurs parties ; le **Rumble Pak** fait vibrer le téléphone ou la manette dans les jeux qui s'en servent. La manette n'en tient qu'un à la fois. Ce réglage change aussitôt, même en jeu : évitez d'en changer pendant qu'un jeu sauvegarde.
 
 Un état ne se recharge que sur la console qui l'a pris : même mode (Game Boy, Game Boy Color ou GBC d'une GBA) et même BIOS. Les succès RetroAchievements gardent la console d'origine du jeu, quel que soit le matériel émulé ; ces options restent permises en Hardcore.
 
@@ -54,6 +57,19 @@ Les deux écrans sont affichés l'un au-dessus de l'autre. L'écran du bas est t
 Les skins `.deltaskin` de DS sont acceptés : voir [Skins de contrôleur](https://github.com/GhostPunishR/RavenEmu/blob/main/wiki/Skins-de-controleur.md). Les succès RetroAchievements des jeux DS aussi : voir [RetroAchievements](https://github.com/GhostPunishR/RavenEmu/blob/main/wiki/RetroAchievements.md).
 
 Pas encore pour la Nintendo DS : le choix de la disposition des écrans, le micro, la fermeture de la console, le câble link et le jeu sans fil. Un état instantané pèse environ 8 Mo.
+
+## Nintendo 64
+
+La Nintendo 64 est **à essayer**, à partir de la version qui suit la 1.2.5. **Sa vitesse n'a pas encore été mesurée sur téléphone.** Sur ordinateur, le moteur a peu de marge : attendez-vous à des ralentissements, même sur un modèle récent.
+
+- Le lecteur accepte les cartouches jusqu'à 64 Mio, dans les trois ordres d'octets en circulation (`.z64`, `.v64`, `.n64`). L'ordre est reconnu d'après le contenu du fichier, pas d'après son extension.
+- Aucun BIOS n'est nécessaire, ni accepté : RavenCore démarre le jeu directement. L'Expansion Pak est présent.
+- L'image remplit un cadre 4/3, comme sur un téléviseur.
+- Une sauvegarde réunit la puce de la cartouche et les Controller Paks. Elle fait toujours 264 224 octets : un fichier d'un autre émulateur, organisé autrement, n'est pas relu correctement.
+- Un état instantané pèse environ 12 Mo. Les images préventives (réglage de latence) sont donc coupées pour cette console, et un message le dit.
+- Les codes GameShark, les succès RetroAchievements et les [skins](https://github.com/GhostPunishR/RavenEmu/blob/main/wiki/Skins-de-controleur.md) `.deltaskin` de Nintendo 64 sont acceptés.
+
+Pas encore pour la Nintendo 64 : les disques du 64DD, le Transfer Pak (Pokémon Stadium), le micro (Hey You, Pikachu!), le choix de la puce de sauvegarde quand le moteur se trompe, et plusieurs manettes.
 
 ## Fonctions à ne pas confondre
 
