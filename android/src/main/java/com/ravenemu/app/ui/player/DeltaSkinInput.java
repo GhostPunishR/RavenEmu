@@ -21,8 +21,9 @@ import java.util.Set;
  * else its extended edges, bounded by the panel), the D-pad cut in three by
  * three for the diagonals, and every finger combined, a button released only
  * when its last finger leaves it. The "menu" input opens the game menu, once
- * per press. A DS skin's touch screen presses nothing: DeltaSkinView makes
- * the finger that lands on it the stylus. Pure, UI thread. */
+ * per press. A DS skin's touch screen and an analog stick press nothing:
+ * DeltaSkinView makes the finger that lands on the first the stylus, and
+ * DeltaSkinStick follows the one on the second. Pure, UI thread. */
 final class DeltaSkinInput {
     /** What a pressed part draws over: an item, or one cell of a D-pad (0..8). */
     static final class Target {
@@ -97,19 +98,15 @@ final class DeltaSkinInput {
 
     Mapped at(double x, double y) {
         if (!panel.contains(x, y)) return Mapped.NONE;
-        double sx = panel.width() / representation.mapping.width, sy = panel.height() / representation.mapping.height;
         List<Integer> hits = new ArrayList<>();
         List<Box> frames = new ArrayList<>();
         List<Boolean> inside = new ArrayList<>();
         for (int index = 0; index < representation.items.size(); index++) {
             Item item = representation.items.get(index);
-            // The touch screen is the stylus's, never a button's.
-            if (item.touchScreen) continue;
+            if (!presses(item)) continue;
             Box frame = DeltaSkinLayout.map(item.frame, panel, representation.mapping);
-            Edges parent = representation.extendedEdges, edges = item.extendedEdges;
-            Box expanded = new Box(frame.left - edges.left(parent) * sx, frame.top - edges.top(parent) * sy,
-                    frame.right + edges.right(parent) * sx, frame.bottom + edges.bottom(parent) * sy).intersect(panel);
-            if (expanded == null || !expanded.contains(x, y)) continue;
+            Box reach = reach(item, representation, panel);
+            if (reach == null || !reach.contains(x, y)) continue;
             hits.add(index);
             frames.add(frame);
             inside.add(frame.contains(x, y));
@@ -150,7 +147,27 @@ final class DeltaSkinInput {
         return new Mapped(mask, menu, Collections.unmodifiableSet(visuals));
     }
 
+    /** The touch screen is the stylus's and a stick its own finger's, never a button's. */
+    private static boolean presses(Item item) { return !item.touchScreen && !item.stick; }
+
+    /** An item's frame with its extended edges, bounded by the panel; null outside it. */
+    static Box reach(Item item, Representation representation, Box panel) {
+        double sx = panel.width() / representation.mapping.width, sy = panel.height() / representation.mapping.height;
+        Box frame = DeltaSkinLayout.map(item.frame, panel, representation.mapping);
+        Edges parent = representation.extendedEdges, edges = item.extendedEdges;
+        return new Box(frame.left - edges.left(parent) * sx, frame.top - edges.top(parent) * sy,
+                frame.right + edges.right(parent) * sx, frame.bottom + edges.bottom(parent) * sy).intersect(panel);
+    }
+
+    /** A button or a D-pad is drawn at this point. */
+    boolean draws(double x, double y) {
+        for (Item item : representation.items)
+            if (presses(item) && DeltaSkinLayout.map(item.frame, panel, representation.mapping).contains(x, y)) return true;
+        return false;
+    }
+
     private int bit(String raw) {
+        if (console == Console.N64) return nintendo64Bit(raw);
         switch (raw.trim().toLowerCase(Locale.ROOT)) {
             case "up": return NativeBridge.UP;
             case "down": return NativeBridge.DOWN;
@@ -164,6 +181,27 @@ final class DeltaSkinInput {
             case "r": return console != Console.GB_GBC ? NativeBridge.R : 0;
             case "x": return console == Console.NDS ? NativeBridge.X : 0;
             case "y": return console == Console.NDS ? NativeBridge.Y : 0;
+            default: return 0;
+        }
+    }
+
+    /** The RetroPad buttons RavenN64 gives the console's, as GameControlsView's. */
+    private static int nintendo64Bit(String raw) {
+        switch (raw.trim().toLowerCase(Locale.ROOT)) {
+            case "up": return NativeBridge.UP;
+            case "down": return NativeBridge.DOWN;
+            case "left": return NativeBridge.LEFT;
+            case "right": return NativeBridge.RIGHT;
+            case "a": return NativeBridge.B;
+            case "b": return NativeBridge.Y;
+            case "start": return NativeBridge.START;
+            case "l": return NativeBridge.L;
+            case "r": return NativeBridge.R;
+            case "z": return NativeBridge.L2;
+            case "cup": return NativeBridge.SELECT;
+            case "cdown": return NativeBridge.A;
+            case "cleft": return NativeBridge.X;
+            case "cright": return NativeBridge.R2;
             default: return 0;
         }
     }

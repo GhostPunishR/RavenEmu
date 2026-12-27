@@ -133,7 +133,12 @@ public final class DeltaSkinArchive {
                 EDGE_LANDSCAPE_FILE};
         // Each file kept, and its name in the archive.
         Map<String, String> pdfs = new LinkedHashMap<>();
-        for (int i = 0; i < kept.length; i++) if (kept[i] != null) pdfs.put(keptFiles[i], kept[i].resizable);
+        for (int i = 0; i < kept.length; i++) {
+            if (kept[i] == null) continue;
+            pdfs.put(keptFiles[i], kept[i].resizable);
+            String stick = stickPdf(kept[i], validation.console, inspection.entries);
+            if (stick != null) pdfs.put(stickFile(keptFiles[i]), stick);
+        }
         requireRoom(archive, inspection.entries, new LinkedHashSet<>(pdfs.values()));
 
         File staging = newStaging();
@@ -168,12 +173,26 @@ public final class DeltaSkinArchive {
 
     /** A landscape representation, or null when the archive lacks its PDF. */
     private static Representation withPdf(Representation landscape, List<ZipEntry> entries) {
-        if (landscape == null) return null;
-        for (ZipEntry entry : entries)
-            if (!entry.isDirectory() && !ignored(entry.getName()) && entry.getName().equals(landscape.resizable))
-                return landscape;
-        return null;
+        return landscape != null && contains(entries, landscape.resizable) ? landscape : null;
     }
+
+    /** The PDF of a representation's stick, or null: without it the stick
+     * still answers, and only its moving part is missing. */
+    private static String stickPdf(Representation representation, DeltaSkin.Console console, List<ZipEntry> entries) {
+        DeltaSkin.Item stick = console == DeltaSkin.Console.N64 ? representation.stick() : null;
+        if (stick == null || stick.thumbstick == null) return null;
+        String name = stick.thumbstick.name;
+        return name.toLowerCase(Locale.ROOT).endsWith(".pdf") && contains(entries, name) ? name : null;
+    }
+
+    private static boolean contains(List<ZipEntry> entries, String name) {
+        for (ZipEntry entry : entries)
+            if (!entry.isDirectory() && !ignored(entry.getName()) && entry.getName().equals(name)) return true;
+        return false;
+    }
+
+    /** The fixed name of the stick's PDF, from its representation's. */
+    static String stickFile(String page) { return "stick-" + page; }
 
     /** Every referenced PDF is in the archive, and the storage has room for the skin. */
     private void requireRoom(File archive, List<ZipEntry> entries, Set<String> referenced) throws DeltaSkinException {

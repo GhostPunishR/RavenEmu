@@ -22,11 +22,6 @@ final class PlayerSkins {
     void refreshSkin() {
         if (activity.skinView == null || activity.loadedSystem == null || activity.disposed.get()) return;
         final DeltaSkin.Console console = DeltaSkins.console(activity.loadedSystem);
-        if (console == null) {
-            ++activity.skinRequest;
-            showClassicControls();
-            return;
-        }
         final boolean haptics = ControlSettings.load(activity).haptics;
         final int request = ++activity.skinRequest;
         final android.content.Context context = activity.getApplicationContext();
@@ -84,6 +79,7 @@ final class PlayerSkins {
             @Override public void onButtons(int mask) { activity.inputPart.setTouchButtons(mask); }
             @Override public void onMenu() { activity.menuPart.togglePlayerMenu(); }
             @Override public void onTouch(boolean down, float x, float y) { activity.inputPart.setTouch(down, x, y); }
+            @Override public void onStick(float x, float y) { activity.inputPart.setTouchStick(x, y); }
             @Override public void onReady(DeltaSkinLayout layout) { showSkin(layout); }
             @Override public void onError(DeltaSkinException.Code code) { skinFailed(); }
         }, landscape);

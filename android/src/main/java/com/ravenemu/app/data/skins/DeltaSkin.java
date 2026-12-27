@@ -25,7 +25,8 @@ public final class DeltaSkin {
     public enum Console {
         GB_GBC("com.rileytestut.delta.game.gbc"),
         GBA("com.rileytestut.delta.game.gba"),
-        NDS("com.rileytestut.delta.game.ds");
+        NDS("com.rileytestut.delta.game.ds"),
+        N64("com.rileytestut.delta.game.n64");
 
         public final String gameType;
 
@@ -99,6 +100,12 @@ public final class DeltaSkin {
             this.gameScreenFrame = gameScreenFrame;
             this.screens = screens;
         }
+
+        /** Its analog stick, or null without one. */
+        public Item stick() {
+            for (Item item : items) if (item.stick) return item;
+            return null;
+        }
     }
 
     public static final class Size {
@@ -145,24 +152,47 @@ public final class DeltaSkin {
 
     /** A button or a combination is a list; a D-pad maps up, down, left and
      * right to inputs, exactly as Delta writes them. A DS skin's touch screen
-     * maps x and y to "touchScreenX" and "touchScreenY": it has no button. */
+     * maps x and y to "touchScreenX" and "touchScreenY": it has no button. An
+     * analog stick maps its four directions to "analogStickUp" and the like. */
     public static final class Item {
         public final List<String> buttons;
         public final Map<String, String> directions;
-        public final boolean touchScreen;
+        public final boolean touchScreen, stick;
+        /** The part of a stick that moves, drawn over the page; null for none. */
+        public final Thumbstick thumbstick;
         public final Frame frame;
         public final Edges extendedEdges;
 
-        Item(List<String> buttons, Map<String, String> directions, boolean touchScreen, Frame frame,
-             Edges extendedEdges) {
+        Item(List<String> buttons, Map<String, String> directions, boolean touchScreen, Thumbstick thumbstick,
+             Frame frame, Edges extendedEdges) {
             this.buttons = buttons;
             this.directions = directions;
             this.touchScreen = touchScreen;
+            stick = isStick(directions);
+            this.thumbstick = thumbstick;
             this.frame = frame;
             this.extendedEdges = extendedEdges;
         }
 
         public boolean directional() { return directions != null; }
+
+        private static boolean isStick(Map<String, String> directions) {
+            if (directions == null || directions.size() != 4) return false;
+            for (String way : new String[]{"up", "down", "left", "right"})
+                if (!("analogStick" + way).equalsIgnoreCase(directions.get(way))) return false;
+            return true;
+        }
+    }
+
+    /** An image at the archive's root, and its size in the mapping's units. */
+    public static final class Thumbstick {
+        public final String name;
+        public final Size size;
+
+        Thumbstick(String name, Size size) {
+            this.name = name;
+            this.size = size;
+        }
     }
 
     public static final class Screen {
@@ -261,7 +291,10 @@ public final class DeltaSkin {
         } else {
             throw malformed("inputs doit être un tableau de boutons ou un dictionnaire de directions");
         }
-        return new Item(buttons, directions, touchScreen, frame(object(json, "frame", true)),
+        // Read on a stick only: elsewhere it stays an unknown key.
+        JSONObject image = Item.isStick(directions) ? object(json, "thumbstick", false) : null;
+        Thumbstick thumbstick = image == null ? null : new Thumbstick(string(image, "name", true), size(image));
+        return new Item(buttons, directions, touchScreen, thumbstick, frame(object(json, "frame", true)),
                 edges(object(json, "extendedEdges", false)));
     }
 

@@ -80,6 +80,39 @@ public final class DeltaSkinArchiveTest {
         assertEquals("standard-portrait.pdf", prepared.metadata.standardPortrait);
     }
 
+    @Test public void anN64SkinKeepsItsSticksOwnPdf() throws Exception {
+        File root = temporary.newFolder("skins"), work = temporary.newFolder("work");
+        DeltaSkinRepository.Installed installed = DeltaSkinFixtures.installN64(root, work, "N64");
+        assertEquals(DeltaSkin.Console.N64, installed.metadata.console);
+        File knob = installed.stick(DeltaSkin.Kind.STANDARD, false);
+        assertEquals("stick-standard-portrait.pdf", knob.getName());
+        assertEquals("PDF 1 90 100", new String(Files.readAllBytes(knob.toPath()), StandardCharsets.US_ASCII));
+        assertNull("Its landscape PDF is missing", installed.pdf(DeltaSkin.Kind.STANDARD, true));
+        assertNull(installed.stick(DeltaSkin.Kind.STANDARD, true));
+        assertFalse(new File(installed.directory, "assets/stick-standard-landscape.pdf").exists());
+
+        // Without its image, or with one that is no PDF, the stick still answers.
+        Map<String, byte[]> bare = DeltaSkinFixtures.n64Skin("N64");
+        bare.remove("knob.pdf");
+        File archive = DeltaSkinFixtures.zip(work, "sans-stick.deltaskin", bare);
+        DeltaSkinArchive.Prepared prepared = new DeltaSkinArchive(root, DeltaSkinFixtures.INSPECTOR)
+                .prepare(archive, archive.getName());
+        DeltaSkinRepository.Installed replaced = new DeltaSkinRepository(root).install(prepared, true).skin;
+        assertNotNull(replaced.manifest.portrait(DeltaSkin.Kind.STANDARD).stick());
+        assertNull(replaced.stick(DeltaSkin.Kind.STANDARD, false));
+        Map<String, byte[]> picture = DeltaSkinFixtures.n64Skin("N64");
+        picture.put("knob.png", picture.remove("knob.pdf"));
+        picture.put("info.json", DeltaSkinFixtures.n64Manifest("N64").replace("knob.pdf", "knob.png")
+                .getBytes(StandardCharsets.UTF_8));
+        archive = DeltaSkinFixtures.zip(work, "png.deltaskin", picture);
+        prepared = new DeltaSkinArchive(root, DeltaSkinFixtures.INSPECTOR).prepare(archive, archive.getName());
+        assertFalse(new File(prepared.staging, "assets/stick-standard-portrait.pdf").exists());
+
+        Map<String, byte[]> damaged = DeltaSkinFixtures.n64Skin("N64");
+        damaged.put("knob.pdf", new byte[]{9, 9});
+        assertRefused(root, work, "stick-abime.deltaskin", damaged, Code.PDF_INVALID);
+    }
+
     @Test public void aCheckedSkinWaitsInStagingUnderFixedNames() throws Exception {
         File root = temporary.newFolder("skins"), work = temporary.newFolder("work");
         Map<String, byte[]> entries = DeltaSkinFixtures.skin(DeltaSkinFixtures.manifest("Test"));

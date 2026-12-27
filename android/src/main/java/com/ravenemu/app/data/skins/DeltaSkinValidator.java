@@ -22,8 +22,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
-/** The beta's DeltaSkinValidator: a GB/GBC, GBA or Nintendo DS skin with at
- * least one iPhone portrait representation, each frame inside its mapping
+/** The beta's DeltaSkinValidator: a GB/GBC, GBA, Nintendo DS or Nintendo
+ * 64 skin with at least one iPhone portrait representation, each frame inside its mapping
  * size (1 % of rounding allowed), finite numbers, and its PDF named at the
  * archive's root. Inputs RavenCore does not have are kept aside, not refused. */
 public final class DeltaSkinValidator {
@@ -35,6 +35,9 @@ public final class DeltaSkinValidator {
             "up", "down", "left", "right", "a", "b", "start", "select", "menu"));
     private static final Set<String> GBA_INPUTS = new HashSet<>(GB_INPUTS);
     private static final Set<String> DS_INPUTS;
+    /** Without Select, which the console lacks. */
+    private static final Set<String> N64_INPUTS = new HashSet<>(Arrays.asList("up", "down", "left", "right", "a", "b",
+            "start", "menu", "l", "r", "z", "cup", "cdown", "cleft", "cright"));
 
     static {
         GBA_INPUTS.add("l");
@@ -94,8 +97,16 @@ public final class DeltaSkinValidator {
     }
 
     public static boolean supported(Console console, String input) {
-        Set<String> inputs = console == Console.NDS ? DS_INPUTS : console == Console.GBA ? GBA_INPUTS : GB_INPUTS;
-        return inputs.contains(input.trim().toLowerCase(Locale.ROOT));
+        return inputs(console).contains(input.trim().toLowerCase(Locale.ROOT));
+    }
+
+    private static Set<String> inputs(Console console) {
+        switch (console) {
+            case GBA: return GBA_INPUTS;
+            case NDS: return DS_INPUTS;
+            case N64: return N64_INPUTS;
+            default: return GB_INPUTS;
+        }
     }
 
     private static void validateRepresentation(Representation representation, Console console, Set<String> ignored)
@@ -113,6 +124,7 @@ public final class DeltaSkinValidator {
             validateFrame(item.frame, mapping, true);
             validateEdges(item.extendedEdges);
             validateInputs(item, console, ignored);
+            if (item.thumbstick != null && console == Console.N64) validateThumbstick(item.thumbstick.size, mapping);
         }
         if (representation.gameScreenFrame != null) validateFrame(representation.gameScreenFrame, mapping, true);
         for (Screen screen : representation.screens) {
@@ -127,6 +139,7 @@ public final class DeltaSkinValidator {
             if (console != Console.NDS) ignored.addAll(Arrays.asList("touchScreenX", "touchScreenY"));
             return;
         }
+        if (item.stick && console == Console.N64) return;
         List<String> values;
         if (item.directional()) {
             if (!item.directions.keySet().containsAll(Arrays.asList("up", "down", "left", "right")))
@@ -139,6 +152,14 @@ public final class DeltaSkinValidator {
             values = item.buttons;
         }
         for (String raw : values) if (!supported(console, raw)) ignored.add(raw);
+    }
+
+    /** No larger than the skin: it is drawn at its size. */
+    private static void validateThumbstick(Size size, Size mapping) throws DeltaSkinException {
+        positive(size.width, Code.INVALID_FRAME, "La largeur du stick est invalide");
+        positive(size.height, Code.INVALID_FRAME, "La hauteur du stick est invalide");
+        if (size.width > mapping.width || size.height > mapping.height)
+            throw new DeltaSkinException(Code.INVALID_FRAME, "L'image du stick dépasse mappingSize");
     }
 
     private static void validateEdges(Edges edges) throws DeltaSkinException {

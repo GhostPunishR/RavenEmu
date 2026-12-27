@@ -63,6 +63,36 @@ public final class DeltaSkinTest {
         }
     }
 
+    @Test public void anN64SkinsStickIsNoDpadAndTheConsoleHasNoSelect() throws Exception {
+        String good = DeltaSkinFixtures.n64Manifest("N64");
+        DeltaSkin.Manifest manifest = DeltaSkin.parse(good);
+        DeltaSkin.Representation portrait = manifest.portrait(Kind.STANDARD);
+        DeltaSkin.Item stick = portrait.stick();
+        assertSame(portrait.items.get(0), stick);
+        assertEquals("knob.pdf", stick.thumbstick.name);
+        assertEquals(100, stick.thumbstick.size.height, 0);
+        assertFalse("A D-pad", portrait.items.get(1).stick);
+        assertNull(DeltaSkin.parse(DeltaSkinFixtures.dsManifest("DS")).portrait(Kind.STANDARD).stick());
+        DeltaSkinValidator.Validation validation = DeltaSkinValidator.validate(manifest);
+        assertEquals(Console.N64, validation.console);
+        assertTrue(validation.ignoredInputs.isEmpty());
+        assertEquals(Arrays.asList("select"), DeltaSkinValidator.validate(DeltaSkin.parse(
+                good.replace("[\"start\"]", "[\"select\"]"))).ignoredInputs);
+        // The same items on a GBA skin: inputs it does not have, kept aside.
+        assertEquals(Arrays.asList("analogStickDown", "analogStickLeft", "analogStickRight", "analogStickUp", "cDown",
+                "cLeft", "cRight", "cUp", "z"), DeltaSkinValidator.validate(DeltaSkin.parse(
+                good.replace(Console.N64.gameType, Console.GBA.gameType))).ignoredInputs);
+        // A stick without an image, or with one the skin could not hold.
+        String image = "\"thumbstick\":{\"name\":\"knob.pdf\",\"width\":90,\"height\":100},";
+        DeltaSkin.Item bare = DeltaSkin.parse(good.replace(image, "")).portrait(Kind.STANDARD).stick();
+        assertNotNull(bare);
+        assertNull(bare.thumbstick);
+        assertInvalid(Code.INVALID_FRAME, good.replace("\"width\":90,", "\"width\":90000,"));
+        assertInvalid(Code.INVALID_FRAME, good.replace("\"width\":90,", "\"width\":0,"));
+        assertCode(Code.MISSING_REQUIRED_PROPERTY, good.replace("\"name\":\"knob.pdf\",", ""));
+        assertCode(Code.MALFORMED_JSON, good.replace(image, "\"thumbstick\":\"knob.pdf\","));
+    }
+
     @Test public void aMissingPropertyOrAWrongTypeRefusesTheSkin() {
         String good = DeltaSkinFixtures.manifest("Test");
         assertCode(Code.MISSING_REQUIRED_PROPERTY, good.replace("\"debug\":false,", ""));

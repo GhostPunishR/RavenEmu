@@ -23,6 +23,8 @@ import com.ravenemu.app.settings.ControlLayout;
 import com.ravenemu.app.settings.PlaybackSettings;
 import java.io.ByteArrayInputStream;
 import java.io.File;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
 import org.junit.After;
 import org.junit.Before;
@@ -38,8 +40,8 @@ import static org.junit.Assert.*;
 import static org.robolectric.Shadows.shadowOf;
 
 /** A Nintendo 64 game in the player: read from its checked file, played with
- * its own controls, analog sticks included, its accessory chosen in the
- * settings, and followed by RetroAchievements without its bytes. */
+ * its own controls, analog sticks included, or a Delta skin's, its accessory
+ * chosen in the settings, and followed by RetroAchievements without its bytes. */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 36, qualifiers = "en-rUS-w411dp-h786dp-mdpi",
         shadows = {QueuedGl.class, FakeNative.class, FakeAchievements.class, ClearSealer.class, FakeHttp.class})
@@ -111,15 +113,10 @@ public final class PlayerNintendo64Test {
         assertArrayEquals(new String[]{"ravenemu_n64_accessory_1", "rumble_pak"}, FakeNative.liveOptions);
     }
 
-    /** RavenEmu reads no N64 skin yet: a chosen Game Boy one stays out of it. */
     @Test public void aSkinOfAnotherConsoleLeavesTheControlsInPlace() throws Exception {
-        assertNull(DeltaSkins.console("n64"));
-        File work = new File(app.getCacheDir(), "skin-work");
-        assertTrue(work.isDirectory() || work.mkdirs());
-        DeltaSkinFixtures.installDs(DeltaSkins.root(app), work, "DS");
-        app.getSharedPreferences(PlaybackSettings.PREFERENCES, 0).edit()
-                .putString("skins.selected.nds", DeltaSkinFixtures.DS_IDENTIFIER)
-                .putString("skins.selected.gb_gbc", DeltaSkinFixtures.DS_IDENTIFIER).commit();
+        DeltaSkinFixtures.installDs(DeltaSkins.root(app), work(), "DS");
+        choose("skins.selected.nds", DeltaSkinFixtures.DS_IDENTIFIER);
+        choose("skins.selected.n64", DeltaSkinFixtures.DS_IDENTIFIER);
         PlayerActivity activity = open(importRom("Démo.z64", N64RomImage.of(4)));
         PlayerActivity.SKINS.submit(() -> {}).get(5, TimeUnit.SECONDS);
         shadowOf(Looper.getMainLooper()).idle();
@@ -128,12 +125,89 @@ public final class PlayerNintendo64Test {
         assertEquals(View.VISIBLE, activity.header.getVisibility());
     }
 
+    @Test public void aChosenN64SkinTakesTheControlsPlaceAndItsStickTiltsTheConsoles() throws Exception {
+        DeltaSkinFixtures.installN64(DeltaSkins.root(app), work(), "N64");
+        choose("skins.selected.n64", DeltaSkinFixtures.N64_IDENTIFIER);
+        List<String> drawn = new CopyOnWriteArrayList<>();
+        DeltaSkinView.Renderer previous = DeltaSkinView.renderer;
+        DeltaSkinView.renderer = (pdf, sha, kind, w, h) -> {
+            drawn.add(pdf.getName() + " " + w + "x" + h);
+            return android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888);
+        };
+        try {
+            PlayerActivity activity = open(importRom("Démo.z64", N64RomImage.of(6)));
+            settleSkin(activity);
+            DeltaSkinView skin = activity.skinView;
+            assertTrue(skin.ready());
+            assertEquals(View.GONE, activity.gameControls.getVisibility());
+            assertEquals("The bar stays, as over the other consoles' skins", View.VISIBLE, activity.header.getVisibility());
+            DeltaSkinLayout layout = skin.layout();
+            assertEquals("The picture above the skin", layout.panel.top, layout.gameArea.bottom, .001);
+            assertEquals("A television's", 4.0 / 3, layout.gameScreen.width() / layout.gameScreen.height(), .001);
+            float scale = (float) (layout.panel.width() / 320), left = (float) layout.panel.left, top = (float) layout.panel.top;
+            int width = (int) layout.panel.width();
+            assertTrue(drawn.toString(), drawn.contains("standard-portrait.pdf " + width + "x" + width));
+            assertTrue(drawn.toString(), drawn.contains("stick-standard-portrait.pdf " + Math.round(90 * scale) + "x"
+                    + Math.round(100 * scale)));
+
+            // The stick's middle is (80, 100) of the skin, its edge 40 further.
+            touch(skin, MotionEvent.ACTION_DOWN, left + 80 * scale, top + 100 * scale);
+            touch(skin, MotionEvent.ACTION_MOVE, left + 200 * scale, top + 100 * scale);
+            assertArrayEquals(new float[]{1f, 0f, 0f, 0f}, FakeNative.sticks, .001f);
+            assertEquals("Not the B button it slid over", 0, FakeNative.buttons);
+            touch(skin, MotionEvent.ACTION_UP, left + 200 * scale, top + 100 * scale);
+            assertArrayEquals(new float[4], FakeNative.sticks, 0f);
+            // A at (268, 128), RavenN64's B.
+            touch(skin, MotionEvent.ACTION_DOWN, left + 268 * scale, top + 128 * scale);
+            assertEquals(NativeBridge.B, FakeNative.buttons);
+            touch(skin, MotionEvent.ACTION_UP, left + 268 * scale, top + 128 * scale);
+            assertEquals(0, FakeNative.buttons);
+            // A pause lets the stick go.
+            touch(skin, MotionEvent.ACTION_DOWN, left + 80 * scale, top + 70 * scale);
+            assertTrue(FakeNative.sticks[1] < 0f);
+            skin.setEnabled(false);
+            assertArrayEquals(new float[4], FakeNative.sticks, 0f);
+        } finally {
+            DeltaSkinView.renderer = previous;
+        }
+    }
+
     @Test public void aSignedInAccountFollowsAnN64GameWithoutReadingItsBytes() throws Exception {
         new AchievementAccount("Raven", "TOKEN-1", "Raven Rouge", "", 34, 12).save(app);
         open(importRom("Démo succès.z64", N64RomImage.of(5)));
         assertEquals("Raven", FakeAchievements.startUser);
         assertEquals(NativeAchievements.NINTENDO_64, FakeAchievements.startConsole);
         assertEquals("Hashed natively from the file the core mapped", -1, FakeAchievements.startRomLength);
+    }
+
+    private File work() {
+        File work = new File(app.getCacheDir(), "skin-work");
+        assertTrue(work.isDirectory() || work.mkdirs());
+        return work;
+    }
+
+    private void choose(String key, String skin) {
+        app.getSharedPreferences(PlaybackSettings.PREFERENCES, 0).edit().putString(key, skin).commit();
+    }
+
+    /** The skin read, laid out on the whole screen and drawn. */
+    private static void settleSkin(PlayerActivity activity) throws Exception {
+        for (int i = 0; i < 3; i++) {
+            PlayerActivity.SKINS.submit(() -> {}).get(5, TimeUnit.SECONDS);
+            shadowOf(Looper.getMainLooper()).idle();
+            View decor = activity.getWindow().getDecorView();
+            decor.measure(View.MeasureSpec.makeMeasureSpec(411, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(786, View.MeasureSpec.EXACTLY));
+            decor.layout(0, 0, 411, 786);
+            DeltaSkinView.RENDER.submit(() -> {}).get(5, TimeUnit.SECONDS);
+            shadowOf(Looper.getMainLooper()).idle();
+        }
+    }
+
+    private static void touch(View skin, int action, float x, float y) {
+        long now = android.os.SystemClock.uptimeMillis();
+        MotionEvent event = MotionEvent.obtain(now, now, action, x, y, 0);
+        try { skin.dispatchTouchEvent(event); } finally { event.recycle(); }
     }
 
     private RomLibrary.Entry importRom(String title, byte[] rom) throws Exception {

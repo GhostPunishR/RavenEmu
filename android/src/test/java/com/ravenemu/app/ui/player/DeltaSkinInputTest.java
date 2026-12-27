@@ -174,6 +174,27 @@ public final class DeltaSkinInputTest {
                 representation("[\"l\"]"), panel).at(370, 320).mask);
     }
 
+    /** As the classic controls: RavenN64 takes A and B as RetroPad B and Y. */
+    @Test public void anN64SkinPressesTheConsolesButtonsAndItsStickNone() throws Exception {
+        String manifest = DeltaSkinFixtures.n64Manifest("N64");
+        DeltaSkin.Representation skin = DeltaSkin.parse(manifest).portrait(DeltaSkin.Kind.STANDARD);
+        Box panel = new Box(0, 0, 320, 320);
+        DeltaSkinInput input = new DeltaSkinInput(DeltaSkin.Console.N64, skin, panel);
+        int[][] expected = {{268, 128, NativeBridge.B}, {208, 108, NativeBridge.Y}, {248, 68, NativeBridge.L2},
+                {18, 18, NativeBridge.L}, {298, 18, NativeBridge.R}, {163, 168, NativeBridge.START},
+                {238, 198, NativeBridge.SELECT}, {238, 278, NativeBridge.A}, {198, 238, NativeBridge.X},
+                {278, 238, NativeBridge.R2}, {80, 190, NativeBridge.UP}, {130, 290, NativeBridge.DOWN | NativeBridge.RIGHT}};
+        for (int[] one : expected) assertEquals(one[0] + "," + one[1], one[2], input.at(one[0], one[1]).mask);
+        assertTrue(input.at(163, 38).menu);
+        assertTrue("The stick presses nothing", input.at(80, 100).empty());
+        assertNull(input.touchScreen());
+        DeltaSkin.Representation select = DeltaSkin.parse(manifest.replace("[\"start\"]", "[\"select\"]"))
+                .portrait(DeltaSkin.Kind.STANDARD);
+        assertEquals("Not C-Up, which reaches the core as Select", 0,
+                new DeltaSkinInput(DeltaSkin.Console.N64, select, panel).at(163, 168).mask);
+        assertEquals("No Z on a GBA", 0, new DeltaSkinInput(DeltaSkin.Console.GBA, skin, panel).at(248, 68).mask);
+    }
+
     @Test public void aButtonIsReleasedWithItsLastFingerAndTheMenuOpensOnce() throws Exception {
         List<Integer> masks = new ArrayList<>();
         int[] menus = {0};

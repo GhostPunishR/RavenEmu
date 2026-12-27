@@ -129,6 +129,14 @@ public final class DeltaSkinRepository {
             String name = metadata.asset(kind, landscape);
             return name == null ? null : new File(new File(directory, DeltaSkinArchive.ASSETS_DIRECTORY), name);
         }
+
+        /** The PDF of its analog stick, or null when it has none. */
+        public File stick(Kind kind, boolean landscape) {
+            File page = pdf(kind, landscape);
+            if (page == null) return null;
+            String name = DeltaSkinArchive.stickFile(page.getName());
+            return usablePdf(directory, name) ? new File(page.getParentFile(), name) : null;
+        }
     }
 
     private static boolean usablePdf(File directory, String name) {
