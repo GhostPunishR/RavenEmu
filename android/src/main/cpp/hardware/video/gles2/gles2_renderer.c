@@ -221,6 +221,25 @@ static void allocate_texture(unsigned width, unsigned height, const uint8_t *rgb
                 0, GL_RGBA, GL_UNSIGNED_BYTE, rgba);
 }
 
+/* The largest size with the picture's proportions that the surface holds, or
+ * the largest whole number of its pixels. */
+static void fit_picture(unsigned width, unsigned height, int surface_width, int surface_height,
+                        int *shown_width, int *shown_height) {
+    int w = surface_width, h = surface_height;
+    if ((int64_t)surface_width * height > (int64_t)surface_height * width)
+        w = (int)((int64_t)h * width / height);
+    else
+        h = (int)((int64_t)w * height / width);
+    if (integer_scale) {
+        unsigned scale = (unsigned)surface_width / width;
+        const unsigned vertical_scale = (unsigned)surface_height / height;
+        if (vertical_scale < scale) scale = vertical_scale;
+        if (scale) { w = (int)(width * scale); h = (int)(height * scale); }
+    }
+    *shown_width = w < 1 ? 1 : w;
+    *shown_height = h < 1 ? 1 : h;
+}
+
 void raven_video_draw(const uint8_t *rgba, unsigned width, unsigned height,
                       int dirty, int surface_width, int surface_height) {
     if (dirty) upload_pending = 1;
@@ -259,19 +278,8 @@ void raven_video_draw(const uint8_t *rgba, unsigned width, unsigned height,
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, texture_filter);
     }
 
-    int w = surface_width, h = surface_height;
-    if ((int64_t)surface_width * height > (int64_t)surface_height * width)
-        w = (int)((int64_t)h * width / height);
-    else
-        h = (int)((int64_t)w * height / width);
-    if (integer_scale) {
-        unsigned scale = (unsigned)surface_width / width;
-        const unsigned vertical_scale = (unsigned)surface_height / height;
-        if (vertical_scale < scale) scale = vertical_scale;
-        if (scale) { w = (int)(width * scale); h = (int)(height * scale); }
-    }
-    if (w < 1) w = 1;
-    if (h < 1) h = 1;
+    int w, h;
+    fit_picture(width, height, surface_width, surface_height, &w, &h);
     /* The beta pins the picture to the top: the free space stays below it,
      * next to the touch controls. GL counts rows from the bottom. */
     glViewport((surface_width - w) / 2, surface_height - h, w, h);
