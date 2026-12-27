@@ -280,7 +280,7 @@ final class DeltaSkinView extends View {
         }
         DeltaSkins.Asset chosenAsset = assets.get(chosen);
         DeltaSkinLayout next = config.console == Console.NDS
-                ? DeltaSkinLayout.calculateTwoScreens(getWidth(), getHeight(), chosenAsset.representation, landscape,
+                ? DeltaSkinLayout.calculateWithScreens(getWidth(), getHeight(), chosenAsset.representation, landscape,
                         config.screenWidth, config.screenHeight)
                 : landscape
                 ? DeltaSkinLayout.calculateLandscape(getWidth(), getHeight(), chosenAsset.representation,
@@ -339,7 +339,7 @@ final class DeltaSkinView extends View {
         java.util.Map<Kind, Representation> kinds = new java.util.EnumMap<>(Kind.class);
         for (java.util.Map.Entry<Kind, DeltaSkins.Asset> entry : assets.entrySet())
             kinds.put(entry.getKey(), entry.getValue().representation);
-        return DeltaSkinLayout.selectTwoScreens(kinds, getWidth(), getHeight(), landscape, config.screenWidth,
+        return DeltaSkinLayout.selectLargestPicture(kinds, getWidth(), getHeight(), landscape, config.screenWidth,
                 config.screenHeight);
     }
 

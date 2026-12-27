@@ -80,13 +80,13 @@ final class DeltaSkinLayout {
      * Between its system bars, a phone rarely reaches the tall aspect, yet
      * the edge-to-edge kind, made for tall screens, fills more of it with
      * the two screens one above the other than the standard one. */
-    static Kind selectTwoScreens(Map<Kind, Representation> available, double width, double height,
+    static Kind selectLargestPicture(Map<Kind, Representation> available, double width, double height,
                                  boolean landscape, double screenWidth, double screenHeight) {
         Kind preferred = landscape ? select(available.keySet(), height, width) : select(available.keySet(), width, height);
         Kind largest = preferred;
         double largestArea = 0;
         for (Map.Entry<Kind, Representation> entry : available.entrySet()) {
-            DeltaSkinLayout layout = calculateTwoScreens(width, height, entry.getValue(), landscape, screenWidth,
+            DeltaSkinLayout layout = calculateWithScreens(width, height, entry.getValue(), landscape, screenWidth,
                     screenHeight);
             if (layout == null) continue;
             double area = layout.gameScreen.width() * layout.gameScreen.height();
@@ -129,7 +129,7 @@ final class DeltaSkinLayout {
      * takes every screen the skin names, else its gameScreenFrame. Without
      * either, as the other consoles: above the panel in portrait, over the
      * whole skin in landscape. Null when the skin cannot fit. */
-    static DeltaSkinLayout calculateTwoScreens(double width, double height, Representation representation,
+    static DeltaSkinLayout calculateWithScreens(double width, double height, Representation representation,
                                                boolean landscape, double screenWidth, double screenHeight) {
         Frame frame = representation.gameScreenFrame;
         if (!representation.screens.isEmpty()) {
