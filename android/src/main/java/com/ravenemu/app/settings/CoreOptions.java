@@ -15,10 +15,13 @@ public final class CoreOptions {
             "down", "a_down", "b_down", "right", "a_right", "b_right",
     };
 
+    /** RavenCore's values for ConsoleSettings.n64Accessory, in the same order. */
+    private static final String[] N64_ACCESSORY_VALUES = {"controller_pak", "rumble_pak", "none"};
+
     private CoreOptions() {}
 
-    /** Every option of the core ("gbc" or "gba"; none yet for the Nintendo DS,
-     * which keeps its core's defaults), set before the game loads:
+    /** Every option of the core ("gbc", "gba" or "n64"; none yet for the Nintendo
+     * DS, which keeps its core's defaults), set before the game loads:
      * for the Game Boy Color core, the console it emulates (`hardware`, from
      * ConsoleSettings.hardwareFor). The real GBA BIOS only when one is
      * installed, so the core never runs another BIOS than the state identity says. */
@@ -38,9 +41,12 @@ public final class CoreOptions {
 
     /** The options the core rereads during the game: the image ones (the
      * Game Boy's palette, the color consoles' correction), the colors of the
-     * Game Boy games on the Game Boy Color, the phone's sensors and Boktai's sun. */
+     * Game Boy games on the Game Boy Color, the phone's sensors and Boktai's sun;
+     * on the Nintendo 64, the controller's accessory, as if it were swapped. */
     public static String[] live(String core, PlaybackSettings image, ConsoleSettings console,
                                 CartridgeSettings cartridge) {
+        if ("n64".equals(core))
+            return new String[]{"ravenemu_n64_accessory_1", N64_ACCESSORY_VALUES[console.n64Accessory]};
         if (!"gbc".equals(core) && !"gba".equals(core)) return new String[0];
         String blending = PlaybackSettings.BLENDING_OFF.equals(image.frameBlending)
                 ? "disabled" : image.frameBlending;
