@@ -16,6 +16,10 @@ int raven_audio_open(double input_sample_rate);
  * Emulation owner; for the streams opened next. */
 #define RAVEN_AUDIO_RESERVE_MAX_MS 200
 void raven_audio_set_reserve(int milliseconds);
+/* With a reserve, the device frames to add to the sound (removed when
+ * negative) for a queue holding `queued` of `limit` frames, itself twice the
+ * reserve: none from three quarters to one and a half times the reserve. */
+int raven_audio_stretch_wanted(uint32_t queued, uint32_t limit);
 void raven_audio_write(const int16_t *stereo, size_t frames);
 /* The game's speed against the console, 0.9 to 1.1, 1.0 otherwise: the
  * display lock makes it 1.0046 on a 60 Hz screen. */

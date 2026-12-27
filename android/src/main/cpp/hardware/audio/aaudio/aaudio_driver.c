@@ -36,7 +36,8 @@
  * callback. RavenEmu also reports the queue fill for its rate control.
  *
  * Modified for RavenEmu by GhostPunishR, 2026-12-27: an optional reserve, for
- * a core whose frames take uneven time (RavenEmu code, not RetroArch's).
+ * a core whose frames take uneven time, and silences with rounded edges when it
+ * runs dry (RavenEmu code, not RetroArch's).
  */
 #include "aaudio_driver.h"
 
@@ -62,6 +63,10 @@ static uint32_t ring_limit;
 static unsigned reserve_ms;      /* owner only, for the next open; 0: none */
 static uint32_t reserve_frames;  /* fixed before the callback starts */
 static int flowing;              /* consumer only */
+/* With a reserve, the edges of a silence are rounded over 4 ms: no click.
+ * Consumer only, but for the length, fixed before the callback starts. */
+static uint32_t edge_frames, edge_position;
+static int16_t last_frame[2];
 static int16_t queue[AUDIO_CAPACITY * 2u];
 static _Atomic uint32_t read_position;
 static _Atomic uint32_t write_position;
@@ -73,6 +78,20 @@ static uint64_t callback_control;   /* consumer only */
 /* Each opened stream's number, and the last one AAudio reported lost. */
 static int stream_generation;       /* owner only */
 static _Atomic int lost_generation;
+
+/* The sound rises after a silence, and what follows its last frame falls. */
+static void round_edges(int16_t *out, uint32_t count, uint32_t frames) {
+    for (uint32_t i = 0; i < count && edge_position < edge_frames; ++i, ++edge_position) {
+        out[2u * i] = (int16_t)((int32_t)out[2u * i] * (int32_t)edge_position / (int32_t)edge_frames);
+        out[2u * i + 1u] = (int16_t)((int32_t)out[2u * i + 1u] * (int32_t)edge_position / (int32_t)edge_frames);
+    }
+    if (count) memcpy(last_frame, out + 2u * (count - 1u), sizeof(last_frame));
+    for (uint32_t i = count; i < frames && edge_position > 0; ++i) {
+        --edge_position;
+        out[2u * i] = (int16_t)((int32_t)last_frame[0] * (int32_t)edge_position / (int32_t)edge_frames);
+        out[2u * i + 1u] = (int16_t)((int32_t)last_frame[1] * (int32_t)edge_position / (int32_t)edge_frames);
+    }
+}
 
 static void publish_control(int active) {
     uint32_t target = atomic_load_explicit(&write_position, memory_order_acquire);
@@ -101,6 +120,7 @@ static aaudio_data_callback_result_t data_callback(
         callback_control = command;
         available = write - read;
         flowing = 0;
+        edge_position = 0; /* a pause already ended the sound */
     }
     if (!(command & CONTROL_RUNNING)) {
         atomic_store_explicit(&read_position, write, memory_order_release);
@@ -118,6 +138,7 @@ static aaudio_data_callback_result_t data_callback(
     memcpy(out + first * 2u, queue, (size_t)(count - first) * 2u * sizeof(*out));
     if (count < (uint32_t)frames)
         memset(out + count * 2u, 0, ((size_t)frames - count) * 2u * sizeof(*out));
+    if (edge_frames) round_edges(out, count, (uint32_t)frames);
     atomic_store_explicit(&read_position, read + count, memory_order_release);
     return AAUDIO_CALLBACK_RESULT_CONTINUE;
 }
@@ -209,6 +230,9 @@ int raven_aaudio_open(int *sample_rate) {
     ring_limit = (uint32_t)frames;
     reserve_frames = (uint32_t)(reserve < frames / 2u ? reserve : frames / 2u);
     flowing = 0;
+    edge_frames = reserve ? (uint32_t)rate / 250u : 0u;
+    edge_position = 0;
+    last_frame[0] = last_frame[1] = 0;
     atomic_store_explicit(&read_position, 0u, memory_order_relaxed);
     atomic_store_explicit(&write_position, 0u, memory_order_relaxed);
     callback_control = 0;

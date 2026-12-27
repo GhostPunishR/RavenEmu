@@ -24,9 +24,11 @@ Le callback remplit les sous-alimentations par du silence. La taille demandée
 au périphérique est de deux bursts ; le budget de file est de 64 ms, ajusté
 aux bursts et à la capacité. Ce budget ne mesure pas la latence réelle.
 La réserve facultative (`raven_aaudio_set_reserve`, pour la Nintendo 64), que
-le callback attend avant de jouer, est un ajout de RavenEmu.
+le callback attend avant de jouer, et les bords adoucis de ses silences sont
+des ajouts de RavenEmu.
 Les convertisseurs de fréquence (linéaire et sinc, `audio_pipeline.c` et
-`sinc_resampler.c`) restent ceux de RavenEmu.
+`sinc_resampler.c`) et l'allongement du son (`time_stretch.c`) restent ceux de
+RavenEmu.
 
 Le rappel d'erreur AAudio (`aaudio_error_cb`) signale seulement qu'un
 périphérique a disparu (casque débranché, Bluetooth, USB), en ignorant le

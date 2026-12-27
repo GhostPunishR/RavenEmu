@@ -8,10 +8,15 @@
  * would slowly fill (samples dropped) or empty (silence), both heard as
  * crackles. Each write corrects the ratio by at most RAVEN_AUDIO_RATE_CONTROL
  * towards a half-full queue: inaudible, and the queue never drifts. The
- * game's speed against the console (the display lock) is applied first. */
+ * game's speed against the console (the display lock) is applied first.
+ *
+ * With a reserve, a game that runs late for longer than the reserve lasts has
+ * its sound stretched (time_stretch.c) before the queue runs dry, and what
+ * was added is taken back once the game has caught up. */
 #include "audio_pipeline.h"
 #include "aaudio_driver.h"
 #include "sinc_resampler.h"
+#include "time_stretch.h"
 
 #include <math.h>
 
@@ -29,6 +34,9 @@ static int output_enabled = 1, output_volume = 100;
 static int resampler = RAVEN_AUDIO_RESAMPLER_SINC;
 /* Built when the stream opens, for its two rates; NULL table until then. */
 static raven_sinc sinc;
+/* Only for a stream with a reserve; the others keep their sound untouched. */
+static raven_stretch stretch;
+static int stretching, reserve_ms;
 /* The start fade, in device frames: its length, and how far it went. */
 static int fade_ms = RAVEN_AUDIO_STARTUP_FADE_MS;
 static uint32_t fade_length, fade_frame;
@@ -48,6 +56,7 @@ static void restart_filters(void) {
     phase = 0.0;
     have_previous = 0;
     raven_sinc_reset(&sinc);
+    raven_stretch_reset(&stretch, output_rate);
 }
 
 static int16_t interpolate(int16_t before, int16_t after, double fraction) {
@@ -101,6 +110,17 @@ static void push_with_gain(int16_t left, int16_t right, void *user) {
     push_output(left, right, *(const int *)user);
 }
 
+/* A frame at the device's rate: straight to the queue, or to the batch that
+ * will be stretched. */
+static void push_converted(int16_t left, int16_t right, void *user) {
+    if (!stretching) {
+        push_with_gain(left, right, user);
+    } else if (!raven_stretch_push(&stretch, left, right)) {
+        raven_stretch_flush(&stretch, 0, push_with_gain, user);
+        raven_stretch_push(&stretch, left, right);
+    }
+}
+
 void raven_audio_set_speed(double value) {
     speed = value >= 0.9 && value <= 1.1 ? value : 1.0;
 }
@@ -119,6 +139,30 @@ double raven_audio_rate_adjust(uint32_t queued, uint32_t limit, double delta) {
     return 1.0 + delta * direction;
 }
 
+static void write_linear(const int16_t *stereo, size_t frames, double step, int *gain) {
+    for (size_t i = 0; i < frames; ++i) {
+        const int16_t left = stereo[2 * i], right = stereo[2 * i + 1];
+        if (!have_previous) {
+            previous[0] = left; previous[1] = right;
+            have_previous = 1;
+            continue;
+        }
+        while (phase < 1.0) {
+            push_converted(interpolate(previous[0], left, phase), interpolate(previous[1], right, phase), gain);
+            phase += step;
+        }
+        phase -= 1.0;
+        previous[0] = left; previous[1] = right;
+    }
+}
+
+int raven_audio_stretch_wanted(uint32_t queued, uint32_t limit) {
+    const int level = (int)queued, reserve = (int)(limit / 2u);
+    if (level < reserve * 3 / 4) return reserve - level;
+    if (level > reserve * 3 / 2) return reserve * 5 / 4 - level;
+    return 0;
+}
+
 void raven_audio_write(const int16_t *stereo, size_t frames) {
     if (!raven_aaudio_running() || !stereo || input_rate <= 0.0 || output_rate <= 0.0) return;
     uint32_t queued = 0, limit = 0;
@@ -130,28 +174,20 @@ void raven_audio_write(const int16_t *stereo, size_t frames) {
     const double step = nominal / adjust;
     int gain = output_enabled ? output_volume : 0;
     if (resampler == RAVEN_AUDIO_RESAMPLER_SINC && sinc.table) {
-        raven_sinc_process(&sinc, stereo, frames, step, push_with_gain, &gain);
-        return;
+        raven_sinc_process(&sinc, stereo, frames, step, push_converted, &gain);
+    } else {
+        write_linear(stereo, frames, step, &gain);
     }
-    for (size_t i = 0; i < frames; ++i) {
-        const int16_t left = stereo[2 * i], right = stereo[2 * i + 1];
-        if (!have_previous) {
-            previous[0] = left; previous[1] = right;
-            have_previous = 1;
-            continue;
-        }
-        while (phase < 1.0) {
-            push_output(interpolate(previous[0], left, phase), interpolate(previous[1], right, phase), gain);
-            phase += step;
-        }
-        phase -= 1.0;
-        previous[0] = left; previous[1] = right;
+    if (stretching) {
+        const int change = raven_audio_stretch_wanted(queued + half_batch, limit);
+        raven_stretch_flush(&stretch, change, push_with_gain, &gain);
     }
 }
 
 void raven_audio_set_reserve(int milliseconds) {
     if (milliseconds < 0) milliseconds = 0;
     if (milliseconds > RAVEN_AUDIO_RESERVE_MAX_MS) milliseconds = RAVEN_AUDIO_RESERVE_MAX_MS;
+    reserve_ms = milliseconds;
     raven_aaudio_set_reserve((unsigned)milliseconds);
 }
 
@@ -165,6 +201,8 @@ int raven_audio_open(double requested) {
     requested_rate = requested;
     /* Without memory for the table, linear interpolation carries on. */
     raven_sinc_configure(&sinc, input_rate, output_rate);
+    raven_stretch_reset(&stretch, output_rate);
+    stretching = reserve_ms > 0;
     restart_fade();
     return 1;
 }

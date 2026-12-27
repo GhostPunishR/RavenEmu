@@ -290,21 +290,28 @@ static int a_reserve_is_filled_before_the_sound_starts(void) {
     raven_aaudio_fill(&queued, &limit);
     CHECK(limit == 7680);  // twice the reserve: the rate control keeps it half full
     int16_t out[960 * 2];
-    for (int i = 0; i < 3839; ++i) raven_aaudio_push(5, -5);
+    for (int i = 0; i < 3839; ++i) raven_aaudio_push(960, -960);
     consume(out, 192);
     for (int i = 0; i < 192; ++i) CHECK(out[i * 2] == 0);
     raven_aaudio_fill(&queued, NULL); CHECK(queued == 3839);  // waiting, not lost
-    raven_aaudio_push(5, -5);
+    raven_aaudio_push(960, -960);
     for (int block = 0; block < 4; ++block) {
         consume(out, 960);
-        for (int i = 0; i < 960; ++i) CHECK(out[i * 2] == 5 && out[i * 2 + 1] == -5);
+        for (int i = 0; i < 960; ++i) {
+            // It rises over 4 ms, 192 frames: no click where a silence ends.
+            const int level = block || i >= 192 ? 960 : i * 5;
+            CHECK(out[i * 2] == level && out[i * 2 + 1] == -level);
+        }
     }
-    // Exactly emptied, it still flows; dry, it waits for the reserve again.
-    raven_aaudio_push(6, -6); consume(out, 192);
-    CHECK(out[0] == 6 && out[2] == 0);
+    // Exactly emptied, it still flows; dry, its last frame fades out as long.
+    raven_aaudio_push(1920, -1920); consume(out, 192);
+    CHECK(out[0] == 1920);
+    for (int i = 1; i < 192; ++i) CHECK(out[i * 2] == (192 - i) * 10 && out[i * 2 + 1] == -(192 - i) * 10);
+    // Then it waits for the reserve again.
     for (int i = 0; i < 960; ++i) raven_aaudio_push(7, -7);
-    consume(out, 192); CHECK(out[0] == 0);
+    consume(out, 192); CHECK(out[0] == 0 && out[191 * 2] == 0);
     for (int i = 0; i < 2880; ++i) raven_aaudio_push(7, -7);
+    consume(out, 192); CHECK(out[0] <= 1 && out[191 * 2] == 6);
     consume(out, 192); CHECK(out[0] == 7 && out[191 * 2] == 7);
     // Back from a pause, it fills again.
     raven_audio_set_running(0); raven_audio_set_running(1);
@@ -346,6 +353,67 @@ static int a_reserve_rides_over_uneven_frames(void) {
     raven_audio_set_reserve(80);
     CHECK(raven_audio_open(48000));
     CHECK(cuts_with_uneven_frames() == 0);
+    return 1;
+}
+
+static int the_stretch_starts_before_the_queue_runs_dry(void) {
+    // For an 80 ms reserve, 3840 frames, in a queue of 7680.
+    CHECK(raven_audio_stretch_wanted(3840, 7680) == 0);
+    CHECK(raven_audio_stretch_wanted(2880, 7680) == 0 && raven_audio_stretch_wanted(5760, 7680) == 0);
+    CHECK(raven_audio_stretch_wanted(2879, 7680) == 961 && raven_audio_stretch_wanted(0, 7680) == 3840);
+    CHECK(raven_audio_stretch_wanted(5761, 7680) == -961 && raven_audio_stretch_wanted(7680, 7680) == -2880);
+    CHECK(raven_audio_stretch_wanted(0, 0) == 0);
+    return 1;
+}
+
+/* A 440 Hz note from a core giving `core_ms` of sound every `real_ms`, for
+ * ten seconds. Returns the cuts after the first second, and the largest
+ * step between two frames. */
+static int cuts_at_a_speed(int core_ms, int real_ms, int *jump, uint32_t *highest) {
+    static int64_t position;
+    int16_t samples[48 * 40 * 2], out[192 * 2];
+    int cuts = 0, before = 0;
+    *jump = 0; *highest = 0;
+    for (int ms = 4; ms < 10000; ms += 4) {
+        if (ms % real_ms == 0) {
+            for (int i = 0; i < 48 * core_ms; ++i, ++position) {
+                const double value = 10000.0 * sin(2.0 * 3.14159265358979323846 * 440.0 * (double)position / 48000.0);
+                samples[i * 2] = samples[i * 2 + 1] = (int16_t)lrint(value);
+            }
+            raven_audio_write(samples, (size_t)(48 * core_ms));
+        }
+        uint32_t queued = 0;
+        raven_aaudio_fill(&queued, NULL);
+        consume(out, 192);
+        if (ms > 1000) {
+            if (queued < 192) ++cuts;
+            if (queued > *highest) *highest = queued;
+            for (int i = 0; i < 192; ++i) {
+                const int step = abs(out[i * 2] - (i ? out[i * 2 - 2] : before));
+                if (step > *jump) *jump = step;
+            }
+        }
+        before = out[191 * 2];
+    }
+    return cuts;
+}
+
+static int a_late_game_keeps_its_sound(void) {
+    int jump = 0;
+    uint32_t highest = 0;
+    defaults(); raven_audio_set_rate_control(RAVEN_AUDIO_RATE_CONTROL);
+    raven_audio_set_reserve(80);
+    CHECK(raven_audio_open(48000));
+    // 20 ms of sound every 24 ms: a game at 83 % of its speed. The note's own
+    // steps reach 576: a cut, or a join out of tune, would show above them.
+    CHECK(cuts_at_a_speed(20, 24, &jump, &highest) == 0);
+    CHECK(jump < 700);
+    // Caught up, what was added is taken back: the delay stays short.
+    CHECK(cuts_at_a_speed(20, 20, &jump, &highest) == 0);
+    CHECK(jump < 700 && highest <= 3840 * 3 / 2 + 960);
+    // Ahead for a while, the sound is shortened instead of dropped.
+    CHECK(cuts_at_a_speed(24, 20, &jump, &highest) == 0);
+    CHECK(jump < 700 && highest < 7680);
     return 1;
 }
 
@@ -515,13 +583,15 @@ int main(void) {
         rate_control_absorbs_a_device_clock_drift() &&
         a_reserve_is_filled_before_the_sound_starts() &&
         a_reserve_rides_over_uneven_frames() &&
+        the_stretch_starts_before_the_queue_runs_dry() &&
+        a_late_game_keeps_its_sound() &&
         the_display_speed_reaches_the_resampler() &&
         a_lost_device_is_reopened_with_its_pause_state() &&
         the_sinc_keeps_the_cadence_the_level_and_the_gain() &&
         the_start_fade_rises_from_the_first_sound();
     raven_audio_close();
     if (!okay) return 1;
-    puts("AAudio subset: 14 scenarios passed (negotiation, resampling, pause, bounds, output settings, SPSC, "
-         "rate control, reserve, uneven frames, display speed, device loss, sinc, start fade)");
+    puts("AAudio subset: 16 scenarios passed (negotiation, resampling, pause, bounds, output settings, SPSC, "
+         "rate control, reserve, uneven frames, late game, display speed, device loss, sinc, start fade)");
     return 0;
 }
