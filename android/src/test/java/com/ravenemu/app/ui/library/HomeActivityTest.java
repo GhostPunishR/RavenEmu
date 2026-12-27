@@ -2,6 +2,8 @@ package com.ravenemu.app.ui.library;
 import com.ravenemu.app.R;
 import com.ravenemu.app.data.library.CoverRepository;
 import com.ravenemu.app.data.library.FolderImport;
+import com.ravenemu.app.data.library.N64RomImage;
+import com.ravenemu.app.data.library.NdsRomImage;
 import com.ravenemu.app.data.library.RomLibrary;
 import com.ravenemu.app.ui.common.GameDetailsSheet;
 import com.ravenemu.app.ui.common.RavenIcon;
@@ -556,6 +558,10 @@ public final class HomeActivityTest {
 
     @Test public void theToolbarSearchAndPagesUseDrawnIconsNotSymbols() throws Exception {
         seedLibrary();
+        // A console has its page once the library holds a game of it.
+        File files = RuntimeEnvironment.getApplication().getFilesDir();
+        RomLibrary.importRom(files, "Gamma.nds", new ByteArrayInputStream(NdsRomImage.of(1)));
+        RomLibrary.importRom(files, "Delta.z64", new ByteArrayInputStream(N64RomImage.of(1)));
         HomeActivity activity = open(null).get();
         View root = activity.getWindow().getDecorView();
         for (String symbol : new String[]{"⚙", "+", "⋮", "●", "⌕  Rechercher un jeu"})
