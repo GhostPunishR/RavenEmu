@@ -18,7 +18,7 @@ Un skin qui place les deux écrans côte à côte ou séparés les reçoit tout 
 
 ## Nintendo 64
 
-À partir de la version qui suit la 1.2.5. En portrait, le skin est en bas de l'écran et le jeu au-dessus, en 4/3 ; si le skin nomme lui-même la place de l'image, elle y va. La barre du lecteur reste affichée.
+Depuis RavenEmu 1.3.0. En portrait, le skin est en bas de l'écran et le jeu au-dessus, en 4/3 ; si le skin nomme lui-même la place de l'image, elle y va. La barre du lecteur reste affichée.
 
 - Le stick suit le doigt qui s'y pose jusqu'à ce qu'il se lève, même s'il glisse sur un autre bouton. L'inclinaison est complète au bord de la zone que le skin donne au stick.
 - L'image mobile du stick doit être un PDF, comme le reste du skin. Si elle manque, le stick répond quand même, avec une simple marque sous le doigt.
