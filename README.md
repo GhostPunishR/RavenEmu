@@ -6,6 +6,8 @@
 
 **Game Boy · Game Boy Color · Game Boy Advance**
 
+**Nintendo DS et Nintendo 64, à essayer**
+
 *L'émulation portable, avec le moteur RavenCore.*
 
 [![CI · Applications](https://github.com/GhostPunishR/RavenEmu/actions/workflows/ci-applications.yml/badge.svg?branch=main)](https://github.com/GhostPunishR/RavenEmu/actions/workflows/ci-applications.yml)
@@ -22,7 +24,7 @@
 
 ## À propos
 
-**RavenEmu** est un émulateur open source dédié à la Game Boy, à la Game Boy Color et à la Game Boy Advance. Son moteur, **[RavenCore](https://github.com/GhostPunishR/RavenCore)**, reste développé en C++20 et indépendant de l'interface.
+**RavenEmu** est un émulateur open source dédié à la Game Boy, à la Game Boy Color et à la Game Boy Advance, avec la Nintendo DS et la Nintendo 64 à essayer. Son moteur, **[RavenCore](https://github.com/GhostPunishR/RavenCore)**, reste développé en C++20 et indépendant de l'interface.
 
 L'application privilégie une bibliothèque de jeux organisée, une expérience de jeu fluide, des commandes adaptées aux écrans tactiles et aux manettes ainsi que la maîtrise des données de sauvegarde.
 
@@ -31,13 +33,14 @@ L'application privilégie une bibliothèque de jeux organisée, une expérience 
 | Domaine | RavenEmu |
 | --- | --- |
 | **Consoles** | Game Boy, Game Boy Color et Game Boy Advance |
+| **À essayer** | Nintendo DS (depuis la 1.2.0) et Nintendo 64 (depuis la 1.3.0) : la compatibilité et la vitesse varient selon le jeu et le téléphone |
 | **Bibliothèque** | Import de ROMs personnelles, recherche, filtres, affichage en grille ou liste et jaquettes |
-| **Commandes** | Contrôles tactiles et manettes compatibles |
-| **Sauvegardes** | Mémoire de cartouche (SRAM), états de sauvegarde et gestion des emplacements |
+| **Commandes** | Contrôles tactiles et manettes compatibles, écran tactile de la Nintendo DS, stick analogique de la Nintendo 64 |
+| **Sauvegardes** | Mémoire de cartouche (SRAM), synchronisable avec un dossier WebDAV, états de sauvegarde et gestion des emplacements |
 | **Audio et vidéo** | Rendu et sortie sonore natifs, paramètres de lecture |
-| **Fonctions avancées** | Skins, liaison entre joueurs et RetroAchievements, selon les fonctions validées pour la version publiée |
+| **Fonctions avancées** | Skins, codes de triche, liaison entre joueurs et RetroAchievements, selon les fonctions validées pour la version publiée |
 
-> Les fonctionnalités disponibles, plateformes et éventuelles restrictions sont précisées dans les notes de chaque version. Aucun jeu ni BIOS commercial n'est fourni.
+> Les fonctionnalités disponibles, plateformes et éventuelles restrictions sont précisées dans les notes de chaque version. Aucun jeu ni BIOS commercial n'est fourni, et aucun BIOS n'est nécessaire pour jouer.
 
 ## Télécharger et installer
 
@@ -52,7 +55,7 @@ Les autres plateformes ne doivent être annoncées comme distribuées qu'avec un
 RavenEmu sépare clairement le moteur, le frontend et les plateformes :
 
 ```text
-RavenCore (C++20)           GB / GBC / GBA
+RavenCore (C++20)           GB / GBC / GBA / DS / N64
         │
         ▼
 ABI Libretro (C)
@@ -86,7 +89,7 @@ Pour contribuer : [guide des contributions](CONTRIBUTING.md), [architecture](ARC
 
 ## Sécurité, confidentialité et licences
 
-RavenEmu n'inclut aucune ROM commerciale. L'application est indépendante de Nintendo et des fabricants de consoles. Le respect des droits d'auteur des jeux revient à leurs utilisateurs.
+RavenEmu n'inclut aucune ROM commerciale. L'application est indépendante de Nintendo et des fabricants de consoles ; Game Boy, Game Boy Color, Game Boy Advance, Nintendo DS et Nintendo 64 sont des marques de Nintendo. Le respect des droits d'auteur des jeux revient à leurs utilisateurs.
 
 [Confidentialité](PRIVACY.md) · [Sécurité](SECURITY.md) · [Licence GNU AGPL-3.0](LICENSE) · [Attributions](legal/attributions/retroarch.md)
 
