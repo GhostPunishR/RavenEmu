@@ -43,6 +43,7 @@ typedef struct raven_core_info {
     const char *extensions;
     unsigned width;
     unsigned height;
+    double aspect_ratio;    /* Width over height as shown; 0: square pixels. */
     double fps;
     double sample_rate;
 } raven_core_info;

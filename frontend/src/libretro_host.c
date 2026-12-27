@@ -149,6 +149,16 @@ static bool keep_link_subsystem(raven_frontend *host, const struct retro_subsyst
     return true;
 }
 
+/* The picture's size or shape changed during the game, within the maximum
+ * given at load: Nintendo DS screens moved, Nintendo 64 video modes. */
+static bool keep_geometry(raven_frontend *host, const struct retro_game_geometry *shape) {
+    if (!shape) return false;
+    host->av.geometry.base_width = shape->base_width;
+    host->av.geometry.base_height = shape->base_height;
+    host->av.geometry.aspect_ratio = shape->aspect_ratio;
+    return true;
+}
+
 /* The core's messages to the player. */
 static bool message_environment(unsigned command, void *data) {
     switch (command) {
@@ -255,6 +265,8 @@ static bool environment(unsigned command, void *data) {
             return true;
         case RETRO_ENVIRONMENT_SET_INPUT_DESCRIPTORS:
             return true;
+        case RETRO_ENVIRONMENT_SET_GEOMETRY:
+            return keep_geometry(active, (const struct retro_game_geometry *)data);
         case RETRO_ENVIRONMENT_GET_LOG_INTERFACE:
             if (!data) return false;
             ((struct retro_log_callback *)data)->log = core_log;
@@ -675,6 +687,7 @@ int raven_frontend_get_info(const raven_frontend *host, raven_core_info *out) {
     out->extensions = host->system.valid_extensions;
     out->width = host->av.geometry.base_width;
     out->height = host->av.geometry.base_height;
+    out->aspect_ratio = host->av.geometry.aspect_ratio > 0.0f ? host->av.geometry.aspect_ratio : 0.0;
     out->fps = host->av.timing.fps;
     out->sample_rate = host->av.timing.sample_rate;
     return 1;
