@@ -38,10 +38,12 @@ public final class LinkCableTest {
         assertNull("Two GBA games: no Game Boy console", LinkCable.hardware(null, null));
     }
 
-    @Test public void aNintendoDsGameHasNoLinkCable() {
+    @Test public void aNintendoDsOrNintendo64GameHasNoLinkCable() {
         RomLibrary.Entry ds = new RomLibrary.Entry("f", "Démo", "nds", 1);
         assertTrue(LinkCable.linkable("gb") && LinkCable.linkable("gbc") && LinkCable.linkable("gba"));
         assertFalse(LinkCable.linkable("nds"));
+        assertFalse(LinkCable.linkable("n64"));
+        assertFalse(LinkCable.compatible("n64", "n64"));
         assertFalse(LinkCable.compatible("nds", "nds"));
         assertFalse(LinkCable.compatible("gba", "nds"));
         assertTrue(LinkCable.partners(ds, Arrays.asList(ds, RED, RUBY,

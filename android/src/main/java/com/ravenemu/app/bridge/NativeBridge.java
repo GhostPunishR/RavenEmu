@@ -38,8 +38,8 @@ public final class NativeBridge {
     public static native String openRom(String nativeLibraryDirectory, String filesDirectory,
                                  String system, byte[] data, String filename, String[] coreOptions);
     /** As openRom, the game read by the native side from `romFile` without a
-     * copy in Java: a Nintendo DS game, up to 512 MiB, or a Nintendo 64 one. The caller has checked
-     * the file's digest. */
+     * copy in Java: a Nintendo DS game, up to 512 MiB, or a Nintendo 64 one.
+     * The caller has checked the file's digest. */
     public static native String openRomFile(String nativeLibraryDirectory, String filesDirectory,
                                             String system, String romFile, String filename,
                                             String[] coreOptions);

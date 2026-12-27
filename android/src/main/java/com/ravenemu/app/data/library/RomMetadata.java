@@ -2,15 +2,21 @@ package com.ravenemu.app.data.library;
 
 
 /**
- * Read only display metadata from the standard Game Boy, Game Boy Advance and
- * Nintendo DS cartridge headers. This parser never executes ROM bytes or
+ * Read only display metadata from the standard Game Boy, Game Boy Advance,
+ * Nintendo DS and Nintendo 64 cartridge headers. This parser never executes ROM bytes or
  * treats metadata as a path, and does not enforce a commercial Nintendo
  * logo/header checksum on GB/GBA: homebrew cartridges may intentionally omit
- * those fields. A DS header is checked as RavenCore's DS core checks it.
+ * those fields. A DS or N64 header is checked as RavenCore's core checks it.
  */
 final class RomMetadata {
     /** A Nintendo DS header: its first 0x200 bytes. */
     static final int NDS_HEADER_BYTES = 0x200;
+    /** A Nintendo 64 header, and the boot program a cartridge cannot go without. */
+    static final int N64_HEADER_BYTES = 0x40, N64_BOOT_BYTES = 0x1000;
+    /** Enough of a streamed game to check its header, whatever its console. */
+    static final int HEADER_BYTES = Math.max(NDS_HEADER_BYTES, N64_HEADER_BYTES);
+    /** The longest title a header holds: the Nintendo 64's. */
+    static final int MAX_TITLE = 20;
 
     private RomMetadata() {}
 
@@ -18,6 +24,7 @@ final class RomMetadata {
         if (rom == null || system == null) return "";
         if ("gba".equals(system)) return asciiTitle(rom, 0xA0, 12);
         if ("nds".equals(system)) return asciiTitle(rom, 0x00, 12);
+        if ("n64".equals(system)) return n64Title(rom);
         if ("gb".equals(system) || "gbc".equals(system)) {
             if (rom.length <= 0x143) return "";
             int flag = rom[0x143] & 0xff;
@@ -26,6 +33,33 @@ final class RomMetadata {
             return asciiTitle(rom, 0x134, length);
         }
         return "";
+    }
+
+    /** The header RavenCore's core requires of a game imported from a stream;
+     * `size` is the whole ROM's. */
+    static boolean plausible(String system, byte[] header, long size) {
+        if ("nds".equals(system)) return plausibleNds(header, size);
+        return "n64".equals(system) && size >= N64_BOOT_BYTES && n64Order(header) >= 0;
+    }
+
+    /** Where a Nintendo 64 image keeps the byte `i` of the console: at
+     * i ^ order. 0 for the console's own order (.z64), 1 with the bytes of
+     * each pair swapped (.v64), 3 with each 32-bit word reversed (.n64), -1
+     * for anything else. The first byte of a cartridge is always 0x80; where
+     * it stands tells the order, as RavenCore's core reads it. */
+    private static int n64Order(byte[] header) {
+        if (header == null || header.length < N64_HEADER_BYTES) return -1;
+        for (int order : new int[]{0, 1, 3})
+            if ((header[order] & 0xff) == 0x80) return order;
+        return -1;
+    }
+
+    private static String n64Title(byte[] rom) {
+        int order = n64Order(rom);
+        if (order < 0) return "";
+        byte[] title = new byte[MAX_TITLE];
+        for (int i = 0; i < title.length; i++) title[i] = rom[(0x20 + i) ^ order];
+        return asciiTitle(title, 0, title.length);
     }
 
     /** The header RavenCore's DS core requires before it loads a game, after

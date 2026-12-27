@@ -14,8 +14,8 @@ import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 import static org.junit.Assert.*;
 
-/** A Nintendo DS game is copied from a stream into the library and played
- * from its file, never whole in memory. Robolectric for AtomicFile. */
+/** A Nintendo DS or Nintendo 64 game is copied from a stream into the library
+ * and played from its file, never whole in memory. Robolectric for AtomicFile. */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 36)
 public final class RomLibraryStreamTest {
@@ -44,6 +44,44 @@ public final class RomLibraryStreamTest {
         assertArrayEquals(rom, Files.readAllBytes(file.toPath()));
         assertEquals(SaveTransfer.sha256(rom), RomLibrary.sha256(files, entry));
         assertEquals("No copy left behind", 0, staging().length);
+    }
+
+    /** Its twenty-letter title outlives the index; its file keeps its byte order. */
+    @Test public void anN64GameIsKeptAsItsFileIs() throws Exception {
+        byte[] rom = N64RomImage.of(1);
+        System.arraycopy("RAVEN TWENTY LETTERS".getBytes("US-ASCII"), 0, rom, 0x20, 20);
+        byte[] file = N64RomImage.ordered(rom, N64RomImage.V64);
+        RomLibrary.Entry entry = RomLibrary.importRom(files, "Démo (Europe).v64", stream(file));
+        assertEquals("n64", entry.system);
+        assertEquals("RAVEN TWENTY LETTERS", RomLibrary.list(files).get(0).cartridgeTitle);
+        assertArrayEquals(file, Files.readAllBytes(RomLibrary.verifiedFile(files, entry).toPath()));
+        try {
+            RomLibrary.importRom(files, "Faux.z64", stream(new byte[N64RomImage.SIZE]));
+            fail();
+        } catch (RomLibrary.InvalidRom expected) {
+            assertTrue(expected.getMessage(), expected.getMessage().contains("Nintendo 64"));
+        }
+        assertEquals(1, RomLibrary.list(files).size());
+        assertEquals(0, staging().length);
+    }
+
+    /** Beyond the console's largest cartridge, the copy stops there. */
+    @Test public void anN64GameLargerThanItsLargestCartridgeIsRefused() throws Exception {
+        InputStream endless = new InputStream() {
+            @Override public int read() { return 0x80; }
+            @Override public int read(byte[] buffer, int offset, int length) {
+                java.util.Arrays.fill(buffer, offset, offset + length, (byte) 0x80);
+                return length;
+            }
+        };
+        try {
+            RomLibrary.importRom(files, "Sans fin.z64", endless);
+            fail();
+        } catch (RomLibrary.InvalidRom expected) {
+            assertTrue(expected.getMessage(), expected.getMessage().contains("64 Mio"));
+        }
+        assertTrue(RomLibrary.list(files).isEmpty());
+        assertEquals(0, staging().length);
     }
 
     @Test public void aDamagedFileIsNotPlayed() throws Exception {

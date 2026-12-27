@@ -566,6 +566,8 @@ public final class HomeActivityTest {
         assertEquals(RavenIcon.Glyph.ALL, glyph(described(root, "Tous les jeux")));
         assertEquals(RavenIcon.Glyph.GB, glyph(described(root, "Game Boy")));
         assertEquals(RavenIcon.Glyph.GBC, glyph(described(root, "Game Boy Color")));
+        assertEquals(RavenIcon.Glyph.NDS, glyph(described(root, "Nintendo DS")));
+        assertEquals(RavenIcon.Glyph.N64, glyph(described(root, "Nintendo 64")));
         EditText search = find(root, EditText.class);
         assertEquals("Rechercher un jeu", search.getHint().toString());
         assertTrue(search.getCompoundDrawablesRelative()[0] instanceof RavenIcon);

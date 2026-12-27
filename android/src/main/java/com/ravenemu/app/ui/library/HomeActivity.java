@@ -263,7 +263,7 @@ public final class HomeActivity extends Activity implements RavenTheme.Host {
 
     private void updatePages() {
         List<String> populated = new ArrayList<>();
-        for (String system : new String[]{"gb", "gbc", "gba", "nds"}) {
+        for (String system : new String[]{"gb", "gbc", "gba", "nds", "n64"}) {
             for (RomLibrary.Entry entry : all) {
                 if (entry.system.equals(system)) {
                     populated.add(system);
@@ -357,6 +357,7 @@ public final class HomeActivity extends Activity implements RavenTheme.Host {
             case "gbc": return "Game Boy Color";
             case "gba": return "Game Boy Advance";
             case "nds": return "Nintendo DS";
+            case "n64": return "Nintendo 64";
             default: return "Tous les jeux";
         }
     }
@@ -504,7 +505,7 @@ public final class HomeActivity extends Activity implements RavenTheme.Host {
             startActivity(new Intent(this, PlayerActivity.class)
                     .putExtra(PlayerActivity.EXTRA_ROM_KEY, entry.key));
         });
-        // A Nintendo DS game has no link cable.
+        // A Nintendo DS or Nintendo 64 game has no link cable.
         if (!LinkCable.linkable(entry.system)) return;
         Button linked = action("Jouer à deux (câble link)");
         linked.setTextColor(theme.accent);

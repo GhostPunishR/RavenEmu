@@ -38,6 +38,34 @@ public final class RomMetadataTest {
         assertEquals("", RomMetadata.cartridgeTitle("gb", gb));
     }
 
+    /** One title whatever the file's byte order; the first 0x80 tells which. */
+    @Test public void readsTheN64HeaderInItsThreeByteOrders() {
+        byte[] rom = N64RomImage.of(1);
+        for (int order : new int[]{N64RomImage.Z64, N64RomImage.V64, N64RomImage.N64}) {
+            byte[] file = N64RomImage.ordered(rom, order);
+            assertEquals("RAVEN SIXTY-FOUR", RomMetadata.cartridgeTitle("n64", file));
+            assertTrue(RomMetadata.plausible("n64", file, file.length));
+            assertFalse("No room for a boot program", RomMetadata.plausible("n64", file, 0xfff));
+        }
+        byte[] full = N64RomImage.of(1);
+        System.arraycopy("ABCDEFGHIJKLMNOPQRST".getBytes(StandardCharsets.US_ASCII), 0, full, 0x20, 20);
+        assertEquals("ABCDEFGHIJKLMNOPQRST", RomMetadata.cartridgeTitle("n64", full));
+        full[0x20] = (byte) 0xb0;  // a Japanese title: the file's name is shown
+        assertEquals("", RomMetadata.cartridgeTitle("n64", full));
+        assertTrue(RomMetadata.plausible("n64", full, full.length));
+    }
+
+    @Test public void refusesWhatIsNoN64Cartridge() {
+        assertFalse(RomMetadata.plausible("n64", new byte[RomMetadata.HEADER_BYTES], 0x2000));
+        assertFalse(RomMetadata.plausible("n64", null, 0x2000));
+        assertFalse(RomMetadata.plausible("n64", new byte[]{(byte) 0x80}, 0x2000));
+        assertFalse("A 64DD disk is no cartridge", RomMetadata.plausible("ndd", N64RomImage.of(1), 0x2000));
+        assertFalse("A DS game under another name", RomMetadata.plausible("n64", NdsRomImage.of(1), NdsRomImage.SIZE));
+        assertTrue(RomMetadata.plausible("nds", NdsRomImage.of(1), NdsRomImage.SIZE));
+        assertEquals("", RomMetadata.cartridgeTitle("n64", new byte[0x40]));
+        assertEquals("", RomMetadata.cartridgeTitle("n64", new byte[0x3f]));
+    }
+
     /** GBATEK's CRC16 is the reflected 0xA001 polynomial from 0xFFFF: the
      * check value of "123456789" is 0x4B37. */
     @Test public void theDsHeaderCrcIsGbateks() {

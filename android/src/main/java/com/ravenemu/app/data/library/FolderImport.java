@@ -11,16 +11,16 @@ import java.util.Set;
 
 /** One import of a chosen folder, after the beta's GbFolderImporter
  * (RavenEmu 0.8.1): its subfolders are read breadth first, within the beta's
- * limits, and each GB, GBC, GBA or Nintendo DS ROM is copied into the private
- * library as the + button copies one. DS games, far larger, are copied in a
- * stream within their own budget and while the storage keeps room. Missing or
+ * limits, and each GB, GBC, GBA, Nintendo DS or Nintendo 64 ROM is copied into
+ * the private library as the + button copies one. DS and N64 games, far larger,
+ * are copied in a stream within their own budget and while the storage keeps room. Missing or
  * damaged copies are repaired without touching saves or the active game. The
  * folder is reached through `Tree`, so that the Android documents provider
  * stays out of this class. Run off the UI thread. */
 public final class FolderImport {
     public static final int MAX_ENTRIES = 4000, MAX_DIRECTORIES = 128, MAX_DEPTH = 8, MAX_ROM_CANDIDATES = 256;
     public static final long MAX_TOTAL_ROM_BYTES = 256L * 1024 * 1024;
-    /** Nintendo DS games of one import, and the room each leaves free. */
+    /** Nintendo DS and Nintendo 64 games of one import, and the room each leaves free. */
     public static final long MAX_TOTAL_STREAMED_BYTES = 4L * 1024 * 1024 * 1024;
     static final long STORAGE_MARGIN_BYTES = 256L * 1024 * 1024;
 
@@ -157,7 +157,7 @@ public final class FolderImport {
         }
     }
 
-    /** A Nintendo DS game, read from the folder as it is copied. */
+    /** A Nintendo DS or Nintendo 64 game, read from the folder as it is copied. */
     private boolean streamedCandidate(Child child, String system) {
         if (++candidates > MAX_ROM_CANDIDATES || streamedBytes >= MAX_TOTAL_STREAMED_BYTES) {
             limited = true;

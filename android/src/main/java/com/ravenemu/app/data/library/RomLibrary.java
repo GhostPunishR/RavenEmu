@@ -27,8 +27,8 @@ import java.text.Normalizer;
 /** Offline-only ROM catalogue in this preview app's private files directory.
  * User-imported ROM bytes are copied; no persistent SAF URI access is needed.
  * The catalogue never reads or modifies the existing RavenEmu beta library.
- * A Nintendo DS game, up to 512 MiB, never goes whole into memory: it is
- * imported from a stream and played from its file. */
+ * A Nintendo DS or Nintendo 64 game, up to 512 or 64 MiB, never goes whole
+ * into memory: it is imported from a stream and played from its file. */
 public final class RomLibrary {
     public static final int MAX_ROM_BYTES = 64 * 1024 * 1024;
     /** The largest Nintendo DS card. */
@@ -105,24 +105,25 @@ public final class RomLibrary {
     private RomLibrary() {}
 
     /** A console whose games are imported from a stream and played from their
-     * file, too large for a byte array: the Nintendo DS. */
+     * file, too large for a byte array: the Nintendo DS and the Nintendo 64. */
     public static boolean streamed(String system) {
-        return "nds".equals(system);
+        return "nds".equals(system) || "n64".equals(system);
     }
 
     /** The largest ROM the library keeps for a console. */
     public static int maxBytes(String system) {
-        return streamed(system) ? MAX_NDS_ROM_BYTES : MAX_ROM_BYTES;
+        return "nds".equals(system) ? MAX_NDS_ROM_BYTES : MAX_ROM_BYTES;
     }
 
     private static boolean knownSystem(String system) {
-        return "gb".equals(system) || "gbc".equals(system) || "gba".equals(system) || "nds".equals(system);
+        return "gb".equals(system) || "gbc".equals(system) || "gba".equals(system) || streamed(system);
     }
 
     public static String detectSystem(String name) {
         if (name == null) return null;
         String lower = name.toLowerCase(Locale.ROOT);
         if (lower.endsWith(".nds")) return "nds";
+        if (lower.endsWith(".z64") || lower.endsWith(".n64") || lower.endsWith(".v64")) return "n64";
         if (lower.endsWith(".gba")) return "gba";
         if (lower.endsWith(".gbc")) return "gbc";
         if (lower.endsWith(".gb") || lower.endsWith(".sgb")) return "gb";
@@ -141,7 +142,7 @@ public final class RomLibrary {
 
     /** The last (…) or […] group of a name, and what is inside. */
     private static final Pattern LAST_GROUP = Pattern.compile("\\s*([(\\[])([^()\\[\\]]*)[)\\]]\\s*$");
-    private static final Pattern GAME_EXTENSION = Pattern.compile("(?i)\\.(gb|gbc|sgb|cgb|gba|agb|nds)$");
+    private static final Pattern GAME_EXTENSION = Pattern.compile("(?i)\\.(gb|gbc|sgb|cgb|gba|agb|nds|z64|n64|v64)$");
     /** What No-Intro and GoodTools put in parentheses after a game's name:
      * regions, languages, revisions, versions and editions. */
     private static final Pattern NAME_TAG = Pattern.compile("(?i)(usa|europe|japan|world|france|germany|spain|"
@@ -220,7 +221,7 @@ public final class RomLibrary {
                 if (!key.matches("[a-f0-9]{64}") || !knownSystem(system) ||
                     size <= 0 || size > maxBytes(system) ||
                     title.length() > 128 || title.trim().isEmpty() ||
-                    cartridgeTitle.length() > 16)
+                    cartridgeTitle.length() > RomMetadata.MAX_TITLE)
                     throw new IOException("Entrée de catalogue invalide");
                 entries.add(new Entry(key, title, system, size, cartridgeTitle));
             }
@@ -318,19 +319,19 @@ public final class RomLibrary {
         atomicWrite(indexFile(files), metadata);
     }
 
-    /** A Nintendo DS game read from `input`; the caller closes it. */
+    /** A Nintendo DS or Nintendo 64 game read from `input`; the caller closes it. */
     public static Entry importRom(File files, String name, InputStream input) throws IOException {
         ImportResult result = storeRom(files, name, input);
         if (result == null) throw new IOException("Bibliothèque complète");
         return result.entry;
     }
 
-    /** As storeRom, a Nintendo DS game: copied next to the library while its
+    /** As storeRom, a Nintendo DS or Nintendo 64 game: copied next to the library while its
      * key is computed and its header checked, then moved into place. The
      * copy replaces a stored one of the same key, damaged or not. */
     static ImportResult storeRom(File files, String name, InputStream input) throws IOException {
         String system = detectSystem(name);
-        if (!streamed(system) || input == null) throw new InvalidRom("ROM Nintendo DS non valide");
+        if (!streamed(system) || input == null) throw new InvalidRom("ROM Nintendo DS ou Nintendo 64 non valide");
         File folder = directory(files);
         if (!folder.mkdirs() && !folder.isDirectory()) throw new IOException("Répertoire inaccessible");
         forgetStaleCopies(folder);
@@ -378,12 +379,13 @@ public final class RomLibrary {
 
     private static Staged stage(InputStream input, File staged, String system) throws IOException {
         MessageDigest digest = SaveRepository.keyDigest(system);
-        byte[] header = new byte[RomMetadata.NDS_HEADER_BYTES];
+        byte[] header = new byte[RomMetadata.HEADER_BYTES];
         long size = 0;
         try (FileOutputStream output = new FileOutputStream(staged)) {
             byte[] buffer = new byte[256 * 1024];
             for (int n; (n = read(input, buffer)) != -1; size += n) {
-                if (n > maxBytes(system) - size) throw new InvalidRom("ROM trop volumineuse (512 Mio au plus)");
+                if (n > maxBytes(system) - size)
+                    throw new InvalidRom("ROM trop volumineuse (" + maxBytes(system) / (1024 * 1024) + " Mio au plus)");
                 if (size < header.length)
                     System.arraycopy(buffer, 0, header, (int) size, (int) Math.min(n, header.length - size));
                 digest.update(buffer, 0, n);
@@ -391,8 +393,9 @@ public final class RomLibrary {
             }
             output.getFD().sync();
         }
-        if (!RomMetadata.plausibleNds(header, size))
-            throw new InvalidRom("ROM Nintendo DS non valide (en-tête incorrect)");
+        if (!RomMetadata.plausible(system, header, size))
+            throw new InvalidRom("ROM " + ("nds".equals(system) ? "Nintendo DS" : "Nintendo 64")
+                    + " non valide (en-tête incorrect)");
         return new Staged(SaveRepository.hexDigest(digest), (int) size,
                 RomMetadata.cartridgeTitle(system, header));
     }
@@ -434,8 +437,8 @@ public final class RomLibrary {
         }
     }
 
-    /** A Nintendo DS game's file, its size and key checked: the native side
-     * reads it there, without a copy in Java. */
+    /** The file of a Nintendo DS or Nintendo 64 game, its size and key checked:
+     * the native side reads it there, without a copy in Java. */
     public static File verifiedFile(File files, Entry entry) throws IOException {
         File path = romFile(files, entry.key);
         digest(path, entry, false);
