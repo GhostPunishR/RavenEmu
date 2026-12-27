@@ -41,6 +41,8 @@
  * libretro/glsl-shaders cba01a48b0974a1232bea68d999a7c21bc4c233e:
  * interpolation/shaders/sharp-bilinear.glsl (Themaister) and
  * handheld/shaders/lcd3x.glsl (Gigaherz).
+ * RavenEmu additions, 2026-12-27: pictures whose pixels are not square, for
+ * the Nintendo 64; no new upstream source is imported.
  * RavenEmu additions, 2026-11-22: a RetroArch GLSL preset the player
  * imported, drawn by ../shaders/shader_state.c in place of the stock
  * program; written for RavenEmu, no new upstream source is imported.
@@ -63,6 +65,7 @@ static GLint max_texture_edge;
 static GLint texture_filter;  /* As the texture is set; 0 before allocation. */
 static int upload_pending = 1;
 static int integer_scale, brightness, contrast = 100, effect = RAVEN_VIDEO_EFFECT_NONE;
+static double aspect_ratio;  /* 0: square pixels. */
 
 /* Stock opaque shaders from the pinned RetroArch sources above. The GLSL
  * wrapper is replaced with explicit GLES precision, without the unrelated
@@ -188,6 +191,10 @@ void raven_video_set_effect(int next_effect) {
         ? next_effect : RAVEN_VIDEO_EFFECT_NONE;
 }
 
+void raven_video_set_aspect_ratio(double ratio) {
+    aspect_ratio = ratio > 0.0 && ratio <= MAX_EDGE ? ratio : 0.0;
+}
+
 void raven_video_set_options(int next_integer_scale, int next_brightness, int next_contrast) {
     integer_scale = !!next_integer_scale;
     brightness = next_brightness < -50 ? -50 : next_brightness > 50 ? 50 : next_brightness;
@@ -221,10 +228,28 @@ static void allocate_texture(unsigned width, unsigned height, const uint8_t *rgb
                 0, GL_RGBA, GL_UNSIGNED_BYTE, rgba);
 }
 
+/* The largest size with the asked proportions that the surface holds; integer
+ * scaling then keeps a whole number of the picture's lines. */
+static void fit_stretched(unsigned height, int surface_width, int surface_height,
+                          int *shown_width, int *shown_height) {
+    double h = surface_height;
+    if (h * aspect_ratio > surface_width) h = surface_width / aspect_ratio;
+    if (integer_scale && h >= height) h = (double)((unsigned)h / height * height);
+    const int w = (int)(h * aspect_ratio + 0.5);
+    *shown_width = w < 1 ? 1 : w > surface_width ? surface_width : w;
+    *shown_height = h < 1.0 ? 1 : (int)h;
+}
+
 /* The largest size with the picture's proportions that the surface holds, or
  * the largest whole number of its pixels. */
 static void fit_picture(unsigned width, unsigned height, int surface_width, int surface_height,
                         int *shown_width, int *shown_height) {
+    /* Within half a pixel of the picture's own shape: square pixels. */
+    const double stretch = aspect_ratio * height - width;
+    if (aspect_ratio > 0.0 && (stretch >= 0.5 || stretch <= -0.5)) {
+        fit_stretched(height, surface_width, surface_height, shown_width, shown_height);
+        return;
+    }
     int w = surface_width, h = surface_height;
     if ((int64_t)surface_width * height > (int64_t)surface_height * width)
         w = (int)((int64_t)h * width / height);

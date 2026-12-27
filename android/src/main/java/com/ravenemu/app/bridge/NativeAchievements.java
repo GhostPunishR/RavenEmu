@@ -12,7 +12,8 @@ public final class NativeAchievements {
     }
 
     /** RetroAchievements' console ids. */
-    public static final int GAME_BOY = 4, GAME_BOY_COLOR = 6, GAME_BOY_ADVANCE = 5, NINTENDO_DS = 18;
+    public static final int GAME_BOY = 4, GAME_BOY_COLOR = 6, GAME_BOY_ADVANCE = 5, NINTENDO_DS = 18,
+            NINTENDO_64 = 2;
     /** The status of a request that got no answer (no network). */
     public static final int NO_ANSWER = -1;
 

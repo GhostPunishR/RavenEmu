@@ -204,6 +204,36 @@ static int viewport_extremes_do_not_overflow(void) {
     return 0;
 }
 
+/* A Nintendo 64 picture fills a 4:3 television, whatever its points. */
+static int television_pictures_are_stretched(void) {
+    fresh();
+    raven_video_set_aspect_ratio(4.0 / 3.0);
+    raven_video_draw(rgba, 240, 160, 1, 1080, 1400);
+    CHECK(viewport[0] == 0 && viewport[1] == 590 && viewport[2] == 1080 && viewport[3] == 810);
+    raven_video_draw(rgba, 240, 160, 0, 2400, 1080);
+    CHECK(viewport[0] == 480 && viewport[1] == 0 && viewport[2] == 1440 && viewport[3] == 1080);
+    CHECK(source_size[0] == 240.f && source_size[1] == 160.f && output_size[0] == 1440.f);
+    raven_video_set_options(1, 0, 100);  /* whole lines: 5 times 160, not 5.06 */
+    raven_video_draw(rgba, 240, 160, 0, 1080, 1400);
+    CHECK(viewport[2] == 1067 && viewport[3] == 800 && viewport[0] == 6 && viewport[1] == 600);
+    raven_video_draw(rgba, 240, 160, 0, 120, 100);  /* below native size: fitted */
+    CHECK(viewport[0] == 0 && viewport[2] == 120 && viewport[3] == 90);
+    raven_video_set_options(0, 0, 100);
+    raven_video_draw(rgba, 240, 160, 0, INT_MAX, 1);
+    CHECK(viewport[2] == 1 && viewport[3] == 1 && viewport[1] == 0);
+    raven_video_draw(rgba, 240, 160, 0, 1, INT_MAX);
+    CHECK(viewport[2] == 1 && viewport[3] == 1 && viewport[1] == INT_MAX - 1);
+    /* The picture's own shape, or none asked: as before, to the pixel. */
+    const double own[] = {1.5, 1.5000001, 0.0, -1.0};
+    for (unsigned i = 0; i < sizeof(own) / sizeof(own[0]); ++i) {
+        raven_video_set_aspect_ratio(own[i]);
+        raven_video_draw(rgba, 240, 160, 0, 599, 600);
+        CHECK(viewport[0] == 0 && viewport[1] == 201 && viewport[2] == 599 && viewport[3] == 399);
+    }
+    raven_video_set_aspect_ratio(0.0);
+    return 0;
+}
+
 static int persistent_options_use_uniforms_and_integer_viewports(void) {
     fresh();
     raven_video_draw(rgba, 240, 160, 1, 600, 600);
@@ -268,7 +298,8 @@ int main(void) {
             invalid_frames_and_limits_clear_without_old_image() ||
             shader_failures_and_upload_failures_retry() || viewport_extremes_do_not_overflow() ||
             persistent_options_use_uniforms_and_integer_viewports() ||
-            effects_choose_the_filter_and_reach_the_shader()) return 1;
+            effects_choose_the_filter_and_reach_the_shader() ||
+            television_pictures_are_stretched()) return 1;
     puts("RetroArch GLES subset: upload reuse, context/reset, bounds, errors, aspect and settings passed");
     return 0;
 }

@@ -22,8 +22,11 @@ public final class NativeBridge {
     public static final int X = 1 << 9;
     public static final int L = 1 << 10;
     public static final int R = 1 << 11;
-    /** RavenCore's Nintendo DS core: closes or opens the lid at each press. */
+    /** The Nintendo DS core: closes or opens the lid at each press; the Nintendo 64's Z. */
     public static final int L2 = 1 << 12;
+    public static final int R2 = 1 << 13;
+    public static final int L3 = 1 << 14;
+    public static final int R3 = 1 << 15;
 
     private NativeBridge() {}
 
@@ -35,7 +38,7 @@ public final class NativeBridge {
     public static native String openRom(String nativeLibraryDirectory, String filesDirectory,
                                  String system, byte[] data, String filename, String[] coreOptions);
     /** As openRom, the game read by the native side from `romFile` without a
-     * copy in Java: a Nintendo DS game, up to 512 MiB. The caller has checked
+     * copy in Java: a Nintendo DS game, up to 512 MiB, or a Nintendo 64 one. The caller has checked
      * the file's digest. */
     public static native String openRomFile(String nativeLibraryDirectory, String filesDirectory,
                                             String system, String romFile, String filename,
@@ -93,6 +96,10 @@ public final class NativeBridge {
     /** Pause/menu/focus loss: release held buttons and discard pending presses,
      * the touch screen's too. */
     public static native void clearButtons();
+    /** The analog sticks, -1 to 1 from left to right and from top to bottom:
+     * the Nintendo 64's is the left one, its C buttons follow the right one.
+     * Held until the next call; clearButtons centres them. */
+    public static native void setSticks(float leftX, float leftY, float rightX, float rightY);
     /** The touch screen (a Nintendo DS game's): a finger down or moving at a
      * fraction of the picture from its left and top edges, or lifted. A tap
      * shorter than a frame still reaches the game. */
