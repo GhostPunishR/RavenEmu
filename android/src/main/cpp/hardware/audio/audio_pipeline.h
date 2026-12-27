@@ -11,6 +11,11 @@
 #define RAVEN_AUDIO_RATE_CONTROL 0.005
 
 int raven_audio_open(double input_sample_rate);
+/* Sound kept ahead for a core whose frames take uneven time, in milliseconds,
+ * at most RAVEN_AUDIO_RESERVE_MAX_MS; 0 by default, the shortest delay.
+ * Emulation owner; for the streams opened next. */
+#define RAVEN_AUDIO_RESERVE_MAX_MS 200
+void raven_audio_set_reserve(int milliseconds);
 void raven_audio_write(const int16_t *stereo, size_t frames);
 /* The game's speed against the console, 0.9 to 1.1, 1.0 otherwise: the
  * display lock makes it 1.0046 on a 60 Hz screen. */

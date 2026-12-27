@@ -2,15 +2,17 @@
 
 ## Non publié
 
-- **Nintendo 64, à essayer** : RavenN64, le cœur Nintendo 64 de RavenCore, entre dans l'application. Il est écrit pour RavenCore d'après la documentation matérielle publique, sans BIOS à fournir. **Sa vitesse sur téléphone n'est pas encore mesurée** ; sur ordinateur il a peu de marge, et des ralentissements sont probables, même sur un modèle récent.
+- **Nintendo 64, à essayer** : RavenN64, le cœur Nintendo 64 de RavenCore, entre dans l'application. Il est écrit pour RavenCore d'après la documentation matérielle publique, sans BIOS à fournir. **Sa vitesse sur téléphone n'est pas encore mesurée.** Sur ordinateur, une trame prend en moyenne un tiers du temps disponible ; sur téléphone, des ralentissements restent possibles, surtout quand un jeu dessine beaucoup.
   - **Bibliothèque** : une page « Nintendo 64 » et son pictogramme, pour les fichiers `.z64`, `.v64` et `.n64` jusqu'à 64 Mio.
   - **Commandes** : un stick analogique, les quatre boutons C, Z, L, R, A, B, Start et la croix, dans une disposition que vous déplacez sans toucher à celle des autres consoles. À la manette, les deux sticks sont analogiques.
   - **Paramètres → Console → Nintendo 64** : Controller Pak (la carte mémoire de certains jeux), Rumble Pak (la vibration) ou aucun accessoire, à changer même en jeu.
   - **Skins Delta** : les skins `.deltaskin` de Nintendo 64, avec leur stick qui suit le doigt. Un skin sans image paysage laisse la place aux commandes de RavenEmu quand le téléphone est tourné.
   - Image en 4/3, sauvegardes, quatre états par jeu, codes GameShark et RetroAchievements.
+  - Son : 80 ms d'avance sont gardées pour cette console, dont les trames durent des temps très inégaux. Les autres consoles gardent leur délai plus court.
   - Pas encore : les disques du 64DD, le Transfer Pak, le micro et les sauvegardes venues d'autres émulateurs. La liste est tenue dans [MIGRATION_NATIVE.md](MIGRATION_NATIVE.md#nintendo-64-lot-n64-1--ravenn64-dans-lapplication).
+- **Skins Delta : ombres et bords justes.** Une ombre dessinée en « produit » dans le PDF d'un skin sortait en carré blanc (le stick du skin « Falling Leaves », sur une capture du propriétaire), et les bords à demi transparents étaient trop clairs, en escalier. Toutes les consoles à skins en profitent.
 - **Codes de triche** : l'aide cite aussi les formats de la Nintendo DS et de la Nintendo 64.
-- **RavenCore** passe à la révision `9936922`. Les cœurs Game Boy, Game Boy Color, Game Boy Advance et Nintendo DS ne changent pas. Les états instantanés pris avant cette version, toutes consoles comprises, ne se rechargent pas : enregistrez votre partie dans le jeu avant la mise à jour. Les sauvegardes ne changent pas.
+- **RavenCore** passe à la révision `eb3506b`. Les cœurs Game Boy, Game Boy Color, Game Boy Advance et Nintendo DS ne changent pas. Les états instantanés pris avant cette version, toutes consoles comprises, ne se rechargent pas : enregistrez votre partie dans le jeu avant la mise à jour. Les sauvegardes ne changent pas.
 
 ## 1.2.5 - 2026-12-24
 

@@ -75,6 +75,7 @@ static void defaults(void) {
     raven_audio_set_speed(1.0);
     // Exact values; the start fade has its own scenario.
     raven_audio_set_startup_fade(0);
+    raven_audio_set_reserve(0);
     open_error = opens = 0;
     native_rate = 48000; format = AAUDIO_FORMAT_PCM_I16; channels = 2;
     burst = 192; buffer_capacity = buffer_size = 4096;
@@ -282,6 +283,72 @@ static int rate_control_absorbs_a_device_clock_drift(void) {
     return 1;
 }
 
+static int a_reserve_is_filled_before_the_sound_starts(void) {
+    defaults(); raven_audio_set_reserve(80);
+    CHECK(raven_audio_open(48000));
+    uint32_t queued = 0, limit = 0;
+    raven_aaudio_fill(&queued, &limit);
+    CHECK(limit == 7680);  // twice the reserve: the rate control keeps it half full
+    int16_t out[960 * 2];
+    for (int i = 0; i < 3839; ++i) raven_aaudio_push(5, -5);
+    consume(out, 192);
+    for (int i = 0; i < 192; ++i) CHECK(out[i * 2] == 0);
+    raven_aaudio_fill(&queued, NULL); CHECK(queued == 3839);  // waiting, not lost
+    raven_aaudio_push(5, -5);
+    for (int block = 0; block < 4; ++block) {
+        consume(out, 960);
+        for (int i = 0; i < 960; ++i) CHECK(out[i * 2] == 5 && out[i * 2 + 1] == -5);
+    }
+    // Exactly emptied, it still flows; dry, it waits for the reserve again.
+    raven_aaudio_push(6, -6); consume(out, 192);
+    CHECK(out[0] == 6 && out[2] == 0);
+    for (int i = 0; i < 960; ++i) raven_aaudio_push(7, -7);
+    consume(out, 192); CHECK(out[0] == 0);
+    for (int i = 0; i < 2880; ++i) raven_aaudio_push(7, -7);
+    consume(out, 192); CHECK(out[0] == 7 && out[191 * 2] == 7);
+    // Back from a pause, it fills again.
+    raven_audio_set_running(0); raven_audio_set_running(1);
+    raven_aaudio_push(8, -8); consume(out, 192); CHECK(out[0] == 0);
+    // Bounded, and for the next stream only: without one, sound starts at once.
+    raven_audio_set_reserve(100000);
+    raven_audio_close(); CHECK(raven_audio_open(48000));
+    raven_aaudio_fill(NULL, &limit); CHECK(limit == 48000 * 2 * RAVEN_AUDIO_RESERVE_MAX_MS / 1000);
+    raven_audio_set_reserve(0);
+    raven_aaudio_push(9, -9); consume(out, 1); CHECK(out[0] == 0);
+    raven_audio_close(); CHECK(raven_audio_open(48000));
+    raven_aaudio_push(9, -9); consume(out, 1); CHECK(out[0] == 9);
+    return 1;
+}
+
+/* A core as the Nintendo 64's on a phone: 20 ms frames, one in four taking
+ * 68 ms and the three others 4, against a device pulling 4 ms at a time.
+ * Returns how many times the sound was cut after the first second. */
+static int cuts_with_uneven_frames(void) {
+    int16_t samples[960 * 2], out[192 * 2];
+    for (int i = 0; i < 960; ++i) { samples[i * 2] = 1000; samples[i * 2 + 1] = -1000; }
+    int cuts = 0, silent = 0;
+    for (int ms = 4; ms < 30000; ms += 4) {
+        if (ms % 80 >= 68 || ms % 80 == 0) raven_audio_write(samples, 960);
+        consume(out, 192);
+        int now_silent = 0;
+        for (int i = 0; i < 192; ++i) now_silent |= !out[i * 2];
+        if (ms > 1000 && now_silent && !silent) ++cuts;
+        silent = now_silent;
+    }
+    return cuts;
+}
+
+static int a_reserve_rides_over_uneven_frames(void) {
+    defaults(); raven_audio_set_rate_control(RAVEN_AUDIO_RATE_CONTROL);
+    CHECK(raven_audio_open(48000));
+    CHECK(cuts_with_uneven_frames() > 100);  // one at each slow frame, or nearly
+    defaults(); raven_audio_set_rate_control(RAVEN_AUDIO_RATE_CONTROL);
+    raven_audio_set_reserve(80);
+    CHECK(raven_audio_open(48000));
+    CHECK(cuts_with_uneven_frames() == 0);
+    return 1;
+}
+
 static int the_display_speed_reaches_the_resampler(void) {
     defaults(); CHECK(raven_audio_open(48000));
     // Locked on a 60 Hz screen, a GBA game runs 0.46 % fast: its 48000 core
@@ -446,13 +513,15 @@ int main(void) {
         producer_and_callback_run_concurrently() &&
         rate_adjust_steers_towards_a_half_full_queue() &&
         rate_control_absorbs_a_device_clock_drift() &&
+        a_reserve_is_filled_before_the_sound_starts() &&
+        a_reserve_rides_over_uneven_frames() &&
         the_display_speed_reaches_the_resampler() &&
         a_lost_device_is_reopened_with_its_pause_state() &&
         the_sinc_keeps_the_cadence_the_level_and_the_gain() &&
         the_start_fade_rises_from_the_first_sound();
     raven_audio_close();
     if (!okay) return 1;
-    puts("AAudio subset: 12 scenarios passed (negotiation, resampling, pause, bounds, output settings, SPSC, "
-         "rate control, display speed, device loss, sinc, start fade)");
+    puts("AAudio subset: 14 scenarios passed (negotiation, resampling, pause, bounds, output settings, SPSC, "
+         "rate control, reserve, uneven frames, display speed, device loss, sinc, start fade)");
     return 0;
 }

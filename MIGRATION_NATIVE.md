@@ -2112,7 +2112,7 @@ Demande du propriétaire (27 décembre 2026) : rendre le cœur Nintendo 64 de
 RavenCore disponible dans RavenEmu Android. Comme la DS, c'est une nouveauté,
 pas un travail de parité.
 
-- **RavenCore** épinglé à `9936922` (RavenCore #106). Le cœur
+- **RavenCore** épinglé à `eb3506b` (RavenCore #108). Le cœur
   `ravenemu_n64_libretro`, écrit pour RavenCore d'après la documentation
   matérielle publique, sans code, table ni donnée d'un autre émulateur et sans
   BIOS, est construit, empaqueté (`libravenemu_n64_libretro.so`) et contrôlé
@@ -2150,6 +2150,29 @@ pas un travail de parité.
   (`stick-standard-portrait.pdf`…), bornée à la taille du skin, et facultative.
   L'image du jeu va dans le cadre que nomme le skin, même en portrait, sinon
   au-dessus de lui. La barre du lecteur reste.
+- **Réserve de son** (« le son grésille », premier essai du propriétaire sur
+  téléphone, 27 décembre 2026). Une trame de Nintendo 64 sur trois environ
+  dessine l'image et dure plusieurs fois plus que les autres, alors que la
+  file ne garde qu'une trentaine de millisecondes d'avance : le son s'arrêtait
+  à chaque trame lourde. `raven_audio_set_reserve` garde 80 ms d'avance pour
+  cette console, et le son ne part, ou ne repart après un manque, qu'une fois
+  la réserve pleine : un court silence plutôt qu'un craquement par trame. Les
+  autres consoles gardent leur délai. Simulé avec la vraie chaîne audio et des
+  durées de trames mesurées sur un jeu du commerce : sur un téléphone 1,5 fois
+  plus lent que le serveur de mesure, 92 coupures par minute sans la réserve,
+  2 à 3 avec ; deux fois plus lent, 314 contre 31. La réserve ne rattrape pas
+  un cœur plus lent que la console en moyenne. Tests :
+  `raven_native_audio` (remplissage, reprise, trames inégales).
+- **Transparence des skins** (capture du propriétaire, 27 décembre 2026 : un
+  carré blanc aux bords dentelés autour du stick). Le `PdfRenderer` d'Android
+  compose mal un mélange « produit » sur une image transparente, et y laisse
+  les couleurs des bords non prémultipliées. `DeltaSkinPdf` dessine maintenant
+  la page deux fois, sur du noir puis sur du blanc, et
+  `DeltaSkinTransparency` en déduit la couleur et l'alpha de chaque point :
+  exact pour les mélanges normaux et les ombres grises. Le temps de dessin
+  double, une fois par skin et par taille. Vérifié sur le skin du propriétaire
+  avec le moteur PDF de Chromium, le même que celui d'Android ; à revoir sur
+  téléphone. Test : `DeltaSkinTransparencyTest`.
 - Tests : `N64ControlsTest`, `PlayerNintendo64Test`, `DeltaSkinStickTest`, et
   des cas ajoutés à `RomMetadataTest`, `RomLibraryStreamTest`,
   `FolderImportTest`, `SaveTransferTest`, `LinkCableTest`, `RavenIconTest`,
@@ -2159,9 +2182,12 @@ pas un travail de parité.
 
 Écarts restants, à faire :
 
-- **Vitesse sur téléphone**, jamais mesurée : c'est le premier point à
-  vérifier. Sur un serveur, une image prend 10 à 15 ms en moyenne sur les
-  20 ms d'une trame à 50 Hz, avec des pointes à 35 ms.
+- **Vitesse sur téléphone** : le premier essai du propriétaire (27 décembre
+  2026) tournait en dessous de la vitesse de la console. RavenCore #108 rend le
+  cœur environ 2,6 fois plus rapide, avec les tracés sur deux autres fils : sur
+  un serveur, une trame prend 5,8 ms en moyenne au lieu de 15,0, sur les 20 ms
+  disponibles à 50 Hz, et jusqu'à 19 ms quand le jeu dessine. À mesurer sur
+  téléphone.
 - **Validation sur téléphone** : image, son, stick, manettes, sauvegardes et
   skins, avec des jeux libres. Aucune ROM commerciale n'est fournie ni
   téléchargée.

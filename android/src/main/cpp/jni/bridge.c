@@ -22,6 +22,9 @@
 #define MAX_FRAME_SIZE (2048u * 2048u)
 #define MAX_CORE_OPTIONS 64u
 #define MAX_PREEMPT_STATE_BYTES (2u * 1024u * 1024u)
+/* One Nintendo 64 field in three or so draws the picture and takes several
+ * times longer than the others: enough sound ahead to wait for it. */
+#define N64_AUDIO_RESERVE_MS 80
 
 static raven_frontend *session;
 static raven_input input = RAVEN_INPUT_INITIALIZER;
@@ -349,6 +352,7 @@ static jstring open_games(JNIEnv *env, jstring lib_dir, jstring files_dir, jstri
         result = failure(env, error);
         goto done;
     }
+    raven_audio_set_reserve(strcmp(core, "n64") ? 0 : N64_AUDIO_RESERVE_MS);
     /* Before the game loads: the options read only then apply to it. */
     apply_core_options(env, core_options);
     for (unsigned i = 0; i < count && !file; ++i) {

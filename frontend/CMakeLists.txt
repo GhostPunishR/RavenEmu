@@ -9,7 +9,7 @@ project(RavenEmuNativeFrontend LANGUAGES C CXX)
 include(FetchContent)
 set(RAVENEMU_BUILD_LIBRETRO ON CACHE BOOL "" FORCE)
 set(BUILD_TESTING OFF CACHE BOOL "" FORCE)
-set(RAVEN_CORE_REVISION "9936922f7b5559c98999b3ce57f43a193b26a965")
+set(RAVEN_CORE_REVISION "eb3506b5daeeed08488ebdd6c2abae04c5c96a9f")
 FetchContent_Declare(ravencore
     GIT_REPOSITORY https://github.com/GhostPunishR/RavenCore.git
     GIT_TAG ${RAVEN_CORE_REVISION}
