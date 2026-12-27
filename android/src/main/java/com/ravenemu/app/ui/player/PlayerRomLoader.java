@@ -16,6 +16,7 @@ import com.ravenemu.app.settings.AchievementSettings;
 import com.ravenemu.app.settings.AwardJournal;
 import com.ravenemu.app.settings.CartridgeSettings;
 import com.ravenemu.app.settings.ConsoleSettings;
+import com.ravenemu.app.settings.ControlLayout;
 import com.ravenemu.app.settings.CoreOptions;
 import com.ravenemu.app.settings.PlaybackSettings;
 import java.io.IOException;
@@ -34,7 +35,7 @@ final class PlayerRomLoader {
     /** What the saves' executor read for one game, handed to the GL thread. */
     private static final class GameLoad {
         byte[] rom, battery;
-        /** A Nintendo DS game: the checked file the native side reads; rom is null. */
+        /** A Nintendo DS or Nintendo 64 game: the checked file the native side reads; rom is null. */
         java.io.File romFile;
         List<CheatList.Cheat> cheats;
         String core, stateVariant, nativeDir, dataDir;
@@ -108,8 +109,8 @@ final class PlayerRomLoader {
         if (failure == null && game.battery != null && !NativeBridge.restoreBattery(game.battery)) {
             failure = fitBattery(game.battery);
         }
-        // Once the SRAM is in: the ROM is identified by its hash. A DS game,
-        // without bytes here, is hashed natively from the file the core mapped.
+        // Once the SRAM is in: the ROM is identified by its hash. A DS or N64
+        // game, without bytes here, is hashed natively from the file mapped.
         if (failure == null) activity.achievements.start(game.http, game.account, game.journal,
                 entry.system, game.rom, game.hardcore);
         else activity.achievements.stop();
@@ -178,6 +179,10 @@ final class PlayerRomLoader {
                 activity.displayPart.applyDisplayMode();
                 activity.inputPart.releaseInput();
                 activity.gameControls.setConsole(entry.system);
+                activity.gamepad.setConsole(entry.system);
+                // The places the player chose for this console's controls.
+                activity.gameControls.setControlLayout(ControlLayout.load(activity, entry.system,
+                        activity.gameControls.isLandscape()));
                 activity.skinPart.updateHeaderMenu();
                 activity.loadedSystem = entry.system;
                 activity.skinPart.showPictureTo(activity.achievementOverlay, entry.system);

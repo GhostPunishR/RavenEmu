@@ -14,9 +14,6 @@ import android.view.accessibility.AccessibilityNodeInfo;
 /** GameControlsView's D-pad: one cross whose arms light as they are pressed;
  * a press may start in the neutral hub and slide, diagonals included. */
 final class TouchDpad extends TouchControl {
-    // Custom accessibility actions, separate from the platform's actions.
-    private static final int ACTION_UP = 0x02000001, ACTION_DOWN = 0x02000002;
-    private static final int ACTION_LEFT = 0x02000003, ACTION_RIGHT = 0x02000004;
     private final int[] directions = {NativeBridge.UP, NativeBridge.DOWN, NativeBridge.LEFT, NativeBridge.RIGHT};
     final Path cross = new Path();
     final Path[] arrows = {new Path(), new Path(), new Path(), new Path()};
@@ -106,11 +103,7 @@ final class TouchDpad extends TouchControl {
 
     @Override public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo info) {
         super.onInitializeAccessibilityNodeInfo(info);
-        if (controls.editing) return;
-        info.addAction(new AccessibilityNodeInfo.AccessibilityAction(ACTION_UP, "Haut"));
-        info.addAction(new AccessibilityNodeInfo.AccessibilityAction(ACTION_DOWN, "Bas"));
-        info.addAction(new AccessibilityNodeInfo.AccessibilityAction(ACTION_LEFT, "Gauche"));
-        info.addAction(new AccessibilityNodeInfo.AccessibilityAction(ACTION_RIGHT, "Droite"));
+        if (!controls.editing) addDirections(info);
     }
 
     @Override public boolean performAccessibilityAction(int action, Bundle arguments) {

@@ -32,13 +32,15 @@ public final class FakeNative {
     static int appliedEffect = -1, appliedResampler = -1;
     static String[] openOptions, liveOptions;
     static String openCore;
-    /** A Nintendo DS game: the file the core read; the stylus as last set. */
+    /** A Nintendo DS or Nintendo 64 game: the file the core read; the stylus as last set. */
     static String openFile;
     static final List<String> touches = new ArrayList<>();
     static float displayRate;
     static double fps;
     static String message;
     static int buttons, rotation, preemptive;
+    /** The sticks as last held: left x, y, right x, y. */
+    static float[] sticks = new float[4];
     static boolean rumbling;
     static int resets;
     /** Linked games: the titles given, each player's SRAM, the player shown. */
@@ -70,6 +72,7 @@ public final class FakeNative {
         fps = 59.727500569606;
         message = null;
         buttons = 0;
+        sticks = new float[4];
         rotation = -1;
         preemptive = -1;
         rumbling = false;
@@ -181,7 +184,10 @@ public final class FakeNative {
         appliedEffect = screenEffect;
     }
     @Implementation protected static void setButtons(int mask) { buttons = mask; }
-    @Implementation protected static void clearButtons() {}
+    @Implementation protected static void setSticks(float leftX, float leftY, float rightX, float rightY) {
+        sticks = new float[]{leftX, leftY, rightX, rightY};
+    }
+    @Implementation protected static void clearButtons() { sticks = new float[4]; }
     @Implementation protected static void setAudioEnabled(boolean enabled) {}
     @Implementation protected static int drawFrame(int width, int height, boolean advance) {
         draws++; lastAdvance = advance; return advance ? framesToAdvance : 0;

@@ -39,9 +39,15 @@ import android.view.ViewGroup;
  * The Nintendo DS adds X and Y: its four buttons in a diamond where A and B
  * are (X above, Y on the left, A on the right, B below), L and R as on the
  * GBA, and its touch screen under every control (TouchScreenView).
+ *
+ * The Nintendo 64 has its own places (N64ControlsLayout): an analog stick, four
+ * C buttons and Z, without Select. Its A and B are the RetroPad buttons
+ * RavenN64 gives them, B and Y, as on a controller held the same way.
  */
 final class GameControlsView extends ViewGroup {
     interface Listener { void onButtonsChanged(int mask); }
+    /** The analog stick: -1 to 1 from left to right and from top to bottom. */
+    interface StickListener { void onStickMoved(float x, float y); }
 
     /** Settings → Interface → Thème: the accent draws the outlines, labels and
      * arrows, the face goes from faceTop down to the surface, a pressed part
@@ -52,16 +58,21 @@ final class GameControlsView extends ViewGroup {
     private final Listener listener;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final SparseArray<Runnable> accessibleReleases = new SparseArray<>();
-    private final TouchDpad dpad;
-    private final TouchButton a, b, select, start, leftShoulder, rightShoulder, xButton, yButton;
-    private final GameMenuButton menuButton;
+    final TouchDpad dpad;
+    final TouchButton a, b, start, leftShoulder, rightShoulder, zButton;
+    final TouchStick stick;
+    final TouchCButtons cButtons;
+    final GameMenuButton menuButton;
+    private final TouchButton select, xButton, yButton;
     private final TouchScreenView touchScreen;
+    private final N64ControlsLayout n64Layout = new N64ControlsLayout(this);
+    private StickListener stickListener;
     private final Runnable onMenu;
     /** See footprint(); null until asked for. */
     private View footprint;
     /** The menu's width in dp, between L and R and at the top centre. */
-    private static final float MENU_WIDTH = 52f;
-    private boolean shoulders, nintendoDs;
+    static final float MENU_WIDTH = 52f;
+    private boolean shoulders, nintendoDs, nintendo64;
     private int accessibleMask;
     private int reportedMask;
     ControlSettings settings = ControlSettings.DEFAULTS;
@@ -103,22 +114,14 @@ final class GameControlsView extends ViewGroup {
         rightShoulder = new TouchButton(this, 6, "R", NativeBridge.R, TouchButton.SHOULDER);
         xButton = new TouchButton(this, 7, "X", NativeBridge.X, TouchButton.ROUND);
         yButton = new TouchButton(this, 8, "Y", NativeBridge.Y, TouchButton.ROUND);
+        stick = new TouchStick(this, 9);
+        zButton = new TouchButton(this, 10, "Z", NativeBridge.L2, TouchButton.SHOULDER);
+        cButtons = new TouchCButtons(this, 11);
         menuButton = new GameMenuButton(this, onMenu);
-        addView(dpad);
-        addView(a);
-        addView(b);
-        addView(select);
-        addView(start);
-        addView(leftShoulder);
-        addView(rightShoulder);
-        addView(xButton);
-        addView(yButton);
-        addView(menuButton);
-        leftShoulder.setVisibility(GONE);
-        rightShoulder.setVisibility(GONE);
-        xButton.setVisibility(GONE);
-        yButton.setVisibility(GONE);
-        menuButton.setVisibility(GONE);
+        for (View control : new View[]{dpad, a, b, select, start, leftShoulder, rightShoulder, xButton, yButton,
+                stick, zButton, cButtons, menuButton}) addView(control);
+        for (View later : new View[]{leftShoulder, rightShoulder, xButton, yButton, stick, zButton, cButtons,
+                menuButton}) later.setVisibility(GONE);
     }
 
     void setShoulders(boolean value) {
@@ -135,20 +138,29 @@ final class GameControlsView extends ViewGroup {
         requestLayout();
     }
 
-    /** The open game's console: L and R on the GBA and the Nintendo DS; X, Y
-     * and the touch screen on the DS. */
+    /** The open game's console: L and R on the GBA, the Nintendo DS and the
+     * Nintendo 64; X, Y and the touch screen on the DS; the stick, Z and the C
+     * buttons on the N64, which has no Select. */
     void setConsole(String system) {
-        boolean ds = "nds".equals(system);
-        if (ds != nintendoDs) {
+        boolean ds = "nds".equals(system), n64 = "n64".equals(system);
+        if (ds != nintendoDs || n64 != nintendo64) {
             releaseAll();
             nintendoDs = ds;
-            xButton.setVisibility(ds ? VISIBLE : GONE);
-            yButton.setVisibility(ds ? VISIBLE : GONE);
-            touchScreen.setVisibility(ds ? VISIBLE : GONE);
+            nintendo64 = n64;
+            for (View own : new View[]{xButton, yButton, touchScreen}) own.setVisibility(ds ? VISIBLE : GONE);
+            for (View own : new View[]{stick, zButton, cButtons}) own.setVisibility(n64 ? VISIBLE : GONE);
+            select.setVisibility(n64 ? GONE : VISIBLE);
+            a.button = n64 ? NativeBridge.B : NativeBridge.A;
+            b.button = n64 ? NativeBridge.Y : NativeBridge.B;
             requestLayout();
+            footprintChanged();
         }
-        setShoulders(ds || "gba".equals(system));
+        setShoulders(ds || n64 || "gba".equals(system));
     }
+
+    void setStickListener(StickListener listener) { stickListener = listener; }
+
+    void publishStick(float x, float y) { if (stickListener != null) stickListener.onStickMoved(x, y); }
 
     /** Where the touch screen sends the stylus: NativeBridge.setTouch. */
     void setTouchListener(TouchScreenView.Listener listener) { touchScreen.setListener(listener); }
@@ -243,13 +255,8 @@ final class GameControlsView extends ViewGroup {
         accessibleReleases.clear();
         accessibleMask = 0;
         touchScreen.release();
-        for (int i = 0; i < getChildCount(); i++) {
-            if (!(getChildAt(i) instanceof TouchControl)) continue;
-            TouchControl child = (TouchControl) getChildAt(i);
-            child.mask = 0;
-            child.tracking = false;
-            child.invalidate();
-        }
+        for (int i = 0; i < getChildCount(); i++)
+            if (getChildAt(i) instanceof TouchControl) ((TouchControl) getChildAt(i)).release();
         publish();
     }
 
@@ -288,13 +295,13 @@ final class GameControlsView extends ViewGroup {
     private float size() { return settings.scale / 100f; }
 
     /** The D-pad: half the width, at most 132 dp, then the chosen size. */
-    private float cluster(float width) {
+    float cluster(float width) {
         float base = Math.max(0f, Math.min(132f, (width - 32f) / 2f));
         return Math.max(60f, Math.min(base * size(), Math.max(60f, width - 104f)));
     }
 
     /** A and B: 60 dp at 100 %, between 48 and 69 dp. */
-    private float diameter() {
+    float diameter() {
         return Math.max(48, Math.min(69, Math.round(60f * size())));
     }
 
@@ -303,7 +310,7 @@ final class GameControlsView extends ViewGroup {
 
     /** Landscape: the D-pad, 120 dp at 100 %, as RetroArch's overlays size it
      * against a phone's height (neo-retropad: 131 dp). */
-    private float landscapePad() { return Math.round(120f * size()); }
+    float landscapePad() { return Math.round(120f * size()); }
 
     /** Landscape: A and B as in portrait; their pair is 1.9 by 1.75 buttons. */
     private float faceWidth() { return diameter() * 1.9f; }
@@ -321,6 +328,7 @@ final class GameControlsView extends ViewGroup {
     private boolean topRow() { return shoulders || onMenu != null; }
 
     private float desiredHeight(float width) {
+        if (nintendo64) return n64Layout.desiredHeight(width, compact());
         if (compact()) return (shoulders ? 48f : 8f) + Math.max(landscapePad(), faceHeight()) + 8f + BOTTOM_STRIP;
         return (topRow() ? 40f + settings.gap : 0f) + cluster(width) + settings.gap + 40f + 16f;
     }
@@ -343,6 +351,11 @@ final class GameControlsView extends ViewGroup {
         float density = getResources().getDisplayMetrics().density;
         float width = widthPx / density;
         float height = heightPx / density;
+        if (nintendo64) {
+            if (compact()) n64Layout.landscape(width, height, layout);
+            else n64Layout.portrait(width, height, layout);
+            return;
+        }
         float desired = desiredHeight(width);
         float scale = Math.min(1f, height / desired);
         float offset = Math.max(0f, height - desired);
@@ -409,7 +422,7 @@ final class GameControlsView extends ViewGroup {
     }
 
     /** At its default place moved by the player's offset, never outside this view. */
-    private void place(View child, float x, float y, float width, float height, boolean layout) {
+    void place(View child, float x, float y, float width, float height, boolean layout) {
         int w = dp(width), h = dp(height);
         if (!layout) {
             child.measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY),

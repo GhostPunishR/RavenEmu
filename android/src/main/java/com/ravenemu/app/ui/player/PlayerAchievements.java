@@ -1,6 +1,7 @@
 package com.ravenemu.app.ui.player;
 
 import com.ravenemu.app.bridge.NativeAchievements;
+import com.ravenemu.app.data.library.RomLibrary;
 import com.ravenemu.app.platform.AchievementsHttp;
 import com.ravenemu.app.settings.AchievementAccount;
 import com.ravenemu.app.settings.AwardJournal;
@@ -97,18 +98,19 @@ final class PlayerAchievements {
         if ("gbc".equals(system)) return NativeAchievements.GAME_BOY_COLOR;
         if ("gba".equals(system)) return NativeAchievements.GAME_BOY_ADVANCE;
         if ("nds".equals(system)) return NativeAchievements.NINTENDO_DS;
+        if ("n64".equals(system)) return NativeAchievements.NINTENDO_64;
         return 0;
     }
 
     /** GL thread, once the game loaded: signs in with the stored token and
      * identifies the ROM, in Hardcore only once RetroAchievements approved
-     * RavenEmu. Without an account, nothing reaches the network. A DS game
-     * has no bytes here (rom null): the native side hashes its file. */
+     * RavenEmu. Without an account, nothing reaches the network. A DS or N64
+     * game has no bytes here (rom null): the native side hashes its file. */
     void start(AchievementsHttp http, AchievementAccount account, AwardJournal journal, String system, byte[] rom,
                boolean hardcoreRequested) {
         stop();
         final int console = console(system);
-        final boolean fromFile = console == NativeAchievements.NINTENDO_DS;
+        final boolean fromFile = RomLibrary.streamed(system);
         if (http == null || account == null || console == 0 || (rom == null) != fromFile) return;
         this.http = http;
         this.account = account;

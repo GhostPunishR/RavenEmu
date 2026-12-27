@@ -44,7 +44,6 @@ import android.os.Handler;
 import android.os.Looper;
 import android.view.Display;
 import android.view.Gravity;
-import android.view.InputDevice;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.Surface;
@@ -141,13 +140,7 @@ public final class PlayerActivity extends Activity implements GLSurfaceView.Rend
             new android.hardware.input.InputManager.InputDeviceListener() {
                 @Override public void onInputDeviceAdded(int deviceId) {}
                 @Override public void onInputDeviceChanged(int deviceId) {}
-                @Override public void onInputDeviceRemoved(int deviceId) {
-                    // A controller switched off sends no last motion: its
-                    // stick or hat would stay held. The touch keeps its own.
-                    gamepad.reset();
-                    NativeBridge.setButtons(touchButtons);
-                    if (deviceId == controllerId) inputPart.controllerUsed(null);
-                }
+                @Override public void onInputDeviceRemoved(int deviceId) { inputPart.controllerRemoved(deviceId); }
             };
     /** RetroAchievements over the game (UI thread), and its session (GL thread). */
     AchievementOverlay achievementOverlay;
@@ -256,6 +249,7 @@ public final class PlayerActivity extends Activity implements GLSurfaceView.Rend
         // Linked games have no game menu: no Menu button among the controls.
         gameControls = new GameControlsView(this, inputPart::setTouchButtons, linkMode ? null : menuPart::togglePlayerMenu);
         gameControls.setTouchListener(inputPart::setTouch);
+        gameControls.setStickListener(inputPart::setTouchStick);
         skinPart.updateHeaderMenu();
         gameControls.setEnabled(false);
         // The picture, and RetroAchievements' banners over it.
@@ -413,7 +407,7 @@ public final class PlayerActivity extends Activity implements GLSurfaceView.Rend
 
         skinPart.finishMovingControls();
         inputPart.releaseInput();
-        gameControls.setControlLayout(ControlLayout.load(this, landscape));
+        gameControls.setControlLayout(ControlLayout.load(this, loadedSystem, landscape));
         skinPart.placeForOrientation(landscape);
         skinPart.refreshSkin();
     }
@@ -551,17 +545,8 @@ public final class PlayerActivity extends Activity implements GLSurfaceView.Rend
         }
     }
 
-    /** The D-pad as hat axes and the left stick, on many Bluetooth controllers. */
     @Override public boolean dispatchGenericMotionEvent(MotionEvent event) {
-        if (!gamePaused && event.isFromSource(InputDevice.SOURCE_JOYSTICK)
-                && event.getAction() == MotionEvent.ACTION_MOVE) {
-            inputPart.controllerUsed(event.getDevice());
-            gamepad.axes(event.getAxisValue(MotionEvent.AXIS_HAT_X), event.getAxisValue(MotionEvent.AXIS_HAT_Y),
-                    event.getAxisValue(MotionEvent.AXIS_X), event.getAxisValue(MotionEvent.AXIS_Y));
-            NativeBridge.setButtons(gamepad.mask() | touchButtons);
-            return true;
-        }
-        return super.dispatchGenericMotionEvent(event);
+        return inputPart.gamepadMotion(event) || super.dispatchGenericMotionEvent(event);
     }
 
     @Override
@@ -602,7 +587,7 @@ public final class PlayerActivity extends Activity implements GLSurfaceView.Rend
         // controls, and where the player moved them for this orientation.
         if (gameControls != null) {
             gameControls.setSettings(ControlSettings.load(this));
-            gameControls.setControlLayout(ControlLayout.load(this, gameControls.isLandscape()));
+            gameControls.setControlLayout(ControlLayout.load(this, loadedSystem, gameControls.isLandscape()));
             skinPart.fitLandscapePicture();
         }
         // Back from Settings → Interface: another skin, or none.

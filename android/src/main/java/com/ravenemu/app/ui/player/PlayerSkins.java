@@ -22,6 +22,11 @@ final class PlayerSkins {
     void refreshSkin() {
         if (activity.skinView == null || activity.loadedSystem == null || activity.disposed.get()) return;
         final DeltaSkin.Console console = DeltaSkins.console(activity.loadedSystem);
+        if (console == null) {
+            ++activity.skinRequest;
+            showClassicControls();
+            return;
+        }
         final boolean haptics = ControlSettings.load(activity).haptics;
         final int request = ++activity.skinRequest;
         final android.content.Context context = activity.getApplicationContext();
@@ -108,13 +113,18 @@ final class PlayerSkins {
     /** The game's picture to RetroAchievements' overlay, so that its corner is
      * the picture's, and to the DS's touch screen: RavenCore's frame is 256
      * by 384 on the DS, its two screens one above the other, 240 by 160 on
-     * the GBA, 160 by 144 on the Game Boy and the Game Boy Color. */
+     * the GBA, 160 by 144 on the Game Boy and the Game Boy Color. The
+     * Nintendo 64's, of any size, fills a 4:3 television. */
     void showPictureTo(AchievementOverlay overlay, String system) {
         if (overlay == null || activity.surface == null) return;
         if ("nds".equals(system)) {
             overlay.setPicture(activity.surface, TouchScreenView.FRAME_WIDTH, TouchScreenView.FRAME_HEIGHT,
                     activity.integerScale);
             activity.gameControls.setTouchPicture(activity.surface, activity.integerScale);
+            return;
+        }
+        if ("n64".equals(system)) {
+            overlay.setPicture(activity.surface, 320, 240, activity.integerScale);
             return;
         }
         final boolean gba = "gba".equals(system);
@@ -218,7 +228,7 @@ final class PlayerSkins {
     /** Keeps the places for the orientation they were chosen in. */
     void finishMovingControls() {
         if (activity.gameControls == null || !activity.gameControls.isEditing()) return;
-        activity.gameControls.controlLayout().save(activity, activity.editingLandscape);
+        activity.gameControls.controlLayout().save(activity, activity.loadedSystem, activity.editingLandscape);
         activity.gameControls.setEditing(false);
         activity.editBar.setVisibility(View.GONE);
         activity.pauseState.editing(false);

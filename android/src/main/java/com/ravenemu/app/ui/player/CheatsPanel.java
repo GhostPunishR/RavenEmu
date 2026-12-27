@@ -39,6 +39,7 @@ final class CheatsPanel {
     static final String HARDCORE = "Mode Hardcore : les codes de triche sont désactivés.";
     static final String HELP = "Game Boy et Game Boy Color : Game Genie (ABC-DEF-GHI) ou GameShark (010238CD). "
             + "Game Boy Advance : Codebreaker (XAAAAAAA YYYY) ou GameShark et Action Replay (XXXXXXXX YYYYYYYY). "
+            + "Nintendo DS : Action Replay (XXXXXXXX YYYYYYYY). Nintendo 64 : GameShark (XXXXXXXX YYYY). "
             + "Un code de plusieurs lignes s'écrit d'un bloc.";
 
     private final Activity owner;

@@ -103,7 +103,10 @@ public final class DeltaSkins {
         preferences = this.context.getSharedPreferences(PlaybackSettings.PREFERENCES, Context.MODE_PRIVATE);
     }
 
+    /** The console whose skin a game wears; null on the Nintendo 64, whose
+     * Delta skins RavenEmu does not read yet. */
     public static Console console(String system) {
+        if ("n64".equals(system)) return null;
         if ("nds".equals(system)) return Console.NDS;
         return "gba".equals(system) ? Console.GBA : Console.GB_GBC;
     }

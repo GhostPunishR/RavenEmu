@@ -116,8 +116,8 @@ public final class NativeAchievements {
 
     /** GL thread, once the game loaded: in Hardcore or not, signs in with the
      * stored token and identifies the ROM. Replaces the previous game's;
-     * null if impossible. A Nintendo DS game comes without bytes (rom null):
-     * the native side hashes the file the core mapped. */
+     * null if impossible. A Nintendo DS or Nintendo 64 game comes without bytes
+     * (rom null): the native side hashes the file the core mapped. */
     public static NativeAchievements startGame(String user, String token, int console, byte[] rom,
                                                boolean hardcore) {
         long handle = startGame(utf8(user), utf8(token), console, rom, hardcore);

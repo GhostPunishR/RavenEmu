@@ -18,6 +18,8 @@ abstract class TouchControl extends View {
     // Custom accessibility actions, separate from the platform's actions.
     static final int MOVE_LEFT = 0x02000011, MOVE_RIGHT = 0x02000012;
     static final int MOVE_UP = 0x02000013, MOVE_DOWN = 0x02000014;
+    static final int ACTION_UP = 0x02000001, ACTION_DOWN = 0x02000002;
+    static final int ACTION_LEFT = 0x02000003, ACTION_RIGHT = 0x02000004;
     static final float STEP = 8f;
     final GameControlsView controls;
     final int index;
@@ -52,7 +54,11 @@ abstract class TouchControl extends View {
 
     @Override public boolean onTouchEvent(MotionEvent event) {
         if (controls.editing) return drag(event);
-        if (!isEnabled()) return false;
+        return isEnabled() && press(event);
+    }
+
+    /** The fingers on the control, outside editing. */
+    boolean press(MotionEvent event) {
         int action = event.getActionMasked();
         if (action == MotionEvent.ACTION_DOWN) {
             if (!acceptsDown(event.getX(), event.getY())) return false;
@@ -83,6 +89,13 @@ abstract class TouchControl extends View {
         if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL ||
                 action == MotionEvent.ACTION_OUTSIDE) tracking = false;
         return true;
+    }
+
+    /** Nothing held any more, whatever the fingers do until a new press. */
+    void release() {
+        mask = 0;
+        tracking = false;
+        invalidate();
     }
 
     /** The finger moves the control. Its position is read in the parent,
@@ -162,6 +175,14 @@ abstract class TouchControl extends View {
 
     /** Labels and arrows: the accent, dark on a pressed face. */
     int ink(boolean down) { return down ? controls.ink : controls.accent; }
+
+    /** The actions of a control with four directions, handled by the control. */
+    static void addDirections(AccessibilityNodeInfo info) {
+        info.addAction(new AccessibilityNodeInfo.AccessibilityAction(ACTION_UP, "Haut"));
+        info.addAction(new AccessibilityNodeInfo.AccessibilityAction(ACTION_DOWN, "Bas"));
+        info.addAction(new AccessibilityNodeInfo.AccessibilityAction(ACTION_LEFT, "Gauche"));
+        info.addAction(new AccessibilityNodeInfo.AccessibilityAction(ACTION_RIGHT, "Droite"));
+    }
 
     @Override public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo info) {
         super.onInitializeAccessibilityNodeInfo(info);
