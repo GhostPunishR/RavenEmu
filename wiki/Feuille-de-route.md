@@ -8,7 +8,7 @@ Cette page décrit l'application Android native, sans date de livraison promise.
 - Import de fichiers et de dossiers `.gb`, `.gbc`, `.gba`, `.nds`, `.z64`, `.v64` et `.n64`, doublons reconnus à leur empreinte SHA-256.
 - Frontend C et cores Libretro de RavenCore ; image GLES2 calée sur l'écran, son AAudio, commandes tactiles avec L/R en GBA.
 - Nintendo DS à essayer (depuis 1.2.0) : page de la bibliothèque, deux écrans, X/Y et écran tactile, skins Delta DS, RetroAchievements.
-- Nintendo 64 à essayer (à partir de la version qui suit la 1.2.5) : page de la bibliothèque, stick analogique, boutons C et Z, Controller Pak ou Rumble Pak, skins Delta, codes GameShark, RetroAchievements.
+- Nintendo 64 à essayer (depuis 1.3.0) : page de la bibliothèque, stick analogique, boutons C et Z, Controller Pak ou Rumble Pak, skins Delta, codes GameShark, RetroAchievements.
 - Sauvegardes de cartouche, quatre emplacements d'état avec miniatures, annuler le chargement.
 - Export `.sav` ou `.srm`, export de toutes les sauvegardes, import avec vérification.
 - Jaquettes choisies par le joueur, gardées sur l'appareil.

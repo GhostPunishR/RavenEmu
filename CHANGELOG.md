@@ -1,6 +1,8 @@
 # Journal des modifications de RavenEmu
 
-## Non publié
+## 1.3.0 - 2026-12-27
+
+Mise à jour majeure : elle ajoute la Nintendo 64, à essayer (règles de numérotation d'[AGENTS.md](AGENTS.md#numéros-de-version)).
 
 - **Nintendo 64, à essayer** : RavenN64, le cœur Nintendo 64 de RavenCore, entre dans l'application. Il est écrit pour RavenCore d'après la documentation matérielle publique, sans BIOS à fournir. **Sa vitesse sur téléphone n'est pas encore mesurée.** Sur ordinateur, une trame prend en moyenne un tiers du temps disponible ; sur téléphone, des ralentissements restent possibles, surtout quand un jeu dessine beaucoup.
   - **Bibliothèque** : une page « Nintendo 64 » et son pictogramme, pour les fichiers `.z64`, `.v64` et `.n64` jusqu'à 64 Mio.
