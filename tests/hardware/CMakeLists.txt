@@ -28,7 +28,7 @@ add_test(NAME raven_native_state_progress COMMAND raven_native_state_progress_te
 find_package(Threads REQUIRED)
 add_executable(raven_native_audio_test test_audio_pipeline.c
     "${DRIVERS}/audio/audio_pipeline.c" "${DRIVERS}/audio/sinc_resampler.c"
-    "${DRIVERS}/audio/aaudio/aaudio_driver.c")
+    "${DRIVERS}/audio/time_stretch.c" "${DRIVERS}/audio/aaudio/aaudio_driver.c")
 target_compile_features(raven_native_audio_test PRIVATE c_std_11)
 target_include_directories(raven_native_audio_test PRIVATE
     "${DRIVERS}/audio" "${DRIVERS}/audio/aaudio"
@@ -40,7 +40,7 @@ add_test(NAME raven_native_audio COMMAND raven_native_audio_test)
 # and the AAudio driver, to a fake device on its own clock, in virtual time.
 add_executable(raven_native_av_sync_test test_av_sync.c
     "${DRIVERS}/audio/audio_pipeline.c" "${DRIVERS}/audio/sinc_resampler.c"
-    "${DRIVERS}/audio/aaudio/aaudio_driver.c")
+    "${DRIVERS}/audio/time_stretch.c" "${DRIVERS}/audio/aaudio/aaudio_driver.c")
 target_compile_features(raven_native_av_sync_test PRIVATE c_std_11)
 target_include_directories(raven_native_av_sync_test PRIVATE
     "${DRIVERS}/audio" "${DRIVERS}/audio/aaudio"
@@ -56,6 +56,12 @@ target_compile_features(raven_native_sinc_test PRIVATE c_std_11)
 target_include_directories(raven_native_sinc_test PRIVATE "${DRIVERS}/audio")
 target_link_libraries(raven_native_sinc_test PRIVATE m)
 add_test(NAME raven_native_sinc COMMAND raven_native_sinc_test)
+
+add_executable(raven_native_stretch_test test_time_stretch.c "${DRIVERS}/audio/time_stretch.c")
+target_compile_features(raven_native_stretch_test PRIVATE c_std_11)
+target_include_directories(raven_native_stretch_test PRIVATE "${DRIVERS}/audio")
+target_link_libraries(raven_native_stretch_test PRIVATE m)
+add_test(NAME raven_native_stretch COMMAND raven_native_stretch_test)
 
 add_executable(raven_native_video_test test_gles2_renderer.c "${DRIVERS}/video/gles2/gles2_renderer.c"
     fake_shader_state.c)
@@ -100,4 +106,5 @@ if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(raven_native_sensor_test PRIVATE -Wall -Wextra -Wpedantic)
     target_compile_options(raven_native_state_progress_test PRIVATE -Wall -Wextra -Wpedantic)
     target_compile_options(raven_native_sinc_test PRIVATE -Wall -Wextra -Wpedantic)
+    target_compile_options(raven_native_stretch_test PRIVATE -Wall -Wextra -Wpedantic)
 endif()

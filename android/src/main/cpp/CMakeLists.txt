@@ -24,6 +24,7 @@ add_library(raven_android SHARED
     jni/shader_bridge.c
     hardware/audio/audio_pipeline.c
     hardware/audio/sinc_resampler.c
+    hardware/audio/time_stretch.c
     hardware/audio/aaudio/aaudio_driver.c
     hardware/video/gles2/gles2_renderer.c
     hardware/video/shaders/shader_preset.c

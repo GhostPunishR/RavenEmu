@@ -2163,6 +2163,24 @@ pas un travail de parité.
   2 à 3 avec ; deux fois plus lent, 314 contre 31. La réserve ne rattrape pas
   un cœur plus lent que la console en moyenne. Tests :
   `raven_native_audio` (remplissage, reprise, trames inégales).
+- **Son allongé plutôt que coupé** (« par moment le son bug », essai du
+  propriétaire sur un Redmi Note 13 5G, 27 décembre 2026). Quand le jeu prend du
+  retard plus longtemps que ne dure la réserve, la file se vidait : silence,
+  puis reprise. `time_stretch.c` agit avant : sous les trois quarts de la
+  réserve, un morceau du son est joué deux fois, là où l'onde se ressemble le
+  plus, avec un fondu de 8 ms ; au-dessus d'une fois et demie, un morceau est
+  sauté de même, pour retrouver un délai court une fois le retard rattrapé. La
+  hauteur des notes ne change pas. Méthode classique de recouvrement et
+  d'addition, écrite pour RavenEmu ; au plus 40 ms par trame. Si la file se vide
+  malgré tout, les bords du silence sont adoucis sur 4 ms. Seule la Nintendo 64
+  a une réserve : le son des autres consoles est inchangé, à l'échantillon près.
+  Simulé avec la vraie chaîne audio, le son et les durées de trames de deux
+  scènes d'un jeu du commerce (22 s chacune), sur un écran à 120 Hz, le
+  téléphone étant 2 à 2,5 fois plus lent que le serveur de mesure : jusqu'à 39
+  coupures par minute avant, aucune après ; trois fois plus lent, 102 à 111
+  contre aucune, le jeu tournant alors à 84 % de sa vitesse. Le délai moyen
+  passe d'environ 70 à 90 ms. Le jeu lui-même ne va pas plus vite. À confirmer
+  sur le téléphone. Tests : `raven_native_stretch` et `raven_native_audio`.
 - **Transparence des skins** (capture du propriétaire, 27 décembre 2026 : un
   carré blanc aux bords dentelés autour du stick). Le `PdfRenderer` d'Android
   compose mal un mélange « produit » sur une image transparente, et y laisse
