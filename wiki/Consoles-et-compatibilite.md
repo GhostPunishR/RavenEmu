@@ -60,7 +60,7 @@ Pas encore pour la Nintendo DS : le choix de la disposition des écrans, le micr
 
 ## Nintendo 64
 
-La Nintendo 64 est **à essayer**, à partir de la version qui suit la 1.2.5. **Sa vitesse n'a pas encore été mesurée sur téléphone.** Sur ordinateur, le moteur a peu de marge : attendez-vous à des ralentissements, même sur un modèle récent.
+La Nintendo 64 est **à essayer**, à partir de la version qui suit la 1.2.5. **Sa vitesse n'a pas encore été mesurée sur téléphone.** Des ralentissements restent possibles, surtout quand un jeu dessine beaucoup.
 
 - Le lecteur accepte les cartouches jusqu'à 64 Mio, dans les trois ordres d'octets en circulation (`.z64`, `.v64`, `.n64`). L'ordre est reconnu d'après le contenu du fichier, pas d'après son extension.
 - Aucun BIOS n'est nécessaire, ni accepté : RavenCore démarre le jeu directement. L'Expansion Pak est présent.
