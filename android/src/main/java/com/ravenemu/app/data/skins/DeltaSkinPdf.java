@@ -49,9 +49,10 @@ public final class DeltaSkinPdf {
             if (renderer.getPageCount() != 1)
                 throw new DeltaSkinException(Code.PDF_MULTIPLE_PAGES, "Le PDF doit contenir exactement une page");
             try (PdfRenderer.Page page = renderer.openPage(0)) {
-                bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
-                bitmap.eraseColor(Color.TRANSPARENT);
-                page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);
+                bitmap = renderOn(Color.BLACK, page, width, height);
+                Bitmap onWhite = renderOn(Color.WHITE, page, width, height);
+                recoverTransparency(onWhite, bitmap);
+                onWhite.recycle();
             }
         } catch (DeltaSkinException error) {
             throw error;
@@ -62,6 +63,27 @@ public final class DeltaSkinPdf {
             CACHE.put(key, bitmap);
         }
         return bitmap;
+    }
+
+    private static Bitmap renderOn(int background, PdfRenderer.Page page, int width, int height) {
+        Bitmap bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+        bitmap.eraseColor(background);
+        page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);
+        return bitmap;
+    }
+
+    /** Gives the page rendered on black its transparency back, a few rows at a time. */
+    private static void recoverTransparency(Bitmap onWhite, Bitmap onBlack) {
+        int width = onBlack.getWidth(), height = onBlack.getHeight();
+        int rows = Math.min(height, 32);
+        int[] white = new int[width * rows], black = new int[width * rows];
+        for (int top = 0; top < height; top += rows) {
+            int count = Math.min(rows, height - top);
+            onWhite.getPixels(white, 0, width, 0, top, width, count);
+            onBlack.getPixels(black, 0, width, 0, top, width, count);
+            DeltaSkinTransparency.recover(white, black, width * count);
+            onBlack.setPixels(black, 0, width, 0, top, width, count);
+        }
     }
 
     /** A replaced or removed skin's pages. */

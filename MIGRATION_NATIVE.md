@@ -2150,6 +2150,16 @@ pas un travail de parité.
   (`stick-standard-portrait.pdf`…), bornée à la taille du skin, et facultative.
   L'image du jeu va dans le cadre que nomme le skin, même en portrait, sinon
   au-dessus de lui. La barre du lecteur reste.
+- **Transparence des skins** (capture du propriétaire, 27 décembre 2026 : un
+  carré blanc aux bords dentelés autour du stick). Le `PdfRenderer` d'Android
+  compose mal un mélange « produit » sur une image transparente, et y laisse
+  les couleurs des bords non prémultipliées. `DeltaSkinPdf` dessine maintenant
+  la page deux fois, sur du noir puis sur du blanc, et
+  `DeltaSkinTransparency` en déduit la couleur et l'alpha de chaque point :
+  exact pour les mélanges normaux et les ombres grises. Le temps de dessin
+  double, une fois par skin et par taille. Vérifié sur le skin du propriétaire
+  avec le moteur PDF de Chromium, le même que celui d'Android ; à revoir sur
+  téléphone. Test : `DeltaSkinTransparencyTest`.
 - Tests : `N64ControlsTest`, `PlayerNintendo64Test`, `DeltaSkinStickTest`, et
   des cas ajoutés à `RomMetadataTest`, `RomLibraryStreamTest`,
   `FolderImportTest`, `SaveTransferTest`, `LinkCableTest`, `RavenIconTest`,
