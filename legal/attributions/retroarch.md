@@ -23,6 +23,8 @@ dépendances du frontend RetroArch ; le producteur n'attend pas de place.
 Le callback remplit les sous-alimentations par du silence. La taille demandée
 au périphérique est de deux bursts ; le budget de file est de 64 ms, ajusté
 aux bursts et à la capacité. Ce budget ne mesure pas la latence réelle.
+La réserve facultative (`raven_aaudio_set_reserve`, pour la Nintendo 64), que
+le callback attend avant de jouer, est un ajout de RavenEmu.
 Les convertisseurs de fréquence (linéaire et sinc, `audio_pipeline.c` et
 `sinc_resampler.c`) restent ceux de RavenEmu.
 

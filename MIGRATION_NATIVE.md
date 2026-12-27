@@ -2150,6 +2150,19 @@ pas un travail de parité.
   (`stick-standard-portrait.pdf`…), bornée à la taille du skin, et facultative.
   L'image du jeu va dans le cadre que nomme le skin, même en portrait, sinon
   au-dessus de lui. La barre du lecteur reste.
+- **Réserve de son** (« le son grésille », premier essai du propriétaire sur
+  téléphone, 27 décembre 2026). Une trame de Nintendo 64 sur trois environ
+  dessine l'image et dure plusieurs fois plus que les autres, alors que la
+  file ne garde qu'une trentaine de millisecondes d'avance : le son s'arrêtait
+  à chaque trame lourde. `raven_audio_set_reserve` garde 80 ms d'avance pour
+  cette console, et le son ne part, ou ne repart après un manque, qu'une fois
+  la réserve pleine : un court silence plutôt qu'un craquement par trame. Les
+  autres consoles gardent leur délai. Simulé avec la vraie chaîne audio et des
+  durées de trames mesurées sur un jeu du commerce : sur un téléphone 1,5 fois
+  plus lent que le serveur de mesure, 92 coupures par minute sans la réserve,
+  2 à 3 avec ; deux fois plus lent, 314 contre 31. La réserve ne rattrape pas
+  un cœur plus lent que la console en moyenne. Tests :
+  `raven_native_audio` (remplissage, reprise, trames inégales).
 - **Transparence des skins** (capture du propriétaire, 27 décembre 2026 : un
   carré blanc aux bords dentelés autour du stick). Le `PdfRenderer` d'Android
   compose mal un mélange « produit » sur une image transparente, et y laisse

@@ -34,6 +34,9 @@
  * Adaptation: a disconnect (headphones out, a Bluetooth or USB device gone)
  * only marks the stream lost; the emulation owner reopens it, never the
  * callback. RavenEmu also reports the queue fill for its rate control.
+ *
+ * Modified for RavenEmu by GhostPunishR, 2026-12-27: an optional reserve, for
+ * a core whose frames take uneven time (RavenEmu code, not RetroArch's).
  */
 #include "aaudio_driver.h"
 
@@ -56,6 +59,9 @@ _Static_assert(ATOMIC_LLONG_LOCK_FREE == 2, "Audio control requires lock-free 64
 static AAudioStream *stream;
 static int running; /* Emulation owner only, never read by the callback. */
 static uint32_t ring_limit;
+static unsigned reserve_ms;      /* owner only, for the next open; 0: none */
+static uint32_t reserve_frames;  /* fixed before the callback starts */
+static int flowing;              /* consumer only */
 static int16_t queue[AUDIO_CAPACITY * 2u];
 static _Atomic uint32_t read_position;
 static _Atomic uint32_t write_position;
@@ -94,13 +100,18 @@ static aaudio_data_callback_result_t data_callback(
         if (discard <= available) read = target;
         callback_control = command;
         available = write - read;
+        flowing = 0;
     }
     if (!(command & CONTROL_RUNNING)) {
         atomic_store_explicit(&read_position, write, memory_order_release);
         memset(out, 0, (size_t)frames * 2u * sizeof(*out));
         return AAUDIO_CALLBACK_RESULT_CONTINUE;
     }
+    /* With a reserve, sound starts, and starts again once it ran dry, when the
+     * reserve is full: one short silence rather than a crackle a frame. */
+    if (!flowing && available < reserve_frames) available = 0;
     uint32_t count = available < (uint32_t)frames ? available : (uint32_t)frames;
+    flowing = count == (uint32_t)frames;
     uint32_t first = AUDIO_CAPACITY - (read & AUDIO_MASK);
     if (first > count) first = count;
     memcpy(out, queue + (read & AUDIO_MASK) * 2u, (size_t)first * 2u * sizeof(*out));
@@ -143,6 +154,8 @@ static void close_stream(AAudioStream *closing) {
     }
     AAudioStream_close(closing);
 }
+
+void raven_aaudio_set_reserve(unsigned milliseconds) { reserve_ms = milliseconds; }
 
 int raven_aaudio_open(int *sample_rate) {
     raven_aaudio_close();
@@ -188,9 +201,14 @@ int raven_aaudio_open(int *sample_rate) {
     if (device_frames < 0) device_frames = 0;
     size_t frames = (size_t)rate * AUDIO_LATENCY_MS / 1000u;
     frames = frames > (size_t)device_frames ? frames - (size_t)device_frames : 0;
+    /* The rate control keeps the queue half full: the reserve is that half. */
+    const size_t reserve = (size_t)rate * reserve_ms / 1000u;
+    if (frames < reserve * 2u) frames = reserve * 2u;
     if (frames < (size_t)burst * 2u) frames = (size_t)burst * 2u;
     if (frames > AUDIO_CAPACITY) frames = AUDIO_CAPACITY;
     ring_limit = (uint32_t)frames;
+    reserve_frames = (uint32_t)(reserve < frames / 2u ? reserve : frames / 2u);
+    flowing = 0;
     atomic_store_explicit(&read_position, 0u, memory_order_relaxed);
     atomic_store_explicit(&write_position, 0u, memory_order_relaxed);
     callback_control = 0;

@@ -149,6 +149,12 @@ void raven_audio_write(const int16_t *stereo, size_t frames) {
     }
 }
 
+void raven_audio_set_reserve(int milliseconds) {
+    if (milliseconds < 0) milliseconds = 0;
+    if (milliseconds > RAVEN_AUDIO_RESERVE_MAX_MS) milliseconds = RAVEN_AUDIO_RESERVE_MAX_MS;
+    raven_aaudio_set_reserve((unsigned)milliseconds);
+}
+
 int raven_audio_open(double requested) {
     raven_audio_close();
     if (!(requested >= 8000.0 && requested <= 192000.0)) return 0;

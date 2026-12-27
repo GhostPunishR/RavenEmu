@@ -13,6 +13,9 @@
 /* Emulation owner only; callbacks consume the queue independently. Open starts
  * PCM16 stereo at the device rate. No calls from the audio callback itself. */
 int raven_aaudio_open(int *sample_rate);
+/* For the streams opened next: sound kept ahead of the device, which waits
+ * for it before it starts. 0 by default: the shortest queue. */
+void raven_aaudio_set_reserve(unsigned milliseconds);
 int raven_aaudio_running(void);
 void raven_aaudio_push(int16_t left, int16_t right);
 /* The device was disconnected (headphones, Bluetooth, USB): close and reopen. */
