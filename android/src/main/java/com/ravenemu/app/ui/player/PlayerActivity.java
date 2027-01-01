@@ -625,6 +625,7 @@ public final class PlayerActivity extends Activity implements GLSurfaceView.Rend
         rumbleEnabled = cartridge.rumble;
         sensorsWanted = cartridge.sensors;
         integerScale = settings.integerScale;
+        speedPart.setCounter(settings.frameCounter);
         // Settings → Vidéo → Shaders: an imported preset, or the built-in effects.
         shaderPart.apply(ShaderSettings.load(this));
         if (achievementOverlay != null) {

@@ -40,6 +40,8 @@ public final class PlaybackSettings {
     public final String frameBlending;
     public final String screenEffect;
     public final String resampler;
+    /** The console's frames run in a second and the game's speed, over the picture. */
+    public final boolean frameCounter;
 
     /** Sound and picture, with the cores' own image options at their defaults. */
     public PlaybackSettings(boolean audioEnabled, int audioVolume, boolean integerScale,
@@ -67,6 +69,14 @@ public final class PlaybackSettings {
                      int brightness, int contrast, String gbPalette,
                      boolean lcdCorrectionGbc, boolean lcdCorrectionGba, String frameBlending,
                      String screenEffect, String resampler) {
+        this(audioEnabled, audioVolume, integerScale, brightness, contrast, gbPalette,
+                lcdCorrectionGbc, lcdCorrectionGba, frameBlending, screenEffect, resampler, false);
+    }
+
+    private PlaybackSettings(boolean audioEnabled, int audioVolume, boolean integerScale,
+                     int brightness, int contrast, String gbPalette,
+                     boolean lcdCorrectionGbc, boolean lcdCorrectionGba, String frameBlending,
+                     String screenEffect, String resampler, boolean frameCounter) {
         this.audioEnabled = audioEnabled;
         this.audioVolume = clamp(audioVolume, 0, 100);
         this.integerScale = integerScale;
@@ -78,32 +88,38 @@ public final class PlaybackSettings {
         this.frameBlending = oneOf(frameBlending, BLENDING_OFF, BLENDING_MIX, BLENDING_GHOSTING);
         this.screenEffect = oneOf(screenEffect, EFFECT_NONE, EFFECT_SHARP, EFFECT_LCD);
         this.resampler = oneOf(resampler, RESAMPLER_SINC, RESAMPLER_LINEAR);
+        this.frameCounter = frameCounter;
     }
 
     public PlaybackSettings withAudio(boolean enabled, int volume) {
         return new PlaybackSettings(enabled, volume, integerScale, brightness, contrast,
-                gbPalette, lcdCorrectionGbc, lcdCorrectionGba, frameBlending, screenEffect, resampler);
+                gbPalette, lcdCorrectionGbc, lcdCorrectionGba, frameBlending, screenEffect, resampler, frameCounter);
     }
 
     public PlaybackSettings withPicture(boolean integerScale, int brightness, int contrast) {
         return new PlaybackSettings(audioEnabled, audioVolume, integerScale, brightness, contrast,
-                gbPalette, lcdCorrectionGbc, lcdCorrectionGba, frameBlending, screenEffect, resampler);
+                gbPalette, lcdCorrectionGbc, lcdCorrectionGba, frameBlending, screenEffect, resampler, frameCounter);
     }
 
     public PlaybackSettings withImage(String gbPalette, boolean lcdCorrectionGbc,
                                       boolean lcdCorrectionGba, String frameBlending) {
         return new PlaybackSettings(audioEnabled, audioVolume, integerScale, brightness, contrast,
-                gbPalette, lcdCorrectionGbc, lcdCorrectionGba, frameBlending, screenEffect, resampler);
+                gbPalette, lcdCorrectionGbc, lcdCorrectionGba, frameBlending, screenEffect, resampler, frameCounter);
     }
 
     public PlaybackSettings withEffect(String effect) {
         return new PlaybackSettings(audioEnabled, audioVolume, integerScale, brightness, contrast,
-                gbPalette, lcdCorrectionGbc, lcdCorrectionGba, frameBlending, effect, resampler);
+                gbPalette, lcdCorrectionGbc, lcdCorrectionGba, frameBlending, effect, resampler, frameCounter);
     }
 
     public PlaybackSettings withResampler(String value) {
         return new PlaybackSettings(audioEnabled, audioVolume, integerScale, brightness, contrast,
-                gbPalette, lcdCorrectionGbc, lcdCorrectionGba, frameBlending, screenEffect, value);
+                gbPalette, lcdCorrectionGbc, lcdCorrectionGba, frameBlending, screenEffect, value, frameCounter);
+    }
+
+    public PlaybackSettings withFrameCounter(boolean shown) {
+        return new PlaybackSettings(audioEnabled, audioVolume, integerScale, brightness, contrast,
+                gbPalette, lcdCorrectionGbc, lcdCorrectionGba, frameBlending, screenEffect, resampler, shown);
     }
 
     /** RAVEN_AUDIO_RESAMPLER_LINEAR or _SINC, for NativeBridge. */
@@ -128,7 +144,8 @@ public final class PlaybackSettings {
                 bool(values, "video.lcd_gbc", false), bool(values, "video.lcd_gba", false),
                 string(values, "video.frame_blending", BLENDING_OFF),
                 string(values, "video.screen_effect", EFFECT_NONE),
-                string(values, "audio.resampler", RESAMPLER_SINC));
+                string(values, "audio.resampler", RESAMPLER_SINC),
+                bool(values, "video.frame_counter", false));
     }
 
     public void save(Context context) {
@@ -141,6 +158,7 @@ public final class PlaybackSettings {
                 .putString("video.frame_blending", frameBlending)
                 .putString("video.screen_effect", screenEffect)
                 .putString("audio.resampler", resampler)
+                .putBoolean("video.frame_counter", frameCounter)
                 .apply();
     }
 

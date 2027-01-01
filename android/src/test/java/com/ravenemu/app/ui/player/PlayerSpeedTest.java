@@ -14,6 +14,7 @@ import com.ravenemu.app.data.library.RomLibrary;
 import com.ravenemu.app.data.saves.SaveStorage;
 import com.ravenemu.app.platform.ClearSealer;
 import com.ravenemu.app.platform.FakeHttp;
+import com.ravenemu.app.settings.PlaybackSettings;
 import java.io.ByteArrayInputStream;
 import java.util.concurrent.TimeUnit;
 import org.junit.After;
@@ -138,6 +139,32 @@ public final class PlayerSpeedTest {
         assertEquals("", speed(activity));
     }
 
+    @Test public void theCounterShowsHowFastTheGameRunsAndFollowsTheSettings() throws Exception {
+        PlaybackSettings.DEFAULTS.withFrameCounter(true).save(app);
+        PlayerActivity activity = open(intent("Libre.gb", new byte[0x180]));
+        assertEquals("Not measured yet", "", speed(activity));
+        measure(activity, 1, 60, 60, SECOND);
+        assertEquals("60 FPS · 100 %", speed(activity));
+        activity.speedPart.drawn(48, true, 60 + 2 * SECOND);
+        shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("48 FPS · 80 %", speed(activity));
+        // Fast forward starts another count.
+        activity.speedPart.toggle();
+        pump(activity);
+        assertEquals("»", speed(activity));
+        measure(activity, 4, 10 * SECOND, 240, SECOND);
+        assertEquals("»  240 FPS · 402 %", speed(activity));
+        activity.speedPart.toggle();
+        pump(activity);
+
+        // Turned off in the settings, it goes on the way back to the game.
+        PlaybackSettings.DEFAULTS.save(app);
+        controller.pause().resume();
+        pump(activity);
+        measure(activity, 1, 20 * SECOND, 60, SECOND);
+        assertEquals("", speed(activity));
+    }
+
     @Test public void theRateIsMeasuredOverTheTimeItTook() {
         SpeedMeter meter = new SpeedMeter();
         assertEquals("The first picture starts the count", -1, meter.add(4, 100), 0);
@@ -152,11 +179,16 @@ public final class PlayerSpeedTest {
     }
 
     @Test public void theSpeedIsWrittenAsItIs() {
-        assertEquals("", PlayerSpeed.label(false, 60, 60));
-        assertEquals("»", PlayerSpeed.label(true, -1, 60));
-        assertEquals("»", PlayerSpeed.label(true, 60, 0));
-        assertEquals("»  ×4", PlayerSpeed.label(true, 240.2, 60));
-        assertEquals("»  ×1,7", PlayerSpeed.label(true, 102, 60));
+        assertEquals("", PlayerSpeed.label(false, false, 60, 60));
+        assertEquals("»", PlayerSpeed.label(true, false, -1, 60));
+        assertEquals("»", PlayerSpeed.label(true, false, 60, 0));
+        assertEquals("»  ×4", PlayerSpeed.label(true, false, 240.2, 60));
+        assertEquals("»  ×1,7", PlayerSpeed.label(true, false, 102, 60));
+        assertEquals("", PlayerSpeed.label(false, true, -1, 60));
+        assertEquals("", PlayerSpeed.label(false, true, 0, 0));
+        assertEquals("60 FPS · 100 %", PlayerSpeed.label(false, true, 59.73, 59.7275));
+        assertEquals("41 FPS · 82 %", PlayerSpeed.label(false, true, 41, 50));
+        assertEquals("»  239 FPS · 400 %", PlayerSpeed.label(true, true, 238.9, 59.7275));
     }
 
     /** The emulation thread's pictures: a first one of `first` frames at

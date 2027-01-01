@@ -13,11 +13,12 @@ import java.util.Locale;
 
 /** Fast forward, as in the beta: the game runs up to four times faster, as far
  * as the phone can, from the bar's », the game menu's switch or the click of a
- * controller's right stick. Its speed shows over the picture. Off for each new
- * game, and never for linked ones. UI thread, but for drawn(). */
+ * controller's right stick. Off for each new game, and never for linked ones.
+ * Its speed shows over the picture, as does any game's with Settings → Vidéo →
+ * Compteur d'images par seconde. UI thread, but for drawn(). */
 final class PlayerSpeed {
     private final PlayerActivity activity;
-    private boolean fastForward;
+    private boolean fastForward, counter;
     /** The bar's button, null for linked games; the speed over the picture. */
     private ImageView button;
     private TextView badge;
@@ -48,6 +49,7 @@ final class PlayerSpeed {
         badge.setTextColor(activity.theme.accent);
         badge.setTextSize(13);
         badge.setTypeface(null, Typeface.BOLD);
+        badge.setSingleLine(true);
         badge.setPadding(activity.dp(10), activity.dp(4), activity.dp(10), activity.dp(4));
         GradientDrawable background = new GradientDrawable();
         background.setColor(0xcc000000);
@@ -85,13 +87,20 @@ final class PlayerSpeed {
         refresh();
     }
 
+    /** Settings → Vidéo → Compteur d'images par seconde, linked games' too. */
+    void setCounter(boolean shown) {
+        if (shown == counter) return;
+        counter = shown;
+        refresh();
+    }
+
     private boolean available() {
         return !activity.disposed.get() && !activity.linkMode && activity.loadedSystem != null;
     }
 
     private void refresh() {
         rate = -1;
-        measuring = fastForward;
+        measuring = fastForward || counter;
         if (button != null) {
             ((RavenIcon) button.getDrawable()).setTint(fastForward ? activity.theme.accent : activity.theme.text);
             button.setContentDescription(fastForward ? "Arrêter l'avance rapide" : "Avance rapide");
@@ -116,16 +125,19 @@ final class PlayerSpeed {
 
     private void showBadge() {
         if (badge == null) return;
-        String text = label(fastForward, rate, activity.gameFps);
+        String text = label(fastForward, counter, rate, activity.gameFps);
         if (text.contentEquals(badge.getText())) return;
         badge.setText(text);
         badge.setVisibility(text.isEmpty() ? View.GONE : View.VISIBLE);
     }
 
-    /** What the picture shows: « »  ×3,5 » at the speed measured, « » » before. */
-    static String label(boolean fastForward, double rate, double consoleRate) {
+    /** What the picture shows: « »  ×3,5 » in fast forward, « 60 FPS · 100 % »
+     * with the counter; until the speed is measured, « » » or nothing. */
+    static String label(boolean fastForward, boolean counter, double rate, double consoleRate) {
+        if (rate < 0 || !(consoleRate > 0)) return fastForward ? "»" : "";
+        if (counter) return (fastForward ? "»  " : "")
+                + Math.round(rate) + " FPS · " + Math.round(100 * rate / consoleRate) + " %";
         if (!fastForward) return "";
-        if (rate < 0 || !(consoleRate > 0)) return "»";
         String speed = String.format(Locale.FRANCE, "%.1f", rate / consoleRate);
         return "»  ×" + (speed.endsWith(",0") ? speed.substring(0, speed.length() - 2) : speed);
     }
