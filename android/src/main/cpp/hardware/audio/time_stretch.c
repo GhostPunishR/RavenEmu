@@ -61,6 +61,26 @@ static void emit_frames(const int16_t *frames, size_t count, raven_stretch_emit 
     for (size_t i = 0; i < count; ++i) emit(frames[2u * i], frames[2u * i + 1u], user);
 }
 
+/* The batch's first join fading into the sound `distance` frames further, or
+ * back when negative, then what follows that sound. */
+static void emit_joined(raven_stretch *stretch, int distance, raven_stretch_emit emit, void *user) {
+    const int16_t *start = batch_start(stretch), *other = start + 2 * distance;
+    const unsigned join = stretch->join;
+    for (unsigned i = 0; i < 2u * join; ++i) {
+        const int weight = (int)(i / 2u) + 1, whole = (int)join + 1;
+        stretch->joined[i] = (int16_t)((start[i] * (whole - weight) + other[i] * weight) / whole);
+    }
+    emit_frames(stretch->joined, join, emit, user);
+    emit_frames(other + 2u * join, (size_t)((int)stretch->batch - distance) - join, emit, user);
+}
+
+/* The batch was played: it becomes the sound before the next one. */
+static void end_batch(raven_stretch *stretch) {
+    memmove(stretch->sound, stretch->sound + 2u * stretch->batch,
+            2u * RAVEN_STRETCH_MAX_ADDED * sizeof(*stretch->sound));
+    stretch->batch = 0;
+}
+
 int raven_stretch_flush(raven_stretch *stretch, int change, raven_stretch_emit emit, void *user) {
     int16_t *start = batch_start(stretch);
     const size_t frames = stretch->batch;
@@ -76,18 +96,29 @@ int raven_stretch_flush(raven_stretch *stretch, int change, raven_stretch_emit e
     if (join && wanted >= join / 2u && frames >= join && least <= most) {
         const int direction = change < 0 ? 1 : -1;
         const int distance = direction * (int)best_distance(start, direction, least, most, join);
-        const int16_t *other = start + 2 * distance;
-        for (unsigned i = 0; i < 2u * join; ++i) {
-            const int weight = (int)(i / 2u) + 1, whole = (int)join + 1;
-            stretch->joined[i] = (int16_t)((start[i] * (whole - weight) + other[i] * weight) / whole);
-        }
-        emit_frames(stretch->joined, join, emit, user);
-        emit_frames(other + 2u * join, (size_t)((int)frames - distance) - join, emit, user);
+        emit_joined(stretch, distance, emit, user);
         added = -distance;
     } else {
         emit_frames(start, frames, emit, user);
     }
-    memmove(stretch->sound, stretch->sound + 2u * frames, 2u * RAVEN_STRETCH_MAX_ADDED * sizeof(*stretch->sound));
-    stretch->batch = 0;
+    end_batch(stretch);
     return added;
+}
+
+unsigned raven_stretch_skim(raven_stretch *stretch, unsigned least, unsigned most,
+                            raven_stretch_emit emit, void *user) {
+    const unsigned frames = (unsigned)stretch->batch, join = stretch->join;
+    unsigned emitted = frames;
+    if (least < join) least = join;
+    if (most < least) most = least;
+    if (join && frames > least) {
+        const unsigned distance = best_distance(batch_start(stretch), 1, frames > most ? frames - most : 0u,
+                                                frames - least, join);
+        emit_joined(stretch, (int)distance, emit, user);
+        emitted = frames - distance;
+    } else {
+        emit_frames(batch_start(stretch), frames, emit, user);
+    }
+    end_batch(stretch);
+    return emitted;
 }

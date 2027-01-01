@@ -43,6 +43,7 @@ public final class FakeNative {
     static float[] sticks = new float[4];
     static boolean rumbling;
     static int resets;
+    static boolean fastForward;
     /** Linked games: the titles given, each player's SRAM, the player shown. */
     static boolean linked;
     static String[] linkedTitles;
@@ -51,6 +52,7 @@ public final class FakeNative {
     static int linkFocus;
     static void reset() {
         resets = 0;
+        fastForward = false;
         linked = false;
         linkedTitles = null;
         playerBatteries = new byte[2][];
@@ -84,7 +86,7 @@ public final class FakeNative {
     @Implementation protected static void initGl() {}
     @Implementation protected static String openRom(String nativeDir, String filesDir, String system, byte[] rom,
                                                     String title, String[] coreOptions) {
-        requireGl(); opens++; closed = false; linked = false; state = new byte[]{1, 2};
+        requireGl(); opens++; closed = false; linked = false; fastForward = false; state = new byte[]{1, 2};
         if (sramSize < 0) battery = new byte[]{0};
         else if (sramSize == 0) battery = null;
         else { battery = new byte[sramSize]; Arrays.fill(battery, (byte)0x7f); }
@@ -131,6 +133,9 @@ public final class FakeNative {
         motionKinds = kinds;
         motionFeeds++;
         motion = new float[]{ax, ay, az, gx, gy, gz};
+    }
+    @Implementation protected static void setFastForward(boolean enabled) {
+        requireGl(); fastForward = enabled && !closed && !linked;
     }
     @Implementation protected static void setPreemptiveFrames(int frames) { requireGl(); preemptive = frames; }
     /** As the bridge: a paused or closed game never vibrates. */

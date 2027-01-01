@@ -205,6 +205,7 @@ public final class PlayerActivity extends Activity implements GLSurfaceView.Rend
     final PlayerDisplay displayPart = new PlayerDisplay(this);
     final PlayerInput inputPart = new PlayerInput(this);
     final PlayerShaders shaderPart = new PlayerShaders(this);
+    final PlayerSpeed speedPart = new PlayerSpeed(this);
 
     @Override public RavenTheme theme() { return theme; }
 
@@ -266,6 +267,7 @@ public final class PlayerActivity extends Activity implements GLSurfaceView.Rend
             // GL thread, as rcheevos asks when Hardcore starts during a game.
             if (!NativeBridge.resetGame()) postStatus("Le redémarrage du jeu a échoué.");
         });
+        speedPart.addBadge(screen);
         attachPlayerStage(root, screen);
         // Reserve actual status bar, cutout, nav buttons and keyboard space.
         // Android 15 edge-to-edge would otherwise overlay the toolbar/footer.
@@ -338,6 +340,7 @@ public final class PlayerActivity extends Activity implements GLSurfaceView.Rend
         if (linkMode) {
             addLinkSwitch(toolbar);
         } else {
+            toolbar.addView(speedPart.button(), new LinearLayout.LayoutParams(dp(48), dp(48)));
             headerMenu = RavenIcon.button(this, RavenIcon.Glyph.MORE, theme.accent, 24, "Menu du jeu");
             headerMenu.setOnClickListener(view -> menuPart.togglePlayerMenu());
             toolbar.addView(headerMenu, new LinearLayout.LayoutParams(dp(48), dp(48)));
@@ -529,7 +532,9 @@ public final class PlayerActivity extends Activity implements GLSurfaceView.Rend
             fedMotion = moving;
         }
         // Hardcore waits for the sign-in and the ROM's identification.
-        int advanced = NativeBridge.drawFrame(width, height, !gamePaused && !achievements.holdFrames());
+        final boolean playing = !gamePaused && !achievements.holdFrames();
+        int advanced = NativeBridge.drawFrame(width, height, playing);
+        speedPart.drawn(advanced, playing, now);
         // The frames shown reached RetroAchievements in the bridge: now its
         // answers, requests and events.
         achievements.pump();

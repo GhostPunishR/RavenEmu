@@ -49,6 +49,7 @@ final class PlayerGameMenu {
         activity.stateSlots = null;
         activity.statePreviews = new Bitmap[StateSlotRepository.SLOT_COUNT];
         renderPlayerMenu();
+        activity.playerMenu.setFastForward(activity.speedPart.fastForward());
         activity.playerMenu.setCheats(activity.cheats, !activity.achievements.cheatsLocked());
         activity.playerMenu.show();
         activity.slotPart.refreshSlots();
@@ -80,6 +81,7 @@ final class PlayerGameMenu {
             @Override public void onLoad(int slot) { activity.slotPart.operateSlot(slot, 1); }
             @Override public void onDelete(int slot) { activity.slotPart.operateSlot(slot, 2); }
             @Override public void onUndo() { activity.slotPart.undoLastLoad(); }
+            @Override public void onFastForward(boolean on) { activity.speedPart.setFastForward(on); }
             @Override public void onMoveControls() { activity.skinPart.startMovingControls(); }
             @Override public void onSettings() {
                 if (!activity.disposed.get() && activity.foreground && !activity.slotBusy && !activity.settingsLaunching) {

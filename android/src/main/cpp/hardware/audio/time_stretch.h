@@ -11,7 +11,7 @@
  * little longer instead of stopping. Pure: no device, no allocation. */
 
 /* The longest batch taken at once, and the longest sound added to it. */
-#define RAVEN_STRETCH_MAX_BATCH 4096u
+#define RAVEN_STRETCH_MAX_BATCH 16384u
 #define RAVEN_STRETCH_MAX_ADDED 4096u
 
 typedef struct raven_stretch {
@@ -34,5 +34,11 @@ int raven_stretch_push(raven_stretch *stretch, int16_t left, int16_t right);
  * heard. A change too small for a join, or a batch too short, leaves it as it
  * is. Returns the frames really added, negative when removed. */
 int raven_stretch_flush(raven_stretch *stretch, int change, raven_stretch_emit emit, void *user);
+/* Fast forward: emits only `least` to `most` frames of the batch, and never
+ * less than a join, from its beginning joined to its end where the join is the
+ * least heard; the whole batch when it is no longer than `least`. What follows
+ * joins on. Returns the frames emitted. */
+unsigned raven_stretch_skim(raven_stretch *stretch, unsigned least, unsigned most,
+                            raven_stretch_emit emit, void *user);
 
 #endif

@@ -6,6 +6,7 @@ import com.ravenemu.app.data.saves.StateSlotRepository;
 import com.ravenemu.app.settings.AchievementAccount;
 import com.ravenemu.app.ui.common.GameDetailsSheet;
 import com.ravenemu.app.ui.common.RavenTheme;
+import com.ravenemu.app.ui.common.SwitchRow;
 
 import android.app.Activity;
 import android.app.AlertDialog;
@@ -38,6 +39,7 @@ final class PlayerMenuSheet {
         void onDismiss();
         default void onUndo() {}
         default void onSettings() {}
+        default void onFastForward(boolean on) {}
         default void onMoveControls() {}
         /** The RetroAchievements panel opened: a fresh snapshot is welcome. */
         default void onAchievementsOpened() {}
@@ -71,6 +73,7 @@ final class PlayerMenuSheet {
     private final LinearLayout menu;
     /** The game's cheats: the entry in the menu, the page it opens. */
     private final Button cheatsButton;
+    private final SwitchRow fastForward;
     private final CheatsPanel cheats;
     private final NestedScrollView scroll;
     private AchievementsSnapshot achievements = AchievementsSnapshot.SIGNED_OUT;
@@ -103,6 +106,10 @@ final class PlayerMenuSheet {
         undo = button("Annuler le chargement", 14);
         cheatsButton = button(CheatList.menuLabel(java.util.Collections.emptyList()), 14);
         settings = button("Paramètres", 14);
+        fastForward = new SwitchRow(owner, theme, "Avance rapide",
+                "Le jeu tourne jusqu'à 4 fois plus vite ; le son passe par morceaux. Aussi par le bouton » en haut "
+                        + "de l'écran ou, sauf sur Nintendo 64, le clic du stick droit de la manette.",
+                false, listener::onFastForward);
         menu = column();
         addHeading(title);
         add(menu, slotSwitcher(), 12);
@@ -144,6 +151,7 @@ final class PlayerMenuSheet {
         // As in the beta: the RetroAchievements account right under the heading.
         add(menu, accountHost, 12);
         add(menu, text(title, 13, theme.secondary), 12);
+        add(menu, fastForward, 12);
         add(menu, text("Partie en pause · 4 emplacements de sauvegarde", 12,
                 theme.muted), 12);
     }
@@ -305,6 +313,9 @@ final class PlayerMenuSheet {
         cheatsButton.setText(CheatList.menuLabel(list));
         cheats.show(list, allowed);
     }
+
+    /** Fast forward as it runs, whichever control turned it. */
+    void setFastForward(boolean on) { fastForward.control().setChecked(on); }
 
     void cheatAdded() { cheats.added(); }
     void cheatRefused(String reason) { cheats.refused(reason); }

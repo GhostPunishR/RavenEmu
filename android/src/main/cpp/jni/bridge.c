@@ -1,6 +1,7 @@
 #include <jni.h>
 #include <android/log.h>
 #include <libretro.h>
+#include <ravenemu/fast_forward.h>
 #include <ravenemu/frontend.h>
 #include <ravenemu/frame_pacer.h>
 #include "audio_pipeline.h"
@@ -41,6 +42,8 @@ static uint16_t rumble_strength[2];
  * lowers when the phone cannot replay that many in time. */
 static unsigned preempt_wanted, preempt_cap = RAVEN_FRONTEND_PREEMPT_MAX;
 static raven_replay_guard replay_guard;
+/* As the player asks; never for linked games, nor kept for the next one. */
+static int fast_forward;
 /* Linked games: the player shown, heard by the touch controls and the
  * controller, and given the phone's motor and sensors (0 or 1). GL thread. */
 static unsigned link_focus;
@@ -106,8 +109,10 @@ static uint64_t monotonic_ns(void) {
 }
 
 static void apply_preemption(void) {
-    if (session)
-        raven_frontend_set_preemptive_frames(session, preempt_wanted < preempt_cap ? preempt_wanted : preempt_cap);
+    if (!session) return;
+    const unsigned frames = preempt_wanted < preempt_cap ? preempt_wanted : preempt_cap;
+    /* No lag to hide at four times the speed, and no time to replay frames. */
+    raven_frontend_set_preemptive_frames(session, fast_forward ? 0 : frames);
 }
 
 /* After a frame that replayed: too slow too often, one frame less for this
@@ -194,6 +199,12 @@ static int core_library(char *path, size_t size, const char *lib, const char *co
     return length > 0 && (size_t)length < size;
 }
 
+static void set_fast_forward(int enabled) {
+    fast_forward = enabled && session && raven_frontend_players(session) == 1;
+    raven_audio_set_fast_forward(fast_forward);
+    apply_preemption();
+}
+
 /* The core opened in the session, its callbacks set and the drivers reset
  * for the coming game: NULL, or why it could not open. */
 static const char *open_session(const char *library_path, const char *files) {
@@ -219,7 +230,7 @@ static const char *open_session(const char *library_path, const char *files) {
     raven_frontend_set_callbacks(session, &callbacks);
     preempt_cap = RAVEN_FRONTEND_PREEMPT_MAX;
     replay_guard = (raven_replay_guard){0};
-    apply_preemption();
+    set_fast_forward(0);
     return NULL;
 }
 
@@ -412,6 +423,35 @@ Java_com_ravenemu_app_bridge_NativeBridge_setTouch(
     else raven_input_release_touch(&input);
 }
 
+/* The `due` frames of the normal speed, and more in fast forward. Returns how
+ * many ran. */
+static unsigned run_frames(unsigned due) {
+    const uint64_t draw_started = monotonic_ns();
+    unsigned done = 0;
+    while (done < due || (fast_forward && raven_fast_forward_more(due, done, monotonic_ns() - draw_started,
+                                                                 frame_pacer.core_fps))) {
+        raven_input_begin_frame(&input);
+        const uint64_t started = monotonic_ns();
+        if (!raven_frontend_run_frame(session)) {
+            raven_frame_pacer_reset(&frame_pacer);
+            break;
+        }
+        if (raven_frontend_replayed_frames(session))
+            lower_preemption_if_slow(monotonic_ns() - started);
+        /* The frame run, never those replayed behind it. */
+        raven_bridge_achievements_frame();
+        ++done;
+    }
+    return done;
+}
+
+/* GL thread: fast forward, on or off; not for linked games. */
+JNIEXPORT void JNICALL
+Java_com_ravenemu_app_bridge_NativeBridge_setFastForward(JNIEnv *env, jclass clazz, jboolean enabled) {
+    (void)env; (void)clazz;
+    set_fast_forward(enabled == JNI_TRUE);
+}
+
 JNIEXPORT jint JNICALL
 Java_com_ravenemu_app_bridge_NativeBridge_drawFrame(
     JNIEnv *env, jclass clazz, jint surface_width, jint surface_height,
@@ -437,19 +477,7 @@ Java_com_ravenemu_app_bridge_NativeBridge_drawFrame(
             /* Locked on the display, the game runs at its pace: so does the sound. */
             raven_audio_set_speed(raven_frame_pacer_speed(&frame_pacer));
             if (due) raven_sensors_poll();
-            for (unsigned i = 0; i < due; ++i) {
-                raven_input_begin_frame(&input);
-                const uint64_t started = monotonic_ns();
-                if (!raven_frontend_run_frame(session)) {
-                    raven_frame_pacer_reset(&frame_pacer);
-                    break;
-                }
-                if (raven_frontend_replayed_frames(session))
-                    lower_preemption_if_slow(monotonic_ns() - started);
-                /* The frame shown, never those replayed behind it. */
-                raven_bridge_achievements_frame();
-                ++advanced;
-            }
+            advanced = run_frames(due);
         }
     }
     raven_video_set_aspect_ratio(shown_aspect_ratio());

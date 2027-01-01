@@ -185,6 +185,7 @@ final class PlayerRomLoader {
                         activity.gameControls.isLandscape()));
                 activity.skinPart.updateHeaderMenu();
                 activity.loadedSystem = entry.system;
+                activity.speedPart.gameOpened();
                 activity.skinPart.showPictureTo(activity.achievementOverlay, entry.system);
                 activity.skinPart.refreshSkin();
                 activity.gameTitle.setText(RomLibrary.displayTitle(entry.title));

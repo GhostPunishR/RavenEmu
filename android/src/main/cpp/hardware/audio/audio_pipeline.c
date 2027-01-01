@@ -12,7 +12,9 @@
  *
  * With a reserve, a game that runs late for longer than the reserve lasts has
  * its sound stretched (time_stretch.c) before the queue runs dry, and what
- * was added is taken back once the game has caught up. */
+ * was added is taken back once the game has caught up. In fast forward, the
+ * sound gathers in the same batch, and a piece of it goes each time the queue
+ * has room. */
 #include "audio_pipeline.h"
 #include "aaudio_driver.h"
 #include "sinc_resampler.h"
@@ -37,6 +39,9 @@ static raven_sinc sinc;
 /* Only for a stream with a reserve; the others keep their sound untouched. */
 static raven_stretch stretch;
 static int stretching, reserve_ms;
+/* Fast forward, and its sound gathered in the batch: until the first piece
+ * after it, which joins what was left to the game. */
+static int fast_forward, gathering;
 /* The start fade, in device frames: its length, and how far it went. */
 static int fade_ms = RAVEN_AUDIO_STARTUP_FADE_MS;
 static uint32_t fade_length, fade_frame;
@@ -57,6 +62,7 @@ static void restart_filters(void) {
     have_previous = 0;
     raven_sinc_reset(&sinc);
     raven_stretch_reset(&stretch, output_rate);
+    gathering = fast_forward;
 }
 
 static int16_t interpolate(int16_t before, int16_t after, double fraction) {
@@ -111,14 +117,20 @@ static void push_with_gain(int16_t left, int16_t right, void *user) {
 }
 
 /* A frame at the device's rate: straight to the queue, or to the batch that
- * will be stretched. */
+ * will be stretched or skimmed. */
 static void push_converted(int16_t left, int16_t right, void *user) {
-    if (!stretching) {
+    if (!stretching && !gathering) {
         push_with_gain(left, right, user);
     } else if (!raven_stretch_push(&stretch, left, right)) {
-        raven_stretch_flush(&stretch, 0, push_with_gain, user);
+        if (gathering) raven_stretch_skim(&stretch, 0, 0, push_with_gain, user);
+        else raven_stretch_flush(&stretch, 0, push_with_gain, user);
         raven_stretch_push(&stretch, left, right);
     }
+}
+
+void raven_audio_set_fast_forward(int enabled) {
+    fast_forward = !!enabled;
+    if (fast_forward) gathering = 1;
 }
 
 void raven_audio_set_speed(double value) {
@@ -163,6 +175,20 @@ int raven_audio_stretch_wanted(uint32_t queued, uint32_t limit) {
     return 0;
 }
 
+/* Fast forward: a piece of the sound gathered once the queue is down to half,
+ * which leaves it time to be refilled, for a join more than half at least. A
+ * game too heavy to run faster may even run late: its sound is then stretched. */
+static void play_piece(uint32_t queued, uint32_t limit, int *gain) {
+    if (queued > limit / 2u) return;
+    const uint32_t least = limit / 2u + stretch.join - queued;
+    const uint32_t room = limit - queued, most = least + 2u * stretch.join;
+    if (stretching && stretch.batch <= least)
+        raven_stretch_flush(&stretch, raven_audio_stretch_wanted(queued, limit), push_with_gain, gain);
+    else
+        raven_stretch_skim(&stretch, least, most < room ? most : room, push_with_gain, gain);
+    gathering = fast_forward;
+}
+
 void raven_audio_write(const int16_t *stereo, size_t frames) {
     if (!raven_aaudio_running() || !stereo || input_rate <= 0.0 || output_rate <= 0.0) return;
     uint32_t queued = 0, limit = 0;
@@ -178,7 +204,9 @@ void raven_audio_write(const int16_t *stereo, size_t frames) {
     } else {
         write_linear(stereo, frames, step, &gain);
     }
-    if (stretching) {
+    if (gathering) {
+        play_piece(queued, limit, &gain);
+    } else if (stretching) {
         const int change = raven_audio_stretch_wanted(queued + half_batch, limit);
         raven_stretch_flush(&stretch, change, push_with_gain, &gain);
     }
@@ -203,6 +231,7 @@ int raven_audio_open(double requested) {
     raven_sinc_configure(&sinc, input_rate, output_rate);
     raven_stretch_reset(&stretch, output_rate);
     stretching = reserve_ms > 0;
+    gathering = fast_forward;
     restart_fade();
     return 1;
 }
