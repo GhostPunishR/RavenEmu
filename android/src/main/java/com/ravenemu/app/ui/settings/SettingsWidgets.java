@@ -16,6 +16,7 @@ import android.widget.Switch;
 import android.widget.TextView;
 import com.ravenemu.app.ui.common.RavenIcon;
 import com.ravenemu.app.ui.common.RavenTheme;
+import com.ravenemu.app.ui.common.SwitchRow;
 import java.util.Locale;
 
 /** The rows of the settings pages, after the beta's settings components:
@@ -82,38 +83,10 @@ final class SettingsWidgets {
         for (int i = 0; i < list.getChildCount(); i++) list.getChildAt(i).setEnabled(enabled);
     }
 
-    Switch settingSwitch(String label, String summary, boolean checked, BooleanChange change) {
-        LinearLayout row = new LinearLayout(activity);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setMinimumHeight(dp(64));
-        LinearLayout description = column();
-        TextView name = text(label, 15, theme.text);
-        description.addView(name);
-        TextView detail = text(summary, 13, theme.muted);
-        add(description, detail, 4);
-        row.addView(description, new LinearLayout.LayoutParams(0, -2, 1));
-        Switch control = new Switch(activity);
-        control.setSaveEnabled(false);
-        control.setId(View.generateViewId());
-        control.setContentDescription(label + ". " + summary);
-        control.setMinimumHeight(dp(48));
-        control.setMinWidth(dp(48));
-        int[][] states = {{android.R.attr.state_checked}, {}};
-        control.setThumbTintList(new ColorStateList(states,
-                new int[]{theme.switchOn, theme.switchOff}));
-        control.setTrackTintList(new ColorStateList(states,
-                new int[]{theme.switchOnTrack, theme.switchOffTrack}));
-        control.setChecked(checked);
-        control.setOnCheckedChangeListener((button, value) -> change.accept(value));
-        name.setLabelFor(control.getId());
-        LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(-2, -2);
-        size.leftMargin = dp(12);
-        row.addView(control, size);
-        // A switch greyed out by another setting stays as it is.
-        row.setOnClickListener(view -> { if (control.isEnabled()) control.performClick(); });
-        row.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+    Switch settingSwitch(String label, String summary, boolean checked, SwitchRow.Change change) {
+        SwitchRow row = new SwitchRow(activity, theme, label, summary, checked, change);
         add(row, 14);
-        return control;
+        return row.control();
     }
 
     SeekBar slider(String label, int value, int minimum, int maximum,
@@ -337,7 +310,6 @@ final class SettingsWidgets {
     }
 
     int dp(int value) { return Math.round(value * activity.getResources().getDisplayMetrics().density); }
-    interface BooleanChange { void accept(boolean value); }
     interface IntChange { void accept(int value); }
     interface StringChange { void accept(String value); }
     interface FloatChange { void accept(float value); }
