@@ -34,10 +34,10 @@ documentation et le README sur l'application native.
   l'APK Release publié est `com.ravenemu` (version 1.0.0, décision du
   22 novembre 2026). Une bêta `com.ravenemu.preview` déjà installée n'est ni
   lue ni modifiée.
-- **RavenCore** épinglé à la version 0.18.0, qui ajoute RavenNDS, le cœur
-  Nintendo DS, à essayer, suivie des corrections de sa 3D (RavenCore #98 et
-  #99), d'un RavenNDS plus rapide (RavenCore #99 et #102) et de RavenN64, le
-  cœur Nintendo 64, à essayer (RavenCore #103 à #106) ;
+- **RavenCore** épinglé à `eb3506b`, contenu dans sa version 0.19.0 : elle
+  ajoute RavenN64, le cœur Nintendo 64, à essayer (RavenCore #103 à #106),
+  des corrections de la 3D de la Nintendo DS (#98 et #99) et un RavenNDS plus
+  rapide (#99 et #102) ; la 0.18.0 avait ajouté RavenNDS, à essayer ;
   depuis la 0.17 : son, image, HDMA et
   minutage de la Game Boy et de la Game Boy Color plus proches de la console
   (SameSuite, 51 tests sur 76 au lieu de 22 ; GBMicrotest, 355 sur 513 au
@@ -59,8 +59,9 @@ documentation et le README sur l'application native.
 - **Validation sur téléphone** de l'ensemble (navigation trois boutons et
   gestes, portrait et paysage, son, manettes, sauvegardes, RetroAchievements),
   et les écarts notés dans chaque tranche ci-dessous.
-- **Publication** : variante signée, identifiant publié et workflow de
-  publication restent à décider ([RELEASING.md](RELEASING.md)).
+- **Retour arrière** : non repris, au choix du propriétaire. L'avance rapide et
+  la capture d'écran de la bêta sont revenues :
+  [lot O-1](#outils-du-lecteur-lot-o-1--avance-rapide-capture-décran-et-compteur-dimages).
 - **iOS** : retiré sur décision du propriétaire, à reconstruire sur l'API C
   du frontend si un jour il est demandé.
 - **Nintendo DS** (nouveauté, pas un écart de la bêta) : voir
@@ -542,7 +543,9 @@ navigation par gestes) reste nécessaire.
 
 Choix du propriétaire : le **retour arrière** et l'**avance rapide** de la
 bêta ne sont pas portés dans l'application native. Ce sont des écarts voulus,
-pas des oublis ; la page Interface ne les annonce pas.
+pas des oublis ; la page Interface ne les annonce pas. (L'avance rapide est
+revenue le 1er janvier 2027 :
+[lot O-1](#outils-du-lecteur-lot-o-1--avance-rapide-capture-décran-et-compteur-dimages).)
 
 - Le menu du jeu gagne **Déplacer les boutons** : le jeu reste en pause, une
   barre « Faites glisser les boutons · Rétablir · Terminé » remplace la ligne
@@ -647,8 +650,9 @@ comportement des écrans à fréquence variable restent à vérifier sur télép
   course, le chapeau l'emportant sur le stick ; A, B, Start, Select, L1/L2 et
   R1/R2. Un bouton tenu par deux sources reste appuyé jusqu'à la dernière. La
   touche Home ouvre le menu du jeu ; pendant une pause, les événements restent
-  au système. Le clic des sticks (avance rapide et retour arrière dans la bêta)
-  n'est pas repris, au choix du propriétaire.
+  au système. Le clic du stick gauche (retour arrière dans la bêta) n'est pas
+  repris, au choix du propriétaire ; celui du droit commande l'avance rapide
+  depuis le lot O-1.
 - **Messages du core** (frontend C) : `RETRO_ENVIRONMENT_SET_MESSAGE` et
   `SET_MESSAGE_EXT` (sauf journal seul ou niveau débogage), version 1
   annoncée par `GET_MESSAGE_INTERFACE_VERSION`. `raven_frontend_take_message`
@@ -803,7 +807,7 @@ dans le style des lignes de catégories :
 | --- | --- |
 | Général | Émulation (pause automatique), Latence (images préventives) |
 | Audio | Son du jeu (son, volume), Qualité du son (rééchantillonnage) |
-| Vidéo | Couleurs (profil Game Boy, correction LCD), Rendu (mélange d'images, effet d'écran), Taille et réglages (pixels entiers, luminosité, contraste) ; « Rétablir l'affichage d'origine » reste sur la page Vidéo, pour les trois |
+| Vidéo | Couleurs (profil Game Boy, correction LCD), Rendu (mélange d'images, effet d'écran), Taille et réglages (pixels entiers, luminosité, contraste, compteur d'images depuis le lot O-1) ; « Rétablir l'affichage d'origine » reste sur la page Vidéo, pour les trois |
 | Console | Game Boy et GBC (couleurs, GBC d'une GBA), Game Boy Advance (BIOS et son fichier) |
 | Interface | Commandes tactiles (haptique, taille, espacement, style, réinitialisation), Cartouche (vibration, capteurs, soleil de Boktai) |
 
@@ -2219,6 +2223,43 @@ pas un travail de parité.
 - **Sauvegardes d'autres émulateurs** : l'organisation du fichier diffère
   (264 224 octets ici), sans conversion.
 - **Site** : `docs/` sera mis à jour avec la version qui apporte la console.
+
+## Outils du lecteur, lot O-1 : avance rapide, capture d'écran et compteur d'images
+
+Demande du propriétaire du 1er janvier 2027 : des outils utiles, sans trop
+s'écarter. Les deux premiers existaient dans la bêta ; l'avance rapide, écartée
+à la dix-neuvième tranche, revient donc, et le retour arrière reste écarté.
+
+- **Avance rapide** : bouton **»** de la barre du lecteur, interrupteur du menu
+  du jeu, clic du stick droit d'une manette (pas en Nintendo 64, dont les jeux
+  reçoivent ce clic). Arrêtée à chaque jeu ouvert, refusée aux jeux reliés,
+  permise en Hardcore comme dans la bêta.
+  - `frontend/src/fast_forward.c` décide combien d'images de la console passent
+    pour une image dessinée : au plus quatre, tant que la suivante, au coût
+    moyen des précédentes, tient dans 1,8 image de la console. Un jeu dont
+    trois images n'y tiennent pas garde sa cadence : l'image serait deux fois
+    moins fréquente sans jeu plus rapide. Vitesse calculée par ce test : ×4
+    jusqu'à 3 ms par image, ×2,5 à 6 ms, ×1,5 à 8 ms, inchangée à 11 ms.
+  - Le son garde sa hauteur : `hardware/audio/time_stretch.c` en joue des
+    morceaux raccordés en fondu, `audio_pipeline.c` les découpe selon la place
+    de la file. Les images préventives sont coupées pendant ce temps.
+- **Capture d'écran** : bouton du menu du jeu. L'image est celle du jeu, avec ses
+  couleurs et ses corrections, sans shader, luminosité ni contraste. Chaque pixel
+  est agrandi jusqu'à quatre fois sans lissage (GBA 960 × 640, DS 1024 × 1536) ;
+  la Nintendo 64, aux trames de taille variable, est ramenée en 4/3 et lissée.
+  `platform/PictureGallery.java` l'écrit par MediaStore, masquée tant qu'elle
+  n'est pas entière et retirée en cas d'échec ; Android 8 et 9 demanderaient une
+  autorisation, elle va donc dans le dossier privé de l'application.
+- **Compteur d'images par seconde** (nouveauté) : **Paramètres → Vidéo → Taille
+  et réglages**, désactivé par défaut. Il compte les images de la console jouées
+  par seconde, pas celles dessinées, et leur part de la cadence de la console.
+- Tests : règle de l'avance rapide, son à tous les coûts d'image, conversion de
+  l'image (C) ; boutons, manette, menu, compteur, galerie, échec d'écriture et
+  noms de fichiers (Java).
+
+Reste à faire sur téléphone : vitesse atteinte par console, écoute du son en
+avance rapide, capture retrouvée dans la galerie, lisibilité du compteur avec un
+skin.
 
 ## Rotation du lecteur Android et session en mémoire
 

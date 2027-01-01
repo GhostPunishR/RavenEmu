@@ -355,8 +355,16 @@ glisser chaque commande ; **Terminé** garde la disposition, **Rétablir** remet
 les places d'origine. Le portrait et le paysage ont chacun la leur
 (`ControlLayout`), chaque commande reste entière dans la zone de jeu (image
 comprise, en portrait comme en paysage). La réinitialisation des commandes
-remet aussi les places. Le retour arrière et l'avance rapide ne sont pas portés,
-au choix du propriétaire.
+remet aussi les places. Le retour arrière de la bêta n'est pas porté, au choix
+du propriétaire.
+
+**Avance rapide** (`PlayerSpeed`, `frontend/src/fast_forward.c`) : le **»** de la
+barre, l'interrupteur du menu du jeu ou le clic du stick droit d'une manette
+font passer jusqu'à quatre images de la console par image dessinée, selon ce que
+le téléphone peut calculer ; le son garde sa hauteur. **Capture d'écran**
+(`PlayerScreenshots`, `platform/PictureGallery`) range l'image du jeu dans
+Images/RavenEmu. **Paramètres → Vidéo → Taille et réglages → Compteur d'images
+par seconde** montre la vitesse réelle du jeu.
 
 **Paramètres → Interface → Skin Delta** importe un fichier `.deltaskin`
 (vérifié comme dans la bêta, stocké en privé), le choisit pour sa console ou le

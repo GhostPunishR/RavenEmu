@@ -54,7 +54,7 @@ Dans **Paramètres → Interface → Capteurs de la cartouche** :
 - **Soleil automatique (Boktai)** : le capteur de lumière règle le soleil. Comme sur la vraie cartouche, il faut la lumière du jour : l'éclairage d'une pièce ne donne rien ;
 - **Soleil (Boktai)** : niveau manuel de 0 à 100 %, utilisé quand le soleil automatique est coupé ou que le téléphone n'a pas de capteur de lumière.
 
-Comme sur la console, l'inclinaison a pour repère la gravité : posé à plat, le téléphone est au repos. Il n'y a pas encore de recentrage sur la position de jeu. Les profils avancés ne sont pas proposés. Le menu du jeu donne accès aux états, aux codes de triche, à RetroAchievements, au déplacement des boutons et aux paramètres.
+Comme sur la console, l'inclinaison a pour repère la gravité : posé à plat, le téléphone est au repos. Il n'y a pas encore de recentrage sur la position de jeu. Les profils avancés ne sont pas proposés. Le menu du jeu donne accès aux états, à l'avance rapide, à la capture d'écran, aux codes de triche, à RetroAchievements, au déplacement des boutons et aux paramètres.
 
 ## Manettes et skins
 
@@ -73,9 +73,19 @@ En Nintendo 64, les boutons de la manette suivent leur place, et ses deux sticks
 
 L'import, la sélection et le rendu portrait des skins `.deltaskin` sont intégrés. Voir [Skins de contrôleur](https://github.com/GhostPunishR/RavenEmu/blob/main/wiki/Skins-de-controleur.md).
 
-## Avance rapide et retour arrière
+## Avance rapide
 
-L'avance rapide et le retour arrière de la bêta ne sont pas repris dans l'application native, au choix du propriétaire.
+Dans la version qui suivra la 1.3.0, le jeu peut aller jusqu'à quatre fois plus vite. Pour lancer ou arrêter l'avance rapide :
+
+- touchez **»** dans la barre du lecteur ;
+- ou ouvrez le menu du jeu et touchez l'interrupteur **Avance rapide** ;
+- ou cliquez le stick droit d'une manette, sauf en Nintendo 64, où les jeux se servent de ce clic.
+
+La vitesse atteinte s'affiche sur l'image, par exemple **» ×3,5**. Elle dépend du téléphone et du jeu : si une image demande trop de calcul, le jeu garde sa vitesse normale. Le son garde sa hauteur, mais il en manque des morceaux.
+
+L'avance rapide s'arrête quand vous ouvrez un autre jeu. Elle n'existe pas pour deux jeux reliés par câble link.
+
+Le retour arrière de la bêta n'est pas repris dans l'application native, au choix du propriétaire.
 
 ## Pause
 

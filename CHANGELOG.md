@@ -1,5 +1,11 @@
 # Journal des modifications de RavenEmu
 
+## Non publié
+
+- **Avance rapide** : le jeu va jusqu'à quatre fois plus vite, dans la limite de ce que le téléphone peut calculer. Bouton **»** dans la barre du lecteur, interrupteur **Avance rapide** du menu du jeu, ou clic du stick droit d'une manette (sauf en Nintendo 64, où les jeux s'en servent). La vitesse atteinte s'affiche sur l'image et le son garde sa hauteur. Elle s'arrête à chaque nouveau jeu et n'existe pas à deux joueurs.
+- **Capture d'écran** dans le menu du jeu : l'image du jeu en PNG, agrandie sans flou, dans **Images/RavenEmu**. Aucune autorisation n'est demandée. Sur Android 8 et 9, elle va dans le dossier Images de RavenEmu.
+- **Compteur d'images par seconde**, désactivé par défaut, dans **Paramètres → Vidéo → Taille et réglages** : il affiche sur l'image les images jouées chaque seconde et la vitesse du jeu, 100 % étant celle de la console. De quoi voir si le téléphone suit, surtout en Nintendo 64.
+
 ## 1.3.0 - 2026-12-27
 
 Mise à jour majeure : elle ajoute la Nintendo 64, à essayer (règles de numérotation d'[AGENTS.md](AGENTS.md#numéros-de-version)).

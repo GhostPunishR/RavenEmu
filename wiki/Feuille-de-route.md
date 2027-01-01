@@ -16,6 +16,7 @@ Cette page décrit l'application Android native, sans date de livraison promise.
 - Manettes Android, vibration et capteurs, skins de contrôleur `.deltaskin`.
 - Câble link entre deux jeux d'un même téléphone.
 - Codes de triche, vérifiés par RavenCore.
+- Après la 1.3.0 : avance rapide, capture d'écran et compteur d'images par seconde.
 - RetroAchievements : compte, succès, classements, bandeaux, journal hors ligne.
 
 « Intégré » décrit le raccordement dans le code. Cela ne remplace pas une validation sur appareil.
@@ -38,10 +39,9 @@ Cette page décrit l'application Android native, sans date de livraison promise.
 - Nintendo DS : disposition des écrans, langue et micro.
 - Nintendo 64 : vitesse sur téléphone, Transfer Pak, micro et disques du 64DD.
 - Import des états instantanés de la bêta, sur décision du propriétaire.
-- Une première version publique : identifiant, signature et workflow de publication.
 - Étendre la matrice de résultats reproductibles et traiter les défauts observés.
 
-L'avance rapide et le retour arrière de la bêta ne sont pas repris, au choix du propriétaire. L'application iOS a été retirée.
+Le retour arrière de la bêta n'est pas repris, au choix du propriétaire. L'application iOS a été retirée.
 
 Les fonctions de la dernière branche RavenCore ne sont pas automatiquement celles du commit épinglé par RavenEmu.
 
