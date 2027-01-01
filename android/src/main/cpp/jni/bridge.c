@@ -726,6 +726,21 @@ Java_com_ravenemu_app_bridge_NativeBridge_capturePreview(JNIEnv *env, jclass cla
     return result;
 }
 
+JNIEXPORT jintArray JNICALL
+Java_com_ravenemu_app_bridge_NativeBridge_capturePicture(JNIEnv *env, jclass clazz) {
+    (void)clazz;
+    if (!picture.ready) return NULL;
+    const size_t count = (size_t)picture.width * picture.height;
+    jintArray result = (*env)->NewIntArray(env, (jsize)(count + 2u));
+    jint *values = result ? (*env)->GetIntArrayElements(env, result, NULL) : NULL;
+    if (!values) return NULL;
+    values[0] = (jint)picture.width;
+    values[1] = (jint)picture.height;
+    const int copied = raven_game_picture_argb(&picture, (uint32_t *)values + 2, count);
+    (*env)->ReleaseIntArrayElements(env, result, values, 0);
+    return copied ? result : NULL;
+}
+
 JNIEXPORT void JNICALL
 Java_com_ravenemu_app_bridge_NativeBridge_setAudioEnabled(
     JNIEnv *env, jclass clazz, jboolean enabled) {

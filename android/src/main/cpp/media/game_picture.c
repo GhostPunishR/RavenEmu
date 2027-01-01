@@ -66,6 +66,15 @@ void raven_game_picture_take(raven_game_picture *picture, const raven_video_fram
     picture->ready = picture->dirty = picture->current = 1;
 }
 
+int raven_game_picture_argb(const raven_game_picture *picture, uint32_t *argb, size_t capacity) {
+    const size_t count = (size_t)picture->width * picture->height;
+    if (!picture->ready || !count || count > capacity || !argb) return 0;
+    const uint8_t *pixel = picture->rgba;
+    for (size_t i = 0; i < count; ++i, pixel += 4)
+        argb[i] = UINT32_C(0xff000000) | (uint32_t)pixel[0] << 16u | (uint32_t)pixel[1] << 8u | pixel[2];
+    return 1;
+}
+
 void raven_game_picture_clear(raven_game_picture *picture) {
     picture->ready = picture->dirty = picture->current = 0;
     picture->width = picture->height = 0;

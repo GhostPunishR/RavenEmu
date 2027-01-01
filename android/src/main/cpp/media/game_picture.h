@@ -21,6 +21,10 @@ typedef struct raven_game_picture {
  * one again), too large or malformed leaves the picture as it was. */
 void raven_game_picture_take(raven_game_picture *picture, const raven_video_frame *frame,
                              unsigned players, unsigned player);
+/* For a screenshot: width * height opaque Android ARGB pixels, top first, into
+ * `argb`, which has room for `capacity`. Returns 0 without a picture or when
+ * it does not fit, `argb` left alone. */
+int raven_game_picture_argb(const raven_game_picture *picture, uint32_t *argb, size_t capacity);
 /* Nothing to draw any more; the memory stays for the next game. */
 void raven_game_picture_clear(raven_game_picture *picture);
 void raven_game_picture_free(raven_game_picture *picture);

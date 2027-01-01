@@ -206,6 +206,7 @@ public final class PlayerActivity extends Activity implements GLSurfaceView.Rend
     final PlayerInput inputPart = new PlayerInput(this);
     final PlayerShaders shaderPart = new PlayerShaders(this);
     final PlayerSpeed speedPart = new PlayerSpeed(this);
+    final PlayerScreenshots screenshotPart = new PlayerScreenshots(this);
 
     @Override public RavenTheme theme() { return theme; }
 

@@ -40,6 +40,7 @@ final class PlayerMenuSheet {
         default void onUndo() {}
         default void onSettings() {}
         default void onFastForward(boolean on) {}
+        default void onScreenshot() {}
         default void onMoveControls() {}
         /** The RetroAchievements panel opened: a fresh snapshot is welcome. */
         default void onAchievementsOpened() {}
@@ -231,6 +232,11 @@ final class PlayerMenuSheet {
         // As in the beta: the cheats right after « Annuler le chargement ».
         cheatsButton.setOnClickListener(view -> showCheats());
         add(menu, cheatsButton, 12);
+        Button screenshot = button("Capture d'écran", 14);
+        screenshot.setOnClickListener(view -> {
+            if (!busy && dialog.isShowing()) listener.onScreenshot();
+        });
+        add(menu, screenshot, 12);
         Button resume = button("Reprendre le jeu", 14);
         resume.setTextColor(theme.background);
         resume.setBackground(buttonBackground(theme.accent));

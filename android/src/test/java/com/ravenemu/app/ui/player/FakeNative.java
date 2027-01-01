@@ -17,7 +17,7 @@ public final class FakeNative {
     private FakeNative() {}
 
     static byte[] state, battery;
-    static int[] preview;
+    static int[] preview, picture;
     static final List<byte[]> restoreAttempts = new ArrayList<>(), restoredBatteries = new ArrayList<>();
     static int opens, failRestores;
     static boolean closed, paused, lastAdvance;
@@ -60,6 +60,7 @@ public final class FakeNative {
         linkFocus = -1;
         state = new byte[]{1, 2}; battery = new byte[]{3, 4};
         preview = new int[]{2, 1, 0xffff0000, 0xff00ff00};
+        picture = null;
         restoreAttempts.clear(); restoredBatteries.clear();
         opens = failRestores = 0; closed = lastAdvance = false; paused = true;
         framesToAdvance = 1; draws = batteryReads = 0;
@@ -151,6 +152,9 @@ public final class FakeNative {
     @Implementation protected static byte[] saveState() { requireGl(); return state.clone(); }
     @Implementation protected static int[] capturePreview() {
         requireGl(); return preview == null ? null : preview.clone();
+    }
+    @Implementation protected static int[] capturePicture() {
+        requireGl(); return picture == null ? null : picture.clone();
     }
     @Implementation protected static byte[] saveBattery() {
         batteryReads++; return closed || battery == null ? null : battery.clone();

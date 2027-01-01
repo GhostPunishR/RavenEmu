@@ -1,5 +1,6 @@
 /* The player's picture: the core's frames in every pixel format, half of a
- * linked one's, and what leaves the picture as it was (RavenEmu, AGPLv3). */
+ * linked one's, what leaves the picture as it was, and its copy for a
+ * screenshot (RavenEmu, AGPLv3). */
 #include "game_picture.h"
 
 #include <libretro.h>
@@ -75,8 +76,26 @@ static int what_is_refused(void) {
     return 1;
 }
 
+static int screenshots(void) {
+    raven_game_picture picture = {0};
+    uint32_t argb[7] = {7, 7, 7, 7, 7, 7, 7};
+    CHECK(!raven_game_picture_argb(&picture, argb, 7));
+    const uint32_t pixels[] = {0x00123456, 0xff789abc, 1, 0x00ff0000, 0x0000ff00, 2};
+    const raven_video_frame frame = {pixels, 2, 2, 12, RETRO_PIXEL_FORMAT_XRGB8888};
+    raven_game_picture_take(&picture, &frame, 1, 0);
+    CHECK(!raven_game_picture_argb(&picture, argb, 3) && !raven_game_picture_argb(&picture, NULL, 4));
+    CHECK(argb[0] == 7);
+    CHECK(raven_game_picture_argb(&picture, argb, 4));
+    CHECK(argb[0] == 0xff123456u && argb[1] == 0xff789abcu && argb[2] == 0xffff0000u && argb[3] == 0xff00ff00u);
+    CHECK(argb[4] == 7);
+    raven_game_picture_clear(&picture);
+    CHECK(!raven_game_picture_argb(&picture, argb, 7));
+    raven_game_picture_free(&picture);
+    return 1;
+}
+
 int main(void) {
-    if (!every_format() || !linked_games() || !what_is_refused()) return 1;
-    puts("Game picture: pixel formats, linked games and refused frames passed");
+    if (!every_format() || !linked_games() || !what_is_refused() || !screenshots()) return 1;
+    puts("Game picture: pixel formats, linked games, refused frames and screenshots passed");
     return 0;
 }

@@ -128,6 +128,9 @@ public final class NativeBridge {
     public static native byte[] saveState();
     /** GL thread: bounded width/height/ARGB copy, or null without a fresh frame. */
     public static native int[] capturePreview();
+    /** GL thread: the whole picture shown, as the game drew it: width, height,
+     * then its opaque ARGB pixels; null before the first one. */
+    public static native int[] capturePicture();
     public static native boolean restoreState(byte[] state);
     public static native void setAudioEnabled(boolean enabled);
     public static native void closeRom();

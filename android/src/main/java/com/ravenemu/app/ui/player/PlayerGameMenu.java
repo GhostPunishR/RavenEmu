@@ -82,6 +82,7 @@ final class PlayerGameMenu {
             @Override public void onDelete(int slot) { activity.slotPart.operateSlot(slot, 2); }
             @Override public void onUndo() { activity.slotPart.undoLastLoad(); }
             @Override public void onFastForward(boolean on) { activity.speedPart.setFastForward(on); }
+            @Override public void onScreenshot() { activity.screenshotPart.take(); }
             @Override public void onMoveControls() { activity.skinPart.startMovingControls(); }
             @Override public void onSettings() {
                 if (!activity.disposed.get() && activity.foreground && !activity.slotBusy && !activity.settingsLaunching) {
