@@ -118,6 +118,8 @@ conclure à une parité avec la bêta.
   points; the picture is drawn by `hardware/video/gles2/gles2_renderer.c`.
 - `src/main/cpp/hardware/input/input_driver.c`: held/pending input masks and
   one stable joypad snapshot per emulated frame.
+- `src/main/cpp/media/game_picture.c`: the core's frame in any pixel format, or
+  half of a linked one's, as the RGBA picture drawn and captured.
 - `src/main/cpp/media/state_thumbnail.c`: bounded RGBA-to-ARGB frame copy for
   state thumbnails, with nearest-neighbor downscaling and preserved aspect ratio.
 - The C bridge gates emulated frames and native audio together during pause;
@@ -594,7 +596,7 @@ This is an integration prototype, not a release candidate.
 - `src/main/cpp/hardware/audio/` : conversion PCM et pilote AAudio.
 - `src/main/cpp/hardware/video/gles2/` : pilote graphique GLES2.
 - `src/main/cpp/hardware/input/` : commandes natives.
-- `src/main/cpp/media/` : captures d'états.
+- `src/main/cpp/media/` : image du jeu et miniatures d'états.
 - `../../tests/hardware/` : tests hôtes des adaptateurs.
 - `../../legal/attributions/` : provenance des sources adaptées.
 

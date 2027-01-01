@@ -33,6 +33,7 @@ add_library(raven_android SHARED
     hardware/video/shaders/shader_state.c
     hardware/input/input_driver.c
     hardware/input/sensor_driver.c
+    media/game_picture.c
     media/state_thumbnail.c
     media/state_progress.c)
 target_compile_features(raven_android PRIVATE c_std_11)
