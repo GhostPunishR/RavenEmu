@@ -22,6 +22,14 @@ void raven_aaudio_push(int16_t left, int16_t right);
 int raven_aaudio_lost(void);
 /* Frames waiting in the software queue, and how many it may hold. */
 void raven_aaudio_fill(uint32_t *queued, uint32_t *limit);
+/* The cuts heard since the stream opened: the queue ran dry, the game being
+ * late, or the device was not served in time, the phone being busy. */
+uint32_t raven_aaudio_dry_count(void);
+uint32_t raven_aaudio_late_count(void);
+/* One burst more in the device's buffer, without a cut; 0 at its longest. */
+int raven_aaudio_lengthen_device(void);
+/* Room for more frames in the queue, until the stream closes. */
+void raven_aaudio_lengthen_queue(uint32_t frames);
 void raven_aaudio_set_running(int running);
 /* Publish a consumer-owned purge without changing the stream's run state. */
 void raven_aaudio_flush(void);

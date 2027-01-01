@@ -25,6 +25,7 @@ static int start_error, starts, pauses, closes, waits, stuck;
 static AAudioStream_errorCallback error_callback;
 static void *error_user;
 static int open_error, opens;
+static int late_count;
 static aaudio_stream_state_t state;
 
 aaudio_result_t AAudio_createStreamBuilder(AAudioStreamBuilder **b) { *b = &fake_builder; return AAUDIO_OK; }
@@ -49,6 +50,7 @@ int32_t AAudioStream_getFramesPerBurst(AAudioStream *s) { (void)s; return burst;
 int32_t AAudioStream_getBufferCapacityInFrames(AAudioStream *s) { (void)s; return buffer_capacity; }
 int32_t AAudioStream_getBufferSizeInFrames(AAudioStream *s) { (void)s; return buffer_size; }
 aaudio_result_t AAudioStream_setBufferSizeInFrames(AAudioStream *s, int32_t n) { (void)s; buffer_size = n; return n; }
+int32_t AAudioStream_getXRunCount(AAudioStream *s) { (void)s; return late_count; }
 aaudio_result_t AAudioStream_requestStart(AAudioStream *s) { (void)s; starts++; state = AAUDIO_STREAM_STATE_STARTED; return start_error; }
 aaudio_result_t AAudioStream_requestPause(AAudioStream *s) { (void)s; pauses++; state = AAUDIO_STREAM_STATE_PAUSED; return AAUDIO_OK; }
 aaudio_result_t AAudioStream_requestStop(AAudioStream *s) { (void)s; state = AAUDIO_STREAM_STATE_STOPPING; return AAUDIO_OK; }
@@ -76,7 +78,7 @@ static void defaults(void) {
     // Exact values; the start fade has its own scenario.
     raven_audio_set_startup_fade(0);
     raven_audio_set_reserve(0);
-    open_error = opens = 0;
+    open_error = opens = late_count = 0;
     native_rate = 48000; format = AAUDIO_FORMAT_PCM_I16; channels = 2;
     burst = 192; buffer_capacity = buffer_size = 4096;
     start_error = starts = pauses = closes = waits = stuck = 0;
@@ -417,6 +419,75 @@ static int a_late_game_keeps_its_sound(void) {
     return 1;
 }
 
+/* A frame `stall_ms` late, and what it owes, then `ms` of a 60 Hz game, the
+ * device pulling as much. The queue's limit afterwards. */
+static uint32_t stall_then_play(int stall_ms, int ms) {
+    static const int16_t samples[800 * 2] = {0};
+    int16_t out[192 * 2];
+    uint32_t limit = 0;
+    for (int at = 4; at <= stall_ms; at += 4) consume(out, 192);
+    for (int owed = stall_ms * 60 / 1000; owed > 0; --owed) raven_audio_write(samples, 800);
+    for (int at = 4; at <= ms; at += 4) {
+        if (at * 60 / 1000 != (at - 4) * 60 / 1000) raven_audio_write(samples, 800);
+        consume(out, 192);
+    }
+    raven_aaudio_fill(NULL, &limit);
+    return limit;
+}
+
+static int late_games_get_a_longer_queue(void) {
+    const uint32_t shortest = 48 * 64 - 384, step = 48 * 32;
+    defaults();
+    raven_audio_set_rate_control(RAVEN_AUDIO_RATE_CONTROL);
+    CHECK(raven_audio_open(48000));
+    CHECK(stall_then_play(0, 10000) == shortest);
+    /* A cut, then another long after: two accidents. */
+    CHECK(stall_then_play(80, 40000) == shortest);
+    CHECK(stall_then_play(80, 5000) == shortest);
+    /* One more five seconds later: longer, and three times at most. */
+    CHECK(stall_then_play(80, 5000) == shortest + step);
+    uint32_t limit = 0;
+    for (int i = 0; i < 20; ++i) limit = stall_then_play(400, 5000);
+    CHECK(limit == shortest + 3 * step);
+    CHECK(raven_audio_open(48000)); /* the next game starts short again */
+    CHECK(stall_then_play(0, 5000) == shortest);
+    return 1;
+}
+
+/* What no delay hides: a game too slow without a pause, and one whose reserve
+ * already waits for its late frames. */
+static int a_longer_queue_is_not_for_every_cut(void) {
+    defaults();
+    CHECK(raven_audio_open(48000));
+    uint32_t limit = 0;
+    for (int i = 0; i < 100; ++i) limit = stall_then_play(80, 200);
+    CHECK(limit == 48 * 64 - 384);
+    raven_audio_set_reserve(80);
+    CHECK(raven_audio_open(48000));
+    const uint32_t reserved = stall_then_play(0, 2000);
+    for (int i = 0; i < 10; ++i) limit = stall_then_play(400, 5000);
+    CHECK(limit == reserved);
+    return 1;
+}
+
+static int a_busy_phone_gets_a_longer_device_buffer(void) {
+    defaults(); CHECK(raven_audio_open(48000));
+    late_count = 3; /* while the sound starts */
+    stall_then_play(0, 10000);
+    CHECK(buffer_size == 384);
+    late_count = 5; /* one burst more, however many cuts */
+    stall_then_play(0, 1000);
+    CHECK(buffer_size == 384 + 192);
+    for (int i = 0; i < 20; ++i) { ++late_count; stall_then_play(0, 1000); }
+    CHECK(buffer_size == 384 + 4 * 192);
+    /* Never past what the device holds. */
+    defaults(); buffer_capacity = 500; CHECK(raven_audio_open(48000));
+    stall_then_play(0, 2000);
+    for (int i = 0; i < 5; ++i) { ++late_count; stall_then_play(0, 1000); }
+    CHECK(buffer_size == 500);
+    return 1;
+}
+
 /* Fast forward: a 440 Hz note from a core giving `frames` of 800 samples in a
  * row every `real_ms`, then the normal speed again. */
 static int fast_forward_scenario(int frames, int real_ms, int reserve, int resampler) {
@@ -646,6 +717,9 @@ int main(void) {
         a_reserve_rides_over_uneven_frames() &&
         the_stretch_starts_before_the_queue_runs_dry() &&
         a_late_game_keeps_its_sound() &&
+        late_games_get_a_longer_queue() &&
+        a_longer_queue_is_not_for_every_cut() &&
+        a_busy_phone_gets_a_longer_device_buffer() &&
         fast_forward_plays_pieces_at_their_pitch() &&
         the_display_speed_reaches_the_resampler() &&
         a_lost_device_is_reopened_with_its_pause_state() &&
@@ -653,7 +727,7 @@ int main(void) {
         the_start_fade_rises_from_the_first_sound();
     raven_audio_close();
     if (!okay) return 1;
-    puts("AAudio subset: 17 scenarios passed (negotiation, resampling, pause, bounds, output settings, SPSC, "
-         "rate control, reserve, uneven frames, late game, fast forward, display speed, device loss, sinc, start fade)");
+    puts("AAudio subset: 20 scenarios passed (negotiation, resampling, pause, bounds, output settings, SPSC, "
+         "rate control, reserve, uneven frames, late game, longer queue, longer device buffer, fast forward, display speed, device loss, sinc, start fade)");
     return 0;
 }
