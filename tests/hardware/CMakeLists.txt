@@ -39,7 +39,7 @@ target_compile_features(raven_native_audio_test PRIVATE c_std_11)
 target_include_directories(raven_native_audio_test PRIVATE
     "${DRIVERS}/audio" "${DRIVERS}/audio/aaudio"
     "${CMAKE_CURRENT_LIST_DIR}/fakes_audio")
-target_link_libraries(raven_native_audio_test PRIVATE Threads::Threads m)
+target_link_libraries(raven_native_audio_test PRIVATE Threads::Threads m ${CMAKE_DL_LIBS})
 add_test(NAME raven_native_audio COMMAND raven_native_audio_test)
 
 # Picture and sound together: the real cores, the pacer, the audio pipeline
