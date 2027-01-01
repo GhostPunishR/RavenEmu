@@ -165,8 +165,8 @@ final class GameControlsView extends ViewGroup {
     /** Where the touch screen sends the stylus: NativeBridge.setTouch. */
     void setTouchListener(TouchScreenView.Listener listener) { touchScreen.setListener(listener); }
 
-    /** The DS's picture: `view` is where the renderer draws. */
-    void setTouchPicture(View view, boolean integer) { touchScreen.setPicture(view, integer); }
+    /** The DS's picture: `view` is where the renderer draws, `screens` where its two screens are. */
+    void setTouchPicture(View view, DsScreens screens, boolean integer) { touchScreen.setPicture(view, screens, integer); }
 
     void setIntegerScale(boolean integer) { touchScreen.setIntegerScale(integer); }
 

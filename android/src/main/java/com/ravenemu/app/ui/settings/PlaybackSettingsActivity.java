@@ -50,6 +50,7 @@ public final class PlaybackSettingsActivity extends Activity implements RavenThe
     public static final String CONSOLE_GB = "console/gb";
     public static final String CONSOLE_GBA = "console/gba";
     public static final String CONSOLE_N64 = "console/n64";
+    public static final String CONSOLE_NDS = "console/nds";
     public static final String INTERFACE_CONTROLS = "interface/controls";
     public static final String INTERFACE_CARTRIDGE = "interface/cartridge";
     public static final String INTERFACE_SKINS = "interface/skins";
@@ -57,12 +58,12 @@ public final class PlaybackSettingsActivity extends Activity implements RavenThe
     private static final String[] PAGES = {HOME, AUDIO, VIDEO, CONSOLE, INTERFACE, GENERAL, ABOUT,
             GENERAL_EMULATION, GENERAL_LATENCY, AUDIO_SOUND, AUDIO_QUALITY, VIDEO_COLORS, VIDEO_RENDERING,
             VIDEO_PICTURE, CONSOLE_GB, CONSOLE_GBA, INTERFACE_CONTROLS, INTERFACE_CARTRIDGE, INTERFACE_SKINS, RETRO,
-            INTERFACE_THEME, CLOUD, VIDEO_SHADERS, VIDEO_SHADER_PARAMETERS, CONSOLE_N64};
+            INTERFACE_THEME, CLOUD, VIDEO_SHADERS, VIDEO_SHADER_PARAMETERS, CONSOLE_N64, CONSOLE_NDS};
     private static final String[] TITLES = {"Paramètres", "Audio", "Vidéo", "Console", "Interface",
             "Général", "À propos", "Émulation", "Latence", "Son du jeu", "Qualité du son", "Couleurs",
             "Rendu", "Taille et réglages", "Game Boy et GBC", "Game Boy Advance", "Commandes tactiles",
             "Cartouche", "Skin Delta", "RetroAchievements", "Thème", "Sauvegardes cloud", "Shaders",
-            "Paramètres du shader", "Nintendo 64"};
+            "Paramètres du shader", "Nintendo 64", "Nintendo DS"};
     static final int PICK_BIOS = 1;
     static final int PICK_SKIN = 2;
     static final int PICK_SHADER_ZIP = 3;
@@ -186,6 +187,7 @@ public final class PlaybackSettingsActivity extends Activity implements RavenThe
             case CONSOLE_GB: consoles.consoleGameBoyPage(); break;
             case CONSOLE_GBA: consoles.consoleAdvancePage(); break;
             case CONSOLE_N64: consoles.consoleNintendo64Page(); break;
+            case CONSOLE_NDS: consoles.consoleNintendoDsPage(); break;
             case INTERFACE_CONTROLS: interfaces.interfaceControlsPage(); break;
             case INTERFACE_CARTRIDGE: interfaces.interfaceCartridgePage(); break;
             case INTERFACE_SKINS: skinPage.interfaceSkinsPage(); break;

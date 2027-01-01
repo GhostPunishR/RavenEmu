@@ -3,10 +3,13 @@ package com.ravenemu.app.ui.player;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import com.ravenemu.app.bridge.NativeBridge;
 import com.ravenemu.app.data.skins.DeltaSkin;
 import com.ravenemu.app.data.skins.DeltaSkinException;
 import com.ravenemu.app.data.skins.DeltaSkins;
+import com.ravenemu.app.settings.ConsoleSettings;
 import com.ravenemu.app.settings.ControlSettings;
+import com.ravenemu.app.settings.CoreOptions;
 
 /** The Delta skin of the open game's console over the picture, or the classic
  * controls, and the controls moved by the player (PlayerActivity's state). */
@@ -104,19 +107,38 @@ final class PlayerSkins {
         activity.pictureFrame.setLayoutParams(area);
         // As in the beta, the banners use the whole skin, not the picture alone.
         placeAchievementOverlay(activity.skinStage);
+        placeDsScreens();
+    }
+
+    /** Where the DS's screens go: as chosen in the settings, but one above the
+     * other under a skin, which frames each of them from there. */
+    int dsLayout() {
+        boolean classic = activity.gameControls == null || activity.gameControls.getVisibility() == View.VISIBLE;
+        return classic ? ConsoleSettings.load(activity).ndsLayout : ConsoleSettings.NDS_TOP_BOTTOM;
+    }
+
+    /** A skin came or went during a DS game: the picture, the touch screen and
+     * the overlay's corner follow together. */
+    private void placeDsScreens() {
+        if (!"nds".equals(activity.loadedSystem)) return;
+        showPictureTo(activity.achievementOverlay, activity.loadedSystem);
+        final String[] layout = CoreOptions.ndsLayout(dsLayout());
+        activity.queueCore(() -> {
+            if ("nds".equals(activity.activeCore)) NativeBridge.setCoreOptions(layout);
+        });
     }
 
     /** The game's picture to RetroAchievements' overlay, so that its corner is
-     * the picture's, and to the DS's touch screen: RavenCore's frame is 256
-     * by 384 on the DS, its two screens one above the other, 240 by 160 on
-     * the GBA, 160 by 144 on the Game Boy and the Game Boy Color. The
-     * Nintendo 64's, of any size, fills a 4:3 television. */
+     * the picture's, and to the DS's touch screen: RavenCore's frame is that
+     * of DsScreens on the DS, 240 by 160 on the GBA, 160 by 144 on the Game Boy
+     * and the Game Boy Color. The Nintendo 64's, of any size, fills a 4:3
+     * television. */
     void showPictureTo(AchievementOverlay overlay, String system) {
         if (overlay == null || activity.surface == null) return;
         if ("nds".equals(system)) {
-            overlay.setPicture(activity.surface, TouchScreenView.FRAME_WIDTH, TouchScreenView.FRAME_HEIGHT,
-                    activity.integerScale);
-            activity.gameControls.setTouchPicture(activity.surface, activity.integerScale);
+            DsScreens screens = DsScreens.of(dsLayout());
+            overlay.setPicture(activity.surface, screens.width, screens.height, activity.integerScale);
+            activity.gameControls.setTouchPicture(activity.surface, screens, activity.integerScale);
             return;
         }
         if ("n64".equals(system)) {
@@ -149,6 +171,7 @@ final class PlayerSkins {
         activity.gameControls.setVisibility(View.VISIBLE);
         activity.gameControls.footprint().setVisibility(View.VISIBLE);
         updateHeaderMenu();
+        placeDsScreens();
     }
 
     /** Landscape: the picture between the controls' columns, which follow

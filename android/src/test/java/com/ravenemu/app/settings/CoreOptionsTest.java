@@ -114,6 +114,24 @@ public final class CoreOptionsTest {
                 CONSOLE.withN64Accessory(ConsoleSettings.NO_ACCESSORY), CARTRIDGE), "ravenemu_n64_accessory_1"));
     }
 
+    /** Every name of the two lists, as RavenNDS spells it. The screens move
+     * during the game; the console's language is read as it starts. */
+    @Test public void theNintendoDsGetsItsScreensAndItsLanguage() {
+        PlaybackSettings image = PlaybackSettings.DEFAULTS;
+        assertArrayEquals(new String[]{"ravenemu_nds_screen_layout", "top_bottom", "ravenemu_nds_language", "fr"},
+                CoreOptions.atLoad("nds", null, image, CONSOLE, CARTRIDGE, false));
+        String[] layouts = {"top_bottom", "left_right", "bottom_top", "top_only", "bottom_only"};
+        assertEquals(layouts.length, ConsoleSettings.NDS_LAYOUTS.length);
+        for (int i = 0; i < layouts.length; i++)
+            assertArrayEquals(new String[]{"ravenemu_nds_screen_layout", layouts[i]},
+                    CoreOptions.live("nds", image, CONSOLE.withNdsLayout(i).withNdsLanguage(1), CARTRIDGE));
+        String[] languages = {"fr", "en", "de", "it", "es", "ja"};
+        assertEquals(languages.length, ConsoleSettings.NDS_LANGUAGES.length);
+        for (int i = 0; i < languages.length; i++)
+            assertEquals(languages[i], option(CoreOptions.atLoad("nds", null, image, CONSOLE.withNdsLanguage(i),
+                    CARTRIDGE, false), "ravenemu_nds_language"));
+    }
+
     @Test public void anUnknownCoreGetsNoOption() {
         assertEquals(0, CoreOptions.atLoad("nes", null, PlaybackSettings.DEFAULTS, CONSOLE, CARTRIDGE, true).length);
         assertEquals("The retired Game Boy core gets nothing either", 0,

@@ -610,7 +610,7 @@ public final class PlayerActivityTest {
     }
 
     @Test public void gameBoyGamesInColorRunOnTheGbcWithTheirColorsAndTheirOwnStates() throws Exception {
-        new ConsoleSettings(true, 3, true, ConsoleSettings.BIOS_RAVENCORE, ConsoleSettings.CONTROLLER_PAK)
+        ConsoleSettings.DEFAULTS.withGbInColor(true).withGbColors(3).withGbcOnGba(true)
                 .save(RuntimeEnvironment.getApplication());
         ActivityController<PlayerActivity> controller = open(null);
         PlayerActivity activity = controller.get();

@@ -34,7 +34,7 @@ public final class ControlSettingsTest {
     }
 
     @Test public void settingsPersistAlongsideTheOthersAndChangingOneKeepsTheRest() {
-        new ConsoleSettings(true, 4, false, 0, ConsoleSettings.CONTROLLER_PAK).save(context);
+        ConsoleSettings.DEFAULTS.withGbInColor(true).withGbColors(4).save(context);
         new ControlSettings(true, 112, 30, ControlSettings.STYLE_CONTRAST).save(context);
         ControlSettings saved = ControlSettings.load(context);
         assertTrue(saved.haptics);

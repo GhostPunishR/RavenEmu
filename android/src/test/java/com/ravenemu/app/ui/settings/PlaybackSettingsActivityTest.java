@@ -311,6 +311,21 @@ public final class PlaybackSettingsActivityTest {
                 && "Retirer le fichier du BIOS".contentEquals(((TextView)view).getText())));
     }
 
+    @Test public void theNintendoDsScreensAndLanguageAreChosenOnItsPage() {
+        PlaybackSettingsActivity activity = open(PlaybackSettingsActivity.CONSOLE_NDS, null).get();
+        assertNotNull(choice(activity, "Haut, puis bas (défaut), choisi"));
+        assertNotNull(choice(activity, "Français (défaut), choisi"));
+        choice(activity, "Côte à côte").performClick();
+        choice(activity, "Allemand").performClick();
+        ConsoleSettings chosen = ConsoleSettings.load(activity);
+        assertEquals(ConsoleSettings.NDS_LEFT_RIGHT, chosen.ndsLayout);
+        assertEquals(2, chosen.ndsLanguage);
+        assertNotNull(choice(activity, "Côte à côte, choisi"));
+        assertNotNull(choice(activity, "Allemand, choisi"));
+        activity.onBackPressed();
+        assertNotNull(described(activity, "Ouvrir les réglages nintendo ds"));
+    }
+
     @Test public void theNintendo64ControllersAccessoryIsChosenOnItsPage() {
         PlaybackSettingsActivity activity = open(PlaybackSettingsActivity.CONSOLE_N64, null).get();
         assertNotNull(choice(activity, "Controller Pak (défaut), choisi"));

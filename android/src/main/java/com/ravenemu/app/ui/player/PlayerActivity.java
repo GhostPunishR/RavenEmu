@@ -620,7 +620,7 @@ public final class PlayerActivity extends Activity implements GLSurfaceView.Rend
 
     private void applyPlaybackSettings() {
         final PlaybackSettings settings = PlaybackSettings.load(this);
-        final ConsoleSettings console = ConsoleSettings.load(this);
+        final ConsoleSettings console = ConsoleSettings.load(this).withNdsLayout(skinPart.dsLayout());
         final CartridgeSettings cartridge = CartridgeSettings.load(this);
         final LatencySettings latency = LatencySettings.load(this);
         rumbleEnabled = cartridge.rumble;
@@ -634,6 +634,7 @@ public final class PlayerActivity extends Activity implements GLSurfaceView.Rend
             achievementOverlay.setIntegerScale(settings.integerScale);
         }
         if (gameControls != null) gameControls.setIntegerScale(settings.integerScale);
+        if ("nds".equals(loadedSystem)) skinPart.showPictureTo(achievementOverlay, loadedSystem);
         if (surface != null) surface.queueEvent(() -> {
             if (disposed.get() || !foreground) return;
             NativeBridge.setPlaybackOptions(settings.audioEnabled, settings.audioVolume,
