@@ -11,7 +11,7 @@ Depuis le 6 novembre 2026, cette application remplace la bêta Kotlin/Compose, r
 | Android 8.0 et plus, ARM64 | Disponible : [télécharger l'APK officiel](https://github.com/GhostPunishR/RavenEmu/releases/latest) |
 | PC (Windows, Linux, macOS) | Préversion, dans le dépôt [RavenEmuDSK](https://github.com/GhostPunishR/RavenEmuDSK) |
 
-Pas encore dans l'application native : le câble link sans fil entre deux téléphones et le retour arrière. L'avance rapide et la capture d'écran arrivent dans la version qui suivra la 1.3.0. La compatibilité GBC/GBA, Nintendo DS et Nintendo 64, les performances sur téléphone et les déblocages RetroAchievements nécessitent encore des validations. Un build réussi n'atteste pas du fonctionnement de chaque jeu.
+Pas encore dans l'application native : le câble link sans fil entre deux téléphones et le retour arrière. La compatibilité GBC/GBA, Nintendo DS et Nintendo 64, les performances sur téléphone et les déblocages RetroAchievements nécessitent encore des validations. Un build réussi n'atteste pas du fonctionnement de chaque jeu.
 
 ## Commencer
 

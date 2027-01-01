@@ -75,7 +75,7 @@ L'import, la sélection et le rendu portrait des skins `.deltaskin` sont intégr
 
 ## Avance rapide
 
-Dans la version qui suivra la 1.3.0, le jeu peut aller jusqu'à quatre fois plus vite. Pour lancer ou arrêter l'avance rapide :
+Depuis la version 1.4.0, le jeu peut aller jusqu'à quatre fois plus vite. Pour lancer ou arrêter l'avance rapide :
 
 - touchez **»** dans la barre du lecteur ;
 - ou ouvrez le menu du jeu et touchez l'interrupteur **Avance rapide** ;
@@ -93,7 +93,7 @@ La pause automatique est fixe : le jeu et le son sont suspendus en arrière-plan
 
 ## Notifications du téléphone
 
-**Paramètres → Général → Notifications** propose **Ne pas déranger pendant le jeu** (après la version 1.3.0), désactivé par défaut. Tant que le jeu est à l'écran, le téléphone passe en mode « Ne pas déranger », puis redevient comme avant.
+**Paramètres → Général → Notifications** propose **Ne pas déranger pendant le jeu** (depuis la version 1.4.0), désactivé par défaut. Tant que le jeu est à l'écran, le téléphone passe en mode « Ne pas déranger », puis redevient comme avant.
 
 1. Activez le réglage : la page d'Android s'ouvre.
 2. Autorisez-y RavenEmu, puis revenez dans l'application.

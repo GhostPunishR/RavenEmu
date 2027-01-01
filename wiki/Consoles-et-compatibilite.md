@@ -38,7 +38,7 @@ Ces options sont prises en compte au lancement du jeu, sauf les couleurs, la dis
 - **Game Boy Color d'une Game Boy Advance** : la GBC intégrée à une Game Boy Advance. Des jeux comme Zelda Oracle ou Shantae débloquent alors leurs bonus.
 - **BIOS GBA** : celui de RavenCore (par défaut), ou le vrai BIOS de votre console, avec ou sans son animation de démarrage. Choisissez son fichier (16 Kio exactement) avec **Choisir le fichier du BIOS** : RavenEmu en garde une copie privée. Aucun BIOS n'est fourni. S'il manque, un message le dit au lancement et RavenCore utilise le sien.
 
-- **Nintendo DS**, après la version 1.3.0 : la **disposition des écrans** (l'un au-dessus de l'autre, côte à côte, inversés, ou un seul écran) et la **langue de la console**, que suivent les jeux en plusieurs langues. La disposition change aussitôt, même en jeu ; un skin Delta garde la sienne. La langue vaut au lancement du jeu.
+- **Nintendo DS**, depuis la version 1.4.0 : la **disposition des écrans** (l'un au-dessus de l'autre, côte à côte, inversés, ou un seul écran) et la **langue de la console**, que suivent les jeux en plusieurs langues. La disposition change aussitôt, même en jeu ; un skin Delta garde la sienne. La langue vaut au lancement du jeu.
 - **Nintendo 64** : l'accessoire de la manette. Le **Controller Pak**, par défaut, est la carte mémoire où certains jeux gardent leurs parties ; le **Rumble Pak** fait vibrer le téléphone ou la manette dans les jeux qui s'en servent. La manette n'en tient qu'un à la fois. Ce réglage change aussitôt, même en jeu : évitez d'en changer pendant qu'un jeu sauvegarde.
 
 Un état ne se recharge que sur la console qui l'a pris : même mode (Game Boy, Game Boy Color ou GBC d'une GBA) et même BIOS. Les succès RetroAchievements gardent la console d'origine du jeu, quel que soit le matériel émulé ; ces options restent permises en Hardcore.
@@ -53,7 +53,7 @@ Une ROM acceptée et un build réussi ne garantissent pas une partie jouable ou 
 
 La Nintendo DS est **à essayer**, depuis RavenEmu 1.2.0. Le lecteur accepte jusqu'à 512 Mio. RavenCore vérifie l'en-tête de la cartouche (somme de contrôle, emplacement des programmes des deux processeurs) ; une ROM dont la zone sécurisée est encore chiffrée est refusée. Aucun BIOS ni firmware n'est nécessaire, ni accepté : RavenCore démarre le jeu directement.
 
-Les deux écrans sont affichés l'un au-dessus de l'autre. L'écran du bas est tactile : touchez-le du doigt, pendant qu'un autre doigt tient la croix si besoin. Le jeu reçoit le français comme langue de la console. Après la version 1.3.0, les deux se choisissent dans **Paramètres → Console → Nintendo DS** ; côte à côte, les écrans sont plus grands en paysage, et l'écran tactile suit l'écran du bas où qu'il soit.
+Par défaut, les deux écrans sont affichés l'un au-dessus de l'autre. L'écran du bas est tactile : touchez-le du doigt, pendant qu'un autre doigt tient la croix si besoin. Le jeu reçoit le français comme langue de la console. Depuis la version 1.4.0, la disposition et la langue se choisissent dans **Paramètres → Console → Nintendo DS** ; côte à côte, les écrans sont plus grands en paysage, et l'écran tactile suit l'écran du bas où qu'il soit.
 
 Les skins `.deltaskin` de DS sont acceptés : voir [Skins de contrôleur](https://github.com/GhostPunishR/RavenEmu/blob/main/wiki/Skins-de-controleur.md). Les succès RetroAchievements des jeux DS aussi : voir [RetroAchievements](https://github.com/GhostPunishR/RavenEmu/blob/main/wiki/RetroAchievements.md).
 
