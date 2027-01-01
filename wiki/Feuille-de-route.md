@@ -16,7 +16,7 @@ Cette page décrit l'application Android native, sans date de livraison promise.
 - Manettes Android, vibration et capteurs, skins de contrôleur `.deltaskin`.
 - Câble link entre deux jeux d'un même téléphone.
 - Codes de triche, vérifiés par RavenCore.
-- Après la 1.3.0 : avance rapide, capture d'écran et compteur d'images par seconde.
+- Depuis la 1.4.0 : avance rapide, capture d'écran, compteur d'images par seconde, disposition des écrans et langue de la Nintendo DS, mode « Ne pas déranger » pendant le jeu.
 - RetroAchievements : compte, succès, classements, bandeaux, journal hors ligne.
 
 « Intégré » décrit le raccordement dans le code. Cela ne remplace pas une validation sur appareil.

@@ -1,6 +1,8 @@
 # Journal des modifications de RavenEmu
 
-## Non publié
+## 1.4.0 - 2027-01-02
+
+Mise à jour majeure : elle ajoute l'avance rapide, la capture d'écran et des réglages pour la Nintendo DS (règles de numérotation d'[AGENTS.md](AGENTS.md#numéros-de-version)).
 
 - **Avance rapide** : le jeu va jusqu'à quatre fois plus vite, dans la limite de ce que le téléphone peut calculer. Bouton **»** dans la barre du lecteur, interrupteur **Avance rapide** du menu du jeu, ou clic du stick droit d'une manette (sauf en Nintendo 64, où les jeux s'en servent). La vitesse atteinte s'affiche sur l'image et le son garde sa hauteur. Elle s'arrête à chaque nouveau jeu et n'existe pas à deux joueurs.
 - **Capture d'écran** dans le menu du jeu : l'image du jeu en PNG, agrandie sans flou, dans **Images/RavenEmu**. Aucune autorisation n'est demandée. Sur Android 8 et 9, elle va dans le dossier Images de RavenEmu.
@@ -9,6 +11,8 @@
 - **Nintendo DS : disposition des écrans et langue** dans **Paramètres → Console → Nintendo DS**. Les deux écrans se placent l'un au-dessus de l'autre, côte à côte, inversés, ou un seul s'affiche ; le choix change aussitôt, même en jeu, et l'écran tactile suit. Un skin Delta garde sa propre disposition. La langue de la console (français, anglais, allemand, italien, espagnol ou japonais) vaut au lancement du jeu, pour les jeux en plusieurs langues.
 - **Notifications du téléphone** : dans **Paramètres → Général → Notifications**, **Ne pas déranger pendant le jeu** met le téléphone en mode « Ne pas déranger » tant que le jeu est à l'écran, puis le remet comme avant. Le réglage est désactivé par défaut et Android demande d'abord votre accord, dans sa propre page. Vos exceptions (alarmes, appels autorisés) passent toujours. Android reconnaît aussi RavenEmu comme un jeu.
 - **Moins de ralentissements quand le téléphone est occupé**, par une notification par exemple. Le jeu passe avant le travail des autres applications en arrière-plan. Et quand le téléphone manque quand même de temps, l'image reste plus fluide, avec environ deux fois plus d'images affichées dans les simulations : RavenEmu rattrapait son retard en calculant jusqu'à trois images d'un coup, ce qui le remettait en retard. Mesuré sur ordinateur seulement, à vérifier sur téléphone.
+- **Nouvelle permission** : l'accès « Ne pas déranger », qui ne sert qu'au réglage ci-dessus et n'a d'effet que si vous l'autorisez. RavenEmu ne lit pas vos notifications. La [politique de confidentialité](PRIVACY.md) le décrit.
+- **RavenCore** reste à la révision `eb3506b` : les sauvegardes et les états instantanés de la 1.3.0 restent valables.
 
 ## 1.3.0 - 2026-12-27
 
