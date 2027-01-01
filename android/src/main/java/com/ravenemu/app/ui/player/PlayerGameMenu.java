@@ -36,20 +36,7 @@ final class PlayerGameMenu {
         }
         // The menu pauses the game: in Hardcore, rcheevos says whether it may now.
         if (activity.achievements.hardcoreActive() && !activity.pauseGranted) {
-            activity.surface.queueEvent(() -> {
-                if (activity.disposed.get() || !activity.foreground) return;
-                final boolean allowed = activity.achievements.canPause();
-                activity.runOnUiThread(() -> {
-                    if (activity.disposed.get()) return;
-                    if (!allowed) {
-                        android.widget.Toast.makeText(activity, HardcorePolicy.PAUSE_REFUSED,
-                                android.widget.Toast.LENGTH_SHORT).show();
-                        return;
-                    }
-                    activity.pauseGranted = true;
-                    try { togglePlayerMenu(); } finally { activity.pauseGranted = false; }
-                });
-            });
+            askForPause();
             return;
         }
         activity.menuOpen = true;
@@ -58,62 +45,7 @@ final class PlayerGameMenu {
         if (activity.playerMenu != null) activity.selectedSlot = activity.playerMenu.getSelectedSlot();
         final int generation = ++activity.menuGeneration;
         activity.playerMenu = new PlayerMenuSheet(activity, activity.gameTitle.getText().toString(), activity.selectedSlot, activity.badges,
-                new PlayerMenuSheet.Listener() {
-                    @Override public void onSave(int slot) { activity.slotPart.operateSlot(slot, 0); }
-                    @Override public void onLoad(int slot) { activity.slotPart.operateSlot(slot, 1); }
-                    @Override public void onDelete(int slot) { activity.slotPart.operateSlot(slot, 2); }
-                    @Override public void onUndo() { activity.slotPart.undoLastLoad(); }
-                    @Override public void onMoveControls() { activity.skinPart.startMovingControls(); }
-                    @Override public void onSettings() {
-                        if (!activity.disposed.get() && activity.foreground && !activity.slotBusy && !activity.settingsLaunching) {
-                            activity.settingsLaunching = true;
-                            activity.startActivity(new Intent(activity, PlaybackSettingsActivity.class));
-                        }
-                    }
-                    @Override public void onAchievementsOpened() { activity.achievementPart.refreshAchievements(); }
-                    @Override public void onAchievementsSignIn() {
-                        if (!activity.disposed.get() && activity.foreground && !activity.slotBusy && !activity.settingsLaunching) {
-                            activity.settingsLaunching = true;
-                            activity.startActivity(new Intent(activity, PlaybackSettingsActivity.class)
-                                    .putExtra(PlaybackSettingsActivity.EXTRA_PAGE, PlaybackSettingsActivity.RETRO));
-                        }
-                    }
-                    @Override public void onAchievementsRetry() { activity.achievementPart.restartAchievements(); }
-                    @Override public void onAchievementsSignOut() { activity.achievementPart.signOutOfAchievements(); }
-                    @Override public void onFetchScores(int board, boolean around) {
-                        if (activity.disposed.get()) return;
-                        activity.surface.queueEvent(() -> {
-                            if (!activity.disposed.get() && activity.foreground) activity.achievements.fetchScores(board, around);
-                        });
-                        activity.achievementPart.refreshAchievements();
-                    }
-                    @Override public void onOpenLink(String url) {
-                        try {
-                            activity.startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)));
-                        } catch (android.content.ActivityNotFoundException missing) {
-                            activity.postStatus("Aucune application pour ouvrir ce lien");
-                        }
-                    }
-                    @Override public void onCheatAdd(String name, String code) { addCheat(name, code); }
-                    @Override public void onCheatToggle(int index) {
-                        List<CheatList.Cheat> list = new ArrayList<>(activity.cheats);
-                        if (index < 0 || index >= list.size() || activity.achievements.cheatsLocked()) return;
-                        list.set(index, list.get(index).withEnabled(!list.get(index).enabled));
-                        changeCheats(list);
-                    }
-                    @Override public void onCheatDelete(int index) {
-                        List<CheatList.Cheat> list = new ArrayList<>(activity.cheats);
-                        if (index < 0 || index >= list.size()) return;
-                        list.remove(index);
-                        changeCheats(list);
-                    }
-                    @Override public void onDismiss() {
-                        if (generation != activity.menuGeneration) return;
-                        activity.selectedSlot = activity.playerMenu.getSelectedSlot();
-                        activity.menuOpen = false;
-                        if (!activity.disposed.get()) activity.pauseState.menu(false);
-                    }
-                });
+                menuActions(generation));
         activity.stateSlots = null;
         activity.statePreviews = new Bitmap[StateSlotRepository.SLOT_COUNT];
         renderPlayerMenu();
@@ -121,6 +53,84 @@ final class PlayerGameMenu {
         activity.playerMenu.show();
         activity.slotPart.refreshSlots();
         activity.achievementPart.refreshAchievements();
+    }
+
+    /** Hardcore: the menu opens once rcheevos, on the GL thread, allowed the pause. */
+    private void askForPause() {
+        activity.surface.queueEvent(() -> {
+            if (activity.disposed.get() || !activity.foreground) return;
+            final boolean allowed = activity.achievements.canPause();
+            activity.runOnUiThread(() -> {
+                if (activity.disposed.get()) return;
+                if (!allowed) {
+                    android.widget.Toast.makeText(activity, HardcorePolicy.PAUSE_REFUSED,
+                            android.widget.Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                activity.pauseGranted = true;
+                try { togglePlayerMenu(); } finally { activity.pauseGranted = false; }
+            });
+        });
+    }
+
+    /** What the menu's buttons do, for the menu of this generation. */
+    private PlayerMenuSheet.Listener menuActions(int generation) {
+        return new PlayerMenuSheet.Listener() {
+            @Override public void onSave(int slot) { activity.slotPart.operateSlot(slot, 0); }
+            @Override public void onLoad(int slot) { activity.slotPart.operateSlot(slot, 1); }
+            @Override public void onDelete(int slot) { activity.slotPart.operateSlot(slot, 2); }
+            @Override public void onUndo() { activity.slotPart.undoLastLoad(); }
+            @Override public void onMoveControls() { activity.skinPart.startMovingControls(); }
+            @Override public void onSettings() {
+                if (!activity.disposed.get() && activity.foreground && !activity.slotBusy && !activity.settingsLaunching) {
+                    activity.settingsLaunching = true;
+                    activity.startActivity(new Intent(activity, PlaybackSettingsActivity.class));
+                }
+            }
+            @Override public void onAchievementsOpened() { activity.achievementPart.refreshAchievements(); }
+            @Override public void onAchievementsSignIn() {
+                if (!activity.disposed.get() && activity.foreground && !activity.slotBusy && !activity.settingsLaunching) {
+                    activity.settingsLaunching = true;
+                    activity.startActivity(new Intent(activity, PlaybackSettingsActivity.class)
+                            .putExtra(PlaybackSettingsActivity.EXTRA_PAGE, PlaybackSettingsActivity.RETRO));
+                }
+            }
+            @Override public void onAchievementsRetry() { activity.achievementPart.restartAchievements(); }
+            @Override public void onAchievementsSignOut() { activity.achievementPart.signOutOfAchievements(); }
+            @Override public void onFetchScores(int board, boolean around) {
+                if (activity.disposed.get()) return;
+                activity.surface.queueEvent(() -> {
+                    if (!activity.disposed.get() && activity.foreground) activity.achievements.fetchScores(board, around);
+                });
+                activity.achievementPart.refreshAchievements();
+            }
+            @Override public void onOpenLink(String url) {
+                try {
+                    activity.startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)));
+                } catch (android.content.ActivityNotFoundException missing) {
+                    activity.postStatus("Aucune application pour ouvrir ce lien");
+                }
+            }
+            @Override public void onCheatAdd(String name, String code) { addCheat(name, code); }
+            @Override public void onCheatToggle(int index) {
+                List<CheatList.Cheat> list = new ArrayList<>(activity.cheats);
+                if (index < 0 || index >= list.size() || activity.achievements.cheatsLocked()) return;
+                list.set(index, list.get(index).withEnabled(!list.get(index).enabled));
+                changeCheats(list);
+            }
+            @Override public void onCheatDelete(int index) {
+                List<CheatList.Cheat> list = new ArrayList<>(activity.cheats);
+                if (index < 0 || index >= list.size()) return;
+                list.remove(index);
+                changeCheats(list);
+            }
+            @Override public void onDismiss() {
+                if (generation != activity.menuGeneration) return;
+                activity.selectedSlot = activity.playerMenu.getSelectedSlot();
+                activity.menuOpen = false;
+                if (!activity.disposed.get()) activity.pauseState.menu(false);
+            }
+        };
     }
 
     /** The beta's GbCheatsUi.add: a code the core takes is kept, on; a refused

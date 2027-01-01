@@ -271,6 +271,11 @@ public final class PlayerActivity extends Activity implements GLSurfaceView.Rend
         // Android 15 edge-to-edge would otherwise overlay the toolbar/footer.
         SystemBarInsets.install(this, root);
         setContentView(root);
+        openLaunchedGame(linkKey);
+    }
+
+    /** The game, or the two linked ones, the library asked for. */
+    private void openLaunchedGame(String linkKey) {
         // The RavenEmu-style Java library selects a private ROM; only JNI/C
         // executes it, preserving the Java -> C -> RavenCore C++ architecture.
         String launchKey = getIntent().getStringExtra(EXTRA_ROM_KEY);
@@ -331,26 +336,7 @@ public final class PlayerActivity extends Activity implements GLSurfaceView.Rend
         toolbar.addView(gameTitle, new LinearLayout.LayoutParams(0, dp(48), 1));
 
         if (linkMode) {
-            // The beta's link bar: the other player in place of the game menu.
-            gameTitle.setSingleLine(false);
-            gameTitle.setMaxLines(2);
-            linkSwitch = new TextView(this);
-            linkSwitch.setTextColor(theme.accent);
-            linkSwitch.setTextSize(13);
-            linkSwitch.setGravity(Gravity.CENTER);
-            linkSwitch.setPadding(dp(10), 0, dp(12), 0);
-            linkSwitch.setCompoundDrawablePadding(dp(6));
-            linkSwitch.setCompoundDrawablesRelativeWithIntrinsicBounds(
-                    new RavenIcon(RavenIcon.Glyph.SWAP, theme.accent, dp(18)), null, null, null);
-            android.graphics.drawable.GradientDrawable outline = new android.graphics.drawable.GradientDrawable();
-            outline.setCornerRadius(dp(18));
-            outline.setStroke(Math.max(1, dp(1)), theme.accent);
-            linkSwitch.setBackground(outline);
-            linkSwitch.setOnClickListener(view -> romPart.switchLinkedPlayer());
-            LinearLayout.LayoutParams switchSize = new LinearLayout.LayoutParams(-2, dp(36));
-            switchSize.setMarginEnd(dp(8));
-            toolbar.addView(linkSwitch, switchSize);
-            romPart.showLinkTitle();
+            addLinkSwitch(toolbar);
         } else {
             headerMenu = RavenIcon.button(this, RavenIcon.Glyph.MORE, theme.accent, 24, "Menu du jeu");
             headerMenu.setOnClickListener(view -> menuPart.togglePlayerMenu());
@@ -358,6 +344,34 @@ public final class PlayerActivity extends Activity implements GLSurfaceView.Rend
         }
         header.addView(toolbar);
 
+        addEditBar();
+        root.addView(header, new LinearLayout.LayoutParams(-1, -2));
+    }
+
+    private void addLinkSwitch(LinearLayout toolbar) {
+        // The beta's link bar: the other player in place of the game menu.
+        gameTitle.setSingleLine(false);
+        gameTitle.setMaxLines(2);
+        linkSwitch = new TextView(this);
+        linkSwitch.setTextColor(theme.accent);
+        linkSwitch.setTextSize(13);
+        linkSwitch.setGravity(Gravity.CENTER);
+        linkSwitch.setPadding(dp(10), 0, dp(12), 0);
+        linkSwitch.setCompoundDrawablePadding(dp(6));
+        linkSwitch.setCompoundDrawablesRelativeWithIntrinsicBounds(
+                new RavenIcon(RavenIcon.Glyph.SWAP, theme.accent, dp(18)), null, null, null);
+        android.graphics.drawable.GradientDrawable outline = new android.graphics.drawable.GradientDrawable();
+        outline.setCornerRadius(dp(18));
+        outline.setStroke(Math.max(1, dp(1)), theme.accent);
+        linkSwitch.setBackground(outline);
+        linkSwitch.setOnClickListener(view -> romPart.switchLinkedPlayer());
+        LinearLayout.LayoutParams switchSize = new LinearLayout.LayoutParams(-2, dp(36));
+        switchSize.setMarginEnd(dp(8));
+        toolbar.addView(linkSwitch, switchSize);
+        romPart.showLinkTitle();
+    }
+
+    private void addEditBar() {
         // As in the beta, nothing between the bar and the picture; messages
         // show in the game menu, or briefly over the game.
         editBar = new LinearLayout(this);
@@ -379,7 +393,6 @@ public final class PlayerActivity extends Activity implements GLSurfaceView.Rend
         editBar.addView(done, new LinearLayout.LayoutParams(-2, dp(48)));
         editBar.setVisibility(View.GONE);
         header.addView(editBar, new LinearLayout.LayoutParams(-1, dp(48)));
-        root.addView(header, new LinearLayout.LayoutParams(-1, -2));
     }
 
     private void attachPlayerStage(LinearLayout root, FrameLayout screen) {

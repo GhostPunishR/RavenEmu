@@ -89,24 +89,67 @@ final class PlayerMenuSheet {
         this.selectedSlot = selectedSlot >= 0 && selectedSlot < StateSlotRepository.SLOT_COUNT
                 ? selectedSlot : 0;
         dialog = new GameDetailsSheet(owner);
-        LinearLayout content = column();
-        content.setPadding(dp(18), dp(12), dp(18), dp(28));
+        accountHost = new FrameLayout(owner);
+        String system = RomLibrary.detectSystem(title);
+        previewBadge = text(system == null ? "—" : system.toUpperCase(Locale.ROOT), 16, theme.muted);
+        previewImage = new ImageView(owner);
+        slotTitle = text("", 15, theme.text);
+        savedAt = text("", 12, theme.muted);
+        warning = text("", 12, theme.muted);
+        save = button("Sauver", 12);
+        load = button("Charger", 12);
+        delete = button("Supprimer", 11);
+        operationMessage = text("", 12, theme.muted);
+        undo = button("Annuler le chargement", 14);
+        cheatsButton = button(CheatList.menuLabel(java.util.Collections.emptyList()), 14);
+        settings = button("Paramètres", 14);
+        menu = column();
+        addHeading(title);
+        add(menu, slotSwitcher(), 12);
+        add(menu, slotCard(), 12);
+        addGameActions();
+        panel = new AchievementsPanel(owner, badges, achievementActions());
+        cheats = new CheatsPanel(owner, cheatActions());
+        LinearLayout pages = column();
+        pages.addView(menu);
+        for (View page : new View[]{panel.view(), cheats.view()}) {
+            page.setPadding(dp(18), dp(12), dp(18), dp(28));
+            page.setVisibility(View.GONE);
+            pages.addView(page);
+        }
+        scroll = new NestedScrollView(owner);
+        scroll.addView(pages);
+        dialog.setContentView(scroll);
+        setAchievements(AchievementsSnapshot.SIGNED_OUT);
+        dialog.setOnDismissListener(ignored -> {
+            dismissConfirmation();
+            panel.dismissDetails();
+            listener.onDismiss();
+        });
+        dialog.setOnKeyListener((ignored, key, event) -> controllerKey(key, event));
+        refresh();
+    }
+
+    private void addHeading(String title) {
+        menu.setPadding(dp(18), dp(12), dp(18), dp(28));
         View handle = new View(owner);
         handle.setBackground(shape(theme.muted, 2));
         LinearLayout.LayoutParams handleSize = new LinearLayout.LayoutParams(dp(32), dp(4));
         handleSize.gravity = Gravity.CENTER_HORIZONTAL;
         handleSize.bottomMargin = dp(20);
-        content.addView(handle, handleSize);
+        menu.addView(handle, handleSize);
         TextView heading = text("Menu du jeu", 20, theme.text);
         heading.setTypeface(null, Typeface.BOLD);
-        content.addView(heading);
+        menu.addView(heading);
         // As in the beta: the RetroAchievements account right under the heading.
-        accountHost = new FrameLayout(owner);
-        add(content, accountHost, 12);
-        add(content, text(title, 13, theme.secondary), 12);
-        add(content, text("Partie en pause · 4 emplacements de sauvegarde", 12,
+        add(menu, accountHost, 12);
+        add(menu, text(title, 13, theme.secondary), 12);
+        add(menu, text("Partie en pause · 4 emplacements de sauvegarde", 12,
                 theme.muted), 12);
+    }
 
+    /** The four slots' buttons, side by side. */
+    private LinearLayout slotSwitcher() {
         LinearLayout switcher = new LinearLayout(owner);
         for (int i = 0; i < choices.length; i++) {
             final int index = i;
@@ -123,17 +166,17 @@ final class PlayerMenuSheet {
             switcher.addView(choice, size);
             choices[i] = choice;
         }
-        add(content, switcher, 12);
+        return switcher;
+    }
 
+    /** The selected slot: its picture, its date and what can be done with it. */
+    private LinearLayout slotCard() {
         LinearLayout card = column();
         card.setPadding(dp(12), dp(12), dp(12), dp(12));
         card.setBackground(shape(theme.card, 14));
         LinearLayout summary = new LinearLayout(owner);
         summary.setGravity(Gravity.CENTER_VERTICAL);
-        String system = RomLibrary.detectSystem(title);
         FrameLayout preview = new FrameLayout(owner);
-        previewBadge = text(system == null ? "—" : system.toUpperCase(Locale.ROOT),
-                16, theme.muted);
         previewBadge.setGravity(Gravity.CENTER);
         preview.setContentDescription("Aperçu de sauvegarde indisponible");
         GradientDrawable frame = shape(theme.frame, 9);
@@ -141,7 +184,6 @@ final class PlayerMenuSheet {
         preview.setBackground(frame);
         preview.setClipToOutline(true);
         preview.addView(previewBadge, new FrameLayout.LayoutParams(-1, -1));
-        previewImage = new ImageView(owner);
         previewImage.setScaleType(ImageView.ScaleType.FIT_CENTER);
         previewImage.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         previewImage.setVisibility(View.GONE);
@@ -149,60 +191,56 @@ final class PlayerMenuSheet {
         summary.addView(preview, new LinearLayout.LayoutParams(dp(94), dp(84)));
         LinearLayout description = column();
         description.setPadding(dp(12), 0, 0, 0);
-        slotTitle = text("", 15, theme.text);
         slotTitle.setTypeface(null, Typeface.BOLD);
         description.addView(slotTitle);
-        savedAt = text("", 12, theme.muted);
         add(description, savedAt, 5);
         summary.addView(description, new LinearLayout.LayoutParams(0, -2, 1));
         card.addView(summary);
-        warning = text("", 12, theme.muted);
         add(card, warning, 10);
         LinearLayout actions = new LinearLayout(owner);
-        save = button("Sauver", 12);
-        load = button("Charger", 12);
-        delete = button("Supprimer", 11);
         Button[] actionButtons = {save, load, delete};
         for (int i = 0; i < actionButtons.length; i++) {
             LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(0, -2, 1);
             if (i > 0) size.leftMargin = dp(6);
             actions.addView(actionButtons[i], size);
         }
-        add(card, actions, 10);
-        add(content, card, 12);
-        operationMessage = text("", 12, theme.muted);
-        operationMessage.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        operationMessage.setVisibility(View.GONE);
-        add(content, operationMessage, 8);
-        undo = button("Annuler le chargement", 14);
-        undo.setOnClickListener(view -> {
-            if (!busy && undoAvailable && dialog.isShowing()) begin(listener::onUndo);
-        });
-        add(content, undo, 12);
-        // As in the beta: the cheats right after « Annuler le chargement ».
-        cheatsButton = button(CheatList.menuLabel(java.util.Collections.emptyList()), 14);
-        cheatsButton.setOnClickListener(view -> showCheats());
-        add(content, cheatsButton, 12);
         save.setOnClickListener(view -> requestSave());
         load.setOnClickListener(view -> requestLoad());
         delete.setOnClickListener(view -> requestDelete());
+        add(card, actions, 10);
+        return card;
+    }
+
+    /** What the slots' operations say, then the menu's other buttons. */
+    private void addGameActions() {
+        operationMessage.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        operationMessage.setVisibility(View.GONE);
+        add(menu, operationMessage, 8);
+        undo.setOnClickListener(view -> {
+            if (!busy && undoAvailable && dialog.isShowing()) begin(listener::onUndo);
+        });
+        add(menu, undo, 12);
+        // As in the beta: the cheats right after « Annuler le chargement ».
+        cheatsButton.setOnClickListener(view -> showCheats());
+        add(menu, cheatsButton, 12);
         Button resume = button("Reprendre le jeu", 14);
         resume.setTextColor(theme.background);
         resume.setBackground(buttonBackground(theme.accent));
         resume.setOnClickListener(view -> dismiss());
-        add(content, resume, 12);
+        add(menu, resume, 12);
         Button move = button("Déplacer les boutons", 14);
         move.setOnClickListener(view -> {
             if (!busy && dialog.isShowing()) listener.onMoveControls();
         });
-        add(content, move, 12);
-        settings = button("Paramètres", 14);
+        add(menu, move, 12);
         settings.setOnClickListener(view -> {
             if (!busy && dialog.isShowing()) listener.onSettings();
         });
-        add(content, settings, 12);
-        menu = content;
-        panel = new AchievementsPanel(owner, badges, new AchievementsPanel.Actions() {
+        add(menu, settings, 12);
+    }
+
+    private AchievementsPanel.Actions achievementActions() {
+        return new AchievementsPanel.Actions() {
             @Override public void back() { showMenu(); }
             @Override public void signIn() { if (dialog.isShowing()) listener.onAchievementsSignIn(); }
             @Override public void retry() { if (dialog.isShowing()) listener.onAchievementsRetry(); }
@@ -216,51 +254,36 @@ final class PlayerMenuSheet {
                 if (dialog.isShowing()) listener.onFetchScores(board, around);
             }
             @Override public void openLink(String url) { listener.onOpenLink(url); }
-        });
-        View panelView = panel.view();
-        panelView.setPadding(dp(18), dp(12), dp(18), dp(28));
-        panelView.setVisibility(View.GONE);
-        cheats = new CheatsPanel(owner, new CheatsPanel.Actions() {
+        };
+    }
+
+    private CheatsPanel.Actions cheatActions() {
+        return new CheatsPanel.Actions() {
             @Override public void back() { showMenu(); }
             @Override public void add(String name, String code) {
                 if (dialog.isShowing()) listener.onCheatAdd(name, code);
             }
             @Override public void toggle(int index) { if (dialog.isShowing()) listener.onCheatToggle(index); }
             @Override public void delete(int index) { if (dialog.isShowing()) listener.onCheatDelete(index); }
-        });
-        View cheatsView = cheats.view();
-        cheatsView.setPadding(dp(18), dp(12), dp(18), dp(28));
-        cheatsView.setVisibility(View.GONE);
-        LinearLayout pages = column();
-        pages.addView(content);
-        pages.addView(panelView);
-        pages.addView(cheatsView);
-        scroll = new NestedScrollView(owner);
-        scroll.addView(pages);
-        dialog.setContentView(scroll);
-        setAchievements(AchievementsSnapshot.SIGNED_OUT);
-        dialog.setOnDismissListener(ignored -> {
-            dismissConfirmation();
-            panel.dismissDetails();
-            listener.onDismiss();
-        });
-        dialog.setOnKeyListener((ignored, key, event) -> {
-            boolean page = achievementsShown() || cheatsShown();
-            if (key == KeyEvent.KEYCODE_BUTTON_B || key == KeyEvent.KEYCODE_BACK && page) {
-                if (event.getAction() == KeyEvent.ACTION_UP) {
-                    // A page goes back to the menu first, as its own back button.
-                    if (page) showMenu(); else dismiss();
-                }
-                return true;
-            }
-            if (key != KeyEvent.KEYCODE_BUTTON_A) return false;
-            if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled()) {
-                View focused = dialog.getCurrentFocus();
-                if (focused != null && focused.isEnabled() && focused.isClickable()) focused.performClick();
+        };
+    }
+
+    /** The controller in the menu: A presses what has the focus, B closes. */
+    private boolean controllerKey(int key, KeyEvent event) {
+        boolean page = achievementsShown() || cheatsShown();
+        if (key == KeyEvent.KEYCODE_BUTTON_B || key == KeyEvent.KEYCODE_BACK && page) {
+            if (event.getAction() == KeyEvent.ACTION_UP) {
+                // A page goes back to the menu first, as its own back button.
+                if (page) showMenu(); else dismiss();
             }
             return true;
-        });
-        refresh();
+        }
+        if (key != KeyEvent.KEYCODE_BUTTON_A) return false;
+        if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled()) {
+            View focused = dialog.getCurrentFocus();
+            if (focused != null && focused.isEnabled() && focused.isClickable()) focused.performClick();
+        }
+        return true;
     }
 
     void show() { dialog.show(); }
