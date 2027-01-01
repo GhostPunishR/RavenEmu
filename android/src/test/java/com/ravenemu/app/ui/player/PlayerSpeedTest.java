@@ -231,7 +231,10 @@ public final class PlayerSpeedTest {
     }
 
     private String importRom(String title, byte[] rom) throws Exception {
-        return RomLibrary.importRom(app.getFilesDir(), title, new ByteArrayInputStream(rom)).key;
+        // A Nintendo 64 game is read as a stream, a smaller cartridge whole.
+        return title.endsWith(".z64")
+                ? RomLibrary.importRom(app.getFilesDir(), title, new ByteArrayInputStream(rom)).key
+                : RomLibrary.importRom(app.getFilesDir(), title, rom).key;
     }
 
     private Intent intent(String title, byte[] rom) throws Exception {

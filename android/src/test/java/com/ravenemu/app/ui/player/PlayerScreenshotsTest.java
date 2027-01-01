@@ -124,8 +124,10 @@ public final class PlayerScreenshotsTest {
     }
 
     @Test public void halfAPictureNeverStaysInTheGallery() throws Exception {
+        // A full storage, known only once everything is written.
         shadowOf(app.getContentResolver()).registerOutputStream(PLACE, new OutputStream() {
-            @Override public void write(int value) throws IOException { throw new IOException("plein"); }
+            @Override public void write(int value) {}
+            @Override public void close() throws IOException { throw new IOException("plein"); }
         });
         Bitmap picture = PlayerScreenshots.picture(new int[]{1, 1, RED}, false);
         assertThrows(IOException.class, () -> PictureGallery.save(app, picture, "Jeu.png"));
