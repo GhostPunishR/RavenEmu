@@ -186,6 +186,127 @@ static void slow_replays_lower_the_preemptive_frames(void) {
     CHECK(!raven_replay_guard_overloaded(NULL, UINT64_MAX, GBA_FPS));
 }
 
+typedef struct phone {
+    double frame_ms[3];   /* the game's frames, in turn */
+    double load;          /* their length during the two seconds measured */
+    double display_hz;
+    int buffers;          /* pictures that may wait for the display: 2 on Android */
+    int all;              /* every due frame at once, as before */
+} phone;
+
+typedef struct outcome {
+    double pictures, speed;   /* a second, and against the console, under load */
+    double after;             /* pictures a second once it is over */
+    unsigned long frames;     /* from start to end */
+} outcome;
+
+/* Seven seconds of a game in virtual time, loaded from the second one to the
+ * fourth; a draw costs 1 ms more, then waits for a buffer. */
+static outcome play(phone p) {
+    raven_frame_pacer pacer = {0};
+    CHECK(raven_frame_pacer_configure(&pacer, GBA_FPS));
+    raven_frame_pacer_set_display(&pacer, p.display_hz);
+    const double refresh = 1000.0 / p.display_hz;
+    double now = 1.0, shown[2] = {0.0, 0.0};
+    outcome result = {0};
+    while (now < 7000.0) {
+        const unsigned due = raven_frame_pacer_tick(&pacer, (uint64_t)(now * 1e6));
+        CHECK(due <= RAVEN_FRAME_CLOCK_MAX_CATCHUP);
+        const double started = now;
+        unsigned done = 0;
+        while (p.all ? done < due : raven_frame_pacer_more(&pacer, due, done, (uint64_t)((now - started) * 1e6))) {
+            now += p.frame_ms[result.frames++ % 3] * (now >= 2000.0 && now < 4000.0 ? p.load : 1.0);
+            ++done;
+        }
+        if (!p.all) raven_frame_pacer_ran(&pacer, due, done, (uint64_t)((now - started) * 1e6));
+        if (started >= 2000.0 && started < 4000.0) {
+            result.speed += done / 2.0 / GBA_FPS;
+            if (done) result.pictures += 0.5;
+        }
+        if (started >= 5000.0 && done) result.after += 0.5;
+        now += 1.0;
+        /* Shown at the next refresh still free; a buffer is free once the
+         * picture `buffers` before it has been shown. */
+        double at = ceil(now / refresh) * refresh;
+        if (at < shown[1] + refresh / 2.0) at = shown[1] + refresh;
+        const double freed = p.buffers == 2 ? shown[1] : at;
+        shown[0] = shown[1];
+        shown[1] = at;
+        if (freed > now) now = freed;
+    }
+    return result;
+}
+
+static void a_phone_short_of_time_shows_each_frame_it_runs(void) {
+    const double displays[] = {60.0, 120.0, 90.0};
+    for (size_t i = 0; i < sizeof(displays) / sizeof(displays[0]); ++i) {
+        for (double cost = 13.0; cost < 17.0; cost += 1.0) {
+            phone p = {{cost, cost, cost}, 1.5, displays[i], 2, 1};
+            const outcome before = play(p);
+            p.all = 0;
+            const outcome now = play(p);
+            CHECK(before.pictures < 25.0);
+            CHECK(now.pictures > 1.7 * before.pictures);
+            CHECK(now.speed > before.speed - 0.08);
+            CHECK(now.after > 52.0 || cost > 15.0);
+        }
+    }
+}
+
+static void a_phone_with_time_to_spare_loses_no_frame(void) {
+    const double games[][3] = {{4.0, 4.0, 4.0}, {11.0, 11.0, 11.0}, {6.0, 6.0, 25.0}};
+    for (size_t i = 0; i < 3; ++i) {
+        for (int hertz = 60; hertz <= 120; hertz += 60) {
+            phone p = {{games[i][0], games[i][1], games[i][2]}, 1.0, hertz, 2, 1};
+            const outcome before = play(p);
+            p.all = 0;
+            const outcome now = play(p);
+            CHECK(now.frames + 2 >= before.frames);
+            CHECK(now.pictures >= before.pictures - 1.0);
+        }
+    }
+}
+
+/* One picture waiting at most: the phone idles at each refresh missed, and
+ * the frames of a slower game must share the draws, as before. */
+static void a_display_that_makes_the_game_wait_keeps_its_speed(void) {
+    phone p = {{15.0, 15.0, 15.0}, 1.3, 60.0, 1, 1};
+    const outcome before = play(p);
+    p.all = 0;
+    CHECK(play(p).speed > before.speed - 0.02);
+}
+
+static void a_stall_is_caught_up_at_once_or_one_draw_in_two(void) {
+    const uint64_t ms = 1000000;
+    raven_frame_pacer pacer = {0};
+    CHECK(raven_frame_pacer_configure(&pacer, 60.0));
+    CHECK(raven_frame_pacer_tick(&pacer, 100 * ms) == 1);
+    raven_frame_pacer_ran(&pacer, 1, 1, 50 * ms);
+    /* The stall was the phone's: nothing was waited for. Light frames fit. */
+    unsigned due = raven_frame_pacer_tick(&pacer, 151 * ms);
+    CHECK(due == 3);
+    CHECK(raven_frame_pacer_more(&pacer, due, 0, 0) && raven_frame_pacer_more(&pacer, due, 1, 4 * ms) &&
+          raven_frame_pacer_more(&pacer, due, 2, 8 * ms) && !raven_frame_pacer_more(&pacer, due, 3, 12 * ms));
+    /* Heavy ones: two in this draw, one in the next, and the last one kept. */
+    CHECK(raven_frame_pacer_more(&pacer, due, 1, 12 * ms) && !raven_frame_pacer_more(&pacer, due, 2, 24 * ms));
+    raven_frame_pacer_ran(&pacer, due, 2, 24 * ms);
+    due = raven_frame_pacer_tick(&pacer, 176 * ms);
+    CHECK(due >= 2 && raven_frame_pacer_more(&pacer, due, 0, 0) && !raven_frame_pacer_more(&pacer, due, 1, 12 * ms));
+    raven_frame_pacer_ran(&pacer, due, 1, 12 * ms);
+    due = raven_frame_pacer_tick(&pacer, 189 * ms);
+    CHECK(due >= 2 && raven_frame_pacer_more(&pacer, due, 1, 12 * ms));
+    raven_frame_pacer_ran(&pacer, due, 1, 12 * ms);
+    /* The display waited a quarter of a frame since: that time is free. */
+    due = raven_frame_pacer_tick(&pacer, 206 * ms);
+    CHECK(raven_frame_pacer_more(&pacer, 3, 2, 24 * ms));
+    /* Nothing is owed after a pause. */
+    raven_frame_pacer_ran(&pacer, 3, 0, 0);
+    raven_frame_pacer_reset(&pacer);
+    CHECK(raven_frame_pacer_tick(&pacer, 300 * ms) == 1);
+    CHECK(!raven_frame_pacer_more(NULL, 1, 0, 0));
+    raven_frame_pacer_ran(NULL, 1, 1, ms);
+}
+
 int main(void) {
     cadences();
     sixty_hertz_runs_one_frame_per_refresh();
@@ -196,6 +317,10 @@ int main(void) {
     a_new_rate_relocks_and_an_unannounced_one_unlocks();
     reset_and_invalid_rates();
     slow_replays_lower_the_preemptive_frames();
-    puts("Frame pacer: 9 scenarios passed");
+    a_phone_short_of_time_shows_each_frame_it_runs();
+    a_phone_with_time_to_spare_loses_no_frame();
+    a_display_that_makes_the_game_wait_keeps_its_speed();
+    a_stall_is_caught_up_at_once_or_one_draw_in_two();
+    puts("Frame pacer: 13 scenarios passed");
     return 0;
 }

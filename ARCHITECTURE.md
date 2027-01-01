@@ -216,7 +216,7 @@ montrer dans un menu, les capacités qu'offrait la bêta :
 - Émulation **GB, GBC, GBA**, image, audio, tactile, manettes, options de
   console et contrôles de performance/cadence. La **Nintendo DS**, ajoutée
   à la demande du propriétaire (17 décembre 2026), n'existait pas dans la
-  bêta : ses écarts (disposition des écrans, réglages, câble link) sont des
+  bêta : ses écarts (microphone, couvercle, câble link) sont des
   travaux à venir, tenus dans MIGRATION_NATIVE.md. De même pour la
   **Nintendo 64**, ajoutée à la demande du propriétaire (27 décembre 2026) :
   vitesse sur téléphone, 64DD, Transfer Pak et micro restent à faire.

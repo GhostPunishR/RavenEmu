@@ -4,7 +4,12 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- RetroAchievements, once signed in: HTTPS to retroachievements.org only. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- "Ne pas déranger" during a game: only once the player asks for it in the
+         settings and gives the access in Android's own. -->
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+    <!-- A game for the phone: its own game mode, if it has one, can know it. -->
     <application android:allowBackup="false"
+        android:appCategory="game"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:label="${appLabel}"

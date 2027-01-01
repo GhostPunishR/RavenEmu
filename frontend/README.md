@@ -13,7 +13,8 @@ pilotes natifs.
 - `src/core_options.c` : les options déclarées par le core et la valeur choisie
   pour chacune.
 - `src/preemptive_frames.c` : les images préventives (voir plus bas).
-- `src/frame_clock.c` et `src/frame_pacer.c` : horloge et cadence des images.
+- `src/frame_clock.c` et `src/frame_pacer.c` : horloge, cadence des images et
+  rattrapage des images en retard.
 - `src/achievements.c` : RetroAchievements sur le SDK rcheevos (voir plus bas).
 - `include/ravenemu/` : API stable côté application (sans dépendre des
   détails de l'ABI Libretro dans les en-têtes publics).

@@ -38,6 +38,8 @@ public final class ConsoleSettingsTest {
         assertEquals("n64", value.coreFor("n64"));
         assertNull(value.hardwareFor("n64"));
         assertEquals("", value.stateVariant("n64", null));
+        assertEquals(ConsoleSettings.NDS_TOP_BOTTOM, value.ndsLayout);
+        assertEquals("In French, as the frontend tells the core", 0, value.ndsLanguage);
         assertEquals("The memory card some games save on", ConsoleSettings.CONTROLLER_PAK, value.n64Accessory);
         assertEquals("gb", value.hardwareFor("gb"));
         assertEquals("gbc", value.hardwareFor("gbc"));
@@ -63,7 +65,9 @@ public final class ConsoleSettingsTest {
 
     @Test public void settingsPersistAlongsideThePlaybackOnes() {
         PlaybackSettings.DEFAULTS.withAudio(false, 30).save(context);
-        new ConsoleSettings(true, 5, true, ConsoleSettings.BIOS_REAL_SKIP_INTRO, ConsoleSettings.RUMBLE_PAK)
+        ConsoleSettings.DEFAULTS.withNdsLayout(ConsoleSettings.NDS_LEFT_RIGHT).withNdsLanguage(3)
+                .withGbInColor(true).withGbColors(5).withGbcOnGba(true)
+                .withGbaBios(ConsoleSettings.BIOS_REAL_SKIP_INTRO).withN64Accessory(ConsoleSettings.RUMBLE_PAK)
                 .save(context);
         ConsoleSettings saved = ConsoleSettings.load(context);
         assertTrue(saved.gbInColor);
@@ -71,6 +75,8 @@ public final class ConsoleSettingsTest {
         assertTrue(saved.gbcOnGba);
         assertEquals(ConsoleSettings.BIOS_REAL_SKIP_INTRO, saved.gbaBios);
         assertEquals(ConsoleSettings.RUMBLE_PAK, saved.n64Accessory);
+        assertEquals(ConsoleSettings.NDS_LEFT_RIGHT, saved.ndsLayout);
+        assertEquals(3, saved.ndsLanguage);
         assertEquals("Console settings must keep the sound ones", 30, PlaybackSettings.load(context).audioVolume);
         ConsoleSettings changed = saved.withGbColors(2);
         assertTrue(changed.gbInColor);
@@ -79,18 +85,23 @@ public final class ConsoleSettingsTest {
         assertEquals(ConsoleSettings.RUMBLE_PAK, changed.withGbaBios(ConsoleSettings.BIOS_REAL).n64Accessory);
         assertEquals(ConsoleSettings.NO_ACCESSORY,
                 changed.withN64Accessory(ConsoleSettings.NO_ACCESSORY).withGbInColor(false).n64Accessory);
+        assertEquals("One DS setting keeps the other", 3, changed.withNdsLayout(ConsoleSettings.NDS_TOP_ONLY).ndsLanguage);
+        assertEquals(ConsoleSettings.NDS_LEFT_RIGHT, changed.withNdsLanguage(0).ndsLayout);
     }
 
     @Test public void malformedOrOutOfRangeValuesFallBackOnTheirOwn() {
         preferences.edit().putString("console.gb_in_color", "yes").putInt("console.gb_colors", 99)
                 .putBoolean("console.gbc_on_gba", true).putInt("console.gba_bios", -4)
-                .putInt("console.n64_accessory", 7).commit();
+                .putInt("console.n64_accessory", 7).putInt("console.nds_layout", -1)
+                .putInt("console.nds_language", 40).commit();
         ConsoleSettings value = ConsoleSettings.load(context);
         assertFalse(value.gbInColor);
         assertEquals(ConsoleSettings.GB_COLORS.length - 1, value.gbColors);
         assertTrue(value.gbcOnGba);
         assertEquals(ConsoleSettings.BIOS_RAVENCORE, value.gbaBios);
         assertEquals(ConsoleSettings.NO_ACCESSORY, value.n64Accessory);
+        assertEquals(ConsoleSettings.NDS_TOP_BOTTOM, value.ndsLayout);
+        assertEquals(ConsoleSettings.NDS_LANGUAGES.length - 1, value.ndsLanguage);
     }
 
     @Test public void anotherConsoleThanTheGamesOwnAndARealBiosSetStatesApart() {

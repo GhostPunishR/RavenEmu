@@ -3,6 +3,7 @@ import com.ravenemu.app.data.library.CoverRepository;
 import com.ravenemu.app.data.library.LinkCable;
 import com.ravenemu.app.data.library.RomLibrary;
 import com.ravenemu.app.data.saves.CloudSaves;
+import com.ravenemu.app.platform.DoNotDisturb;
 import com.ravenemu.app.platform.SystemBarInsets;
 import com.ravenemu.app.ui.common.GameDetailsSheet;
 import com.ravenemu.app.ui.common.RavenIcon;
@@ -91,6 +92,8 @@ public final class HomeActivity extends Activity implements RavenTheme.Host {
             selectedCoverKey = state.getString("library.cover");
             restoredDetailsKey = state.getString("library.details");
         }
+        // Left on by a game that crashed.
+        DoNotDisturb.end(this);
         saves = new SaveTransferUi(this, state);
         folders = new FolderImportUi(this, io, this::reload);
         getWindow().setStatusBarColor(Color.BLACK);

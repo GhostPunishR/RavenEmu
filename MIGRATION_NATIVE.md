@@ -2095,12 +2095,9 @@ c'est une nouveauté, pas un travail de parité.
 - **Validation sur téléphone** : image, son, cadence, tactile et sauvegardes
   avec des jeux DS libres (homebrew) ; aucune ROM commerciale n'est fournie
   ni téléchargée.
-- **Disposition des écrans** : l'un au-dessus de l'autre seulement ; le cœur
-  sait aussi côte à côte, inversés ou un seul écran
-  (`ravenemu_nds_screen_layout`), sans réglage dans l'application.
-- **Réglages** : langue de la console (en français, la langue que le
-  frontend annonce au cœur) et image tracée sur d'autres fils (active),
-  sans page dans **Paramètres**.
+- **Réglages** : image tracée sur d'autres fils (active), sans page dans
+  **Paramètres**. La disposition des écrans et la langue ont la leur depuis le
+  [lot O-2](#son-adapté-au-téléphone-et-réglages-ds-lot-o-2).
 - **Couvercle** (L2 dans RavenCore), **microphone** : pas de commande.
 - **RetroAchievements DS** : à valider avec un compte et un jeu DS reconnu
   sur téléphone (empreinte, déblocage, synchronisation).
@@ -2260,6 +2257,111 @@ s'écarter. Les deux premiers existaient dans la bêta ; l'avance rapide, écart
 Reste à faire sur téléphone : vitesse atteinte par console, écoute du son en
 avance rapide, capture retrouvée dans la galerie, lisibilité du compteur avec un
 skin.
+
+## Son adapté au téléphone et réglages DS, lot O-2
+
+Demande du propriétaire (1er janvier 2027) : commencer par le son et les
+réglages de la Nintendo DS. L'architecture ne change pas.
+
+- **Tampon du son** (`audio_pipeline.c`, `adapt()`) : le flux s'ouvre toujours
+  avec le délai le plus court (deux bursts dans l'appareil, 64 ms de budget en
+  tout). Le fil d'émulation regarde les coupures tous les quarts de seconde,
+  après la première seconde :
+  - une coupure de l'appareil (`AAudioStream_getXRunCount`) lui donne un burst
+    de plus, quatre au plus, dans la limite de sa capacité ;
+  - deux coupures du jeu (la file à sec) en moins de trente secondes donnent
+    32 ms de plus à la file, trois fois au plus. Le contrôle du débit la garde
+    à moitié pleine : le délai moyen gagne donc 16 ms à chaque fois, 48 ms au
+    plus ;
+  - des coupures à moins de deux secondes l'une de l'autre sont celles d'un jeu
+    trop lent : aucun délai ne les cache, rien ne change. La Nintendo 64, qui a
+    sa réserve, et l'avance rapide ne suivent que l'appareil.
+
+  Le délai revient au plus court au jeu suivant ou au changement d'appareil
+  (casque, Bluetooth).
+- **Mesures**, sur un appareil simulé pendant cinq minutes de jeu à 60 images
+  par seconde, avec des images en retard au hasard :
+
+  | Images en retard | Coupures par minute avant | Après, seconde moitié |
+  | --- | --- | --- |
+  | 40 ms, toutes les 10 s | 6,4 | 0 |
+  | 50 ms, toutes les 5 s | 10,8 | 0,4 |
+  | 35 ms, toutes les 2 s | 20,8 | 0,4 |
+  | 80 ms, toutes les 5 s | 11,2 | 5,6 |
+  | aucune | 0 | 0, même délai |
+
+- **Usage « jeu »** : le flux se déclare à Android comme le son d'un jeu, comme
+  l'`AudioTrack` de la bêta. AAudio ne le permet que depuis Android 9 : la
+  fonction est cherchée à l'exécution et Android 8 s'en passe.
+- **Nintendo DS** : **Paramètres → Console → Nintendo DS** donne la disposition
+  des écrans (`ravenemu_nds_screen_layout`, aussitôt) et la langue de la
+  console (`ravenemu_nds_language`, au lancement). L'image, l'écran tactile
+  (`DsScreens`, `TouchScreenView`) et le coin des succès suivent ensemble. Un
+  skin Delta reçoit toujours les deux écrans l'un au-dessus de l'autre, qu'il
+  cadre lui-même ; le choix du joueur revient avec les commandes de RavenEmu,
+  par exemple en paysage quand le skin n'a pas d'image paysage.
+- Tests : tampon de l'appareil et file allongés, bornés, inchangés sans
+  coupure, pour un jeu trop lent ou avec une réserve (C) ; réglages, options,
+  page, écran tactile de chaque disposition, skin et changement en jeu (Java).
+  Les cinq dispositions ont aussi été passées une à une au vrai cœur DS, sur
+  ordinateur : taille et proportions de l'image justes.
+
+Reste à faire sur téléphone : écoute du son, surtout en GBA et en DS sur un
+appareil qui le coupait, et confort de chaque disposition en portrait et en
+paysage.
+
+## Notifications du téléphone, lot O-3
+
+Demande du propriétaire (1er janvier 2027) : les notifications du téléphone
+ralentissaient le jeu. Rien n'est encore vérifié sur téléphone.
+L'architecture ne change pas.
+
+- **« Ne pas déranger » pendant le jeu** (`DoNotDisturb`, **Paramètres →
+  Général → Notifications**), désactivé par défaut : actif de `onResume` à
+  `onPause` du lecteur. Il demande l'accès spécial d'Android
+  (`ACCESS_NOTIFICATION_POLICY`), que seul le joueur peut donner.
+  - Un mode déjà actif n'est pas touché, et les exceptions du joueur restent
+    les siennes.
+  - Si ce mode coupe les sons multimédias (possible depuis Android 9), il n'est
+    pas activé, car le jeu serait muet ; la page le dit.
+  - À partir d'Android 15, l'appel ne fait qu'activer ou couper la règle propre
+    à RavenEmu. Avant, il change l'état du téléphone : un changement fait par
+    le joueur pendant la partie est gardé.
+  - Après un plantage, l'ouverture de la bibliothèque rend le téléphone.
+- **Priorité** : le fil d'émulation, et les fils que les cœurs créent depuis
+  lui, passent à `THREAD_PRIORITY_URGENT_DISPLAY` (-8). Le travail des autres
+  applications à l'arrivée d'une notification doit moins le retarder. Sur un
+  ordinateur à quatre cœurs occupés par quatre calculs, une image de 11 ms en
+  prend 19 en moyenne sans cette priorité (232 images sur 300 en retard) et
+  12,5 avec (aucune).
+- **Rattrapage** (`raven_frame_pacer_more`, `raven_frame_pacer_ran`) : un tracé
+  en retard calculait jusqu'à trois images d'un coup, finissait donc en retard
+  lui-même, et le suivant recommençait. Une image due ne partage désormais un
+  tracé que si elle tient dans le temps d'une image, si l'écran a fait attendre
+  le tracé précédent, ou un tracé sur deux quand le téléphone est assez rapide
+  pour rattraper. Les autres restent dues, trois au plus. Simulation d'une
+  surcharge d'une seconde et demie, écran à 60 Hz :
+
+  | Durée d'une image, surcharge | Images affichées par seconde, avant → après | Vitesse du jeu, avant → après |
+  | --- | --- | --- |
+  | 11 ms, × 1,6 | 24 → 49 | 93 % → 91 % |
+  | 13 ms, × 1,3 | 28 → 50 | 97 % → 94 % |
+  | 15 ms, × 1,3 | 20 → 49 | 86 % → 82 % |
+  | 13 ms, × 2 | 13 → 36 | 63 % → 62 % |
+
+  La vitesse du jeu reste celle que permet le processeur ; elle perd quelques
+  points parce que plus d'images sont tracées. Quand le
+  téléphone a de la marge, rien ne change. À la limite de ses moyens, avec des
+  images très inégales (10 et 20 ms), la simulation en affiche 45 au lieu de
+  55 par seconde, à la même vitesse. L'avance rapide garde sa règle.
+- **`android:appCategory="game"`** : le mode jeu du téléphone, s'il en a un,
+  peut reconnaître RavenEmu.
+- **Pause** : abaisser le volet des notifications met toujours le jeu en
+  pause, comme avant.
+- Tests : `DoNotDisturbTest`, `PlayerNotificationsTest`,
+  `NotificationSettingsPageTest` et `raven_frame_pacer` (téléphone en retard à
+  60, 90 et 120 Hz, téléphone assez rapide, écran qui fait attendre, blocage
+  d'une image).
 
 ## Rotation du lecteur Android et session en mémoire
 

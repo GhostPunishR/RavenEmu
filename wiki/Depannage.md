@@ -42,7 +42,13 @@ Les mesures correspondent aux frames calculées, pas aux FPS d'écran garantis. 
 
 Vérifiez **Activer le son**, le volume RavenEmu et le volume média Android. Le son est volontairement suspendu en arrière-plan et pendant le panneau de jeu.
 
+Après la version 1.3.0, quelques coupures au début d'une partie peuvent s'arrêter d'elles-mêmes : RavenEmu allonge le délai du son quand le téléphone le coupe. Des coupures continues viennent plutôt d'un jeu trop lourd pour le téléphone : le compteur d'images par seconde le montre.
+
 Pour un défaut reproductible, indiquez s'il survient au lancement, après un état ou pendant toute la partie. Le menu du jeu permet d'exporter le diagnostic audio. Voir [Affichage et audio](https://github.com/GhostPunishR/RavenEmu/blob/main/wiki/Affichage-et-audio.md).
+
+## Une notification gêne le jeu
+
+Activez **Ne pas déranger pendant le jeu** dans **Paramètres → Général → Notifications** : voir [Commandes](https://github.com/GhostPunishR/RavenEmu/blob/main/wiki/Commandes.md). Si des bannières s'affichent encore, masquez-les dans les réglages « Ne pas déranger » d'Android.
 
 ## Progression absente ou état refusé
 

@@ -14,7 +14,10 @@
  * its sound stretched (time_stretch.c) before the queue runs dry, and what
  * was added is taken back once the game has caught up. In fast forward, the
  * sound gathers in the same batch, and a piece of it goes each time the queue
- * has room. */
+ * has room.
+ *
+ * The delay starts as short as the phone is said to allow, and grows only on
+ * the phones that cut the sound: see adapt(). */
 #include "audio_pipeline.h"
 #include "aaudio_driver.h"
 #include "sinc_resampler.h"
@@ -22,6 +25,16 @@
 
 #include <math.h>
 
+/* The first second of a stream says nothing of the next ones. Then, every
+ * quarter of a second of sound, a cut of the device lengthens its buffer. Two
+ * cuts of the game within half a minute lengthen its queue: one may be an
+ * accident, and a game cut without a pause is too slow, which no delay hides. */
+#define ADAPT_AFTER_MS 1000.0
+#define ADAPT_EVERY_MS 250.0
+#define ADAPT_APART_MS 2000.0
+#define ADAPT_WITHIN_MS 30000.0
+#define ADAPT_QUEUE_MS 32.0
+#define ADAPT_QUEUE_STEPS 3
 /* Draws between two attempts to reopen a lost device, about a second. */
 #define REOPEN_RETRY_DRAWS 60
 
@@ -42,6 +55,11 @@ static int stretching, reserve_ms;
 /* Fast forward, and its sound gathered in the batch: until the first piece
  * after it, which joins what was left to the game. */
 static int fast_forward, gathering;
+/* Sound given since the stream started, when it was last looked at, and its
+ * last cut; the cuts known by then, and how often the queue grew. */
+static double given_ms, looked_ms, dry_ms;
+static uint32_t known_dry, known_late;
+static int queue_steps;
 /* The start fade, in device frames: its length, and how far it went. */
 static int fade_ms = RAVEN_AUDIO_STARTUP_FADE_MS;
 static uint32_t fade_length, fade_frame;
@@ -63,6 +81,33 @@ static void restart_filters(void) {
     raven_sinc_reset(&sinc);
     raven_stretch_reset(&stretch, output_rate);
     gathering = fast_forward;
+}
+
+/* A stream that starts, or comes back: its first cuts are not counted. */
+static void restart_adapting(void) {
+    given_ms = looked_ms = 0.0;
+    dry_ms = -ADAPT_WITHIN_MS;
+}
+
+/* A phone that cuts the sound gets a longer delay, until the next game. A game
+ * with a reserve has its own way to wait for late frames, and in fast forward
+ * they are late by nature: only the device's cuts count. */
+static void adapt(double written_ms) {
+    given_ms += written_ms;
+    if (given_ms - looked_ms < ADAPT_EVERY_MS) return;
+    looked_ms = given_ms;
+    const uint32_t dry = raven_aaudio_dry_count(), late = raven_aaudio_late_count();
+    const int ran_dry = dry != known_dry, came_late = late > known_late;
+    known_dry = dry;
+    known_late = late;
+    if (given_ms < ADAPT_AFTER_MS) return;
+    if (came_late) raven_aaudio_lengthen_device();
+    if (!ran_dry || reserve_ms > 0 || gathering) return;
+    const double since = given_ms - dry_ms;
+    dry_ms = given_ms;
+    if (since < ADAPT_APART_MS || since >= ADAPT_WITHIN_MS || queue_steps >= ADAPT_QUEUE_STEPS) return;
+    ++queue_steps;
+    raven_aaudio_lengthen_queue((uint32_t)(output_rate * ADAPT_QUEUE_MS / 1000.0));
 }
 
 static int16_t interpolate(int16_t before, int16_t after, double fraction) {
@@ -191,6 +236,7 @@ static void play_piece(uint32_t queued, uint32_t limit, int *gain) {
 
 void raven_audio_write(const int16_t *stereo, size_t frames) {
     if (!raven_aaudio_running() || !stereo || input_rate <= 0.0 || output_rate <= 0.0) return;
+    adapt((double)frames * 1000.0 / input_rate);
     uint32_t queued = 0, limit = 0;
     raven_aaudio_fill(&queued, &limit);
     /* The queue as it will be halfway through this batch. */
@@ -232,6 +278,9 @@ int raven_audio_open(double requested) {
     raven_stretch_reset(&stretch, output_rate);
     stretching = reserve_ms > 0;
     gathering = fast_forward;
+    known_dry = known_late = 0;
+    queue_steps = 0;
+    restart_adapting();
     restart_fade();
     return 1;
 }
@@ -264,6 +313,7 @@ void raven_audio_set_running(int running) {
     wanted_running = !!running;
     if (!!running != raven_aaudio_running()) {
         restart_filters();
+        restart_adapting();
         // Back from a pause: the sound rises again instead of starting with a click.
         if (running) restart_fade();
     }

@@ -21,8 +21,10 @@ L'adaptateur audio utilise directement AAudio API 26, en PCM16 stéréo partagé
 à la fréquence native du périphérique. Une file C11 bornée remplace les
 dépendances du frontend RetroArch ; le producteur n'attend pas de place.
 Le callback remplit les sous-alimentations par du silence. La taille demandée
-au périphérique est de deux bursts ; le budget de file est de 64 ms, ajusté
-aux bursts et à la capacité. Ce budget ne mesure pas la latence réelle.
+au périphérique est de deux bursts à l'ouverture ; le budget de file est de
+64 ms, ajusté aux bursts et à la capacité. Ce budget ne mesure pas la latence
+réelle. Le compte des coupures, l'allongement des deux tampons en cours de jeu
+et l'usage « jeu » déclaré à Android sont des ajouts de RavenEmu.
 La réserve facultative (`raven_aaudio_set_reserve`, pour la Nintendo 64), que
 le callback attend avant de jouer, et les bords adoucis de ses silences sont
 des ajouts de RavenEmu.

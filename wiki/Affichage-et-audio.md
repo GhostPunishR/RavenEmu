@@ -62,6 +62,8 @@ Dans **Paramètres → Audio**, activez ou coupez le son et réglez son volume d
 
 Le moteur fournit de l'audio stéréo PCM16. Android le joue via AAudio, avec rééchantillonnage à bande limitée, préremplissage et régulation de dérive. Le jeu et le son sont suspendus quand l'application passe en arrière-plan ou que le panneau de jeu est ouvert.
 
+Après la version 1.3.0, le délai du son s'adapte au téléphone. Il reste au plus court tant que tout va bien ; si le téléphone coupe le son, il s'allonge un peu, jusqu'au jeu suivant. Il n'y a rien à régler.
+
 Les corrections audio doivent être évaluées à l'écoute sur appareil. Une compilation réussie ne prouve pas la qualité du son.
 
 ## Diagnostics

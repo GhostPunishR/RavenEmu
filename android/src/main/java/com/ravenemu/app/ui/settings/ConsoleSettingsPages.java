@@ -12,14 +12,17 @@ import com.ravenemu.app.settings.ConsoleSettings;
 import com.ravenemu.app.ui.common.RavenTheme;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.function.IntConsumer;
 
 import static com.ravenemu.app.ui.settings.PlaybackSettingsActivity.CONSOLE_GB;
 import static com.ravenemu.app.ui.settings.PlaybackSettingsActivity.CONSOLE_GBA;
 import static com.ravenemu.app.ui.settings.PlaybackSettingsActivity.CONSOLE_N64;
+import static com.ravenemu.app.ui.settings.PlaybackSettingsActivity.CONSOLE_NDS;
 import static com.ravenemu.app.ui.settings.PlaybackSettingsActivity.PICK_BIOS;
 
-/** Settings → Console: the Game Boy's colours, the GBC of a GBA, the GBA BIOS
- * and the Nintendo 64 controller's accessory. */
+/** Settings → Console: the Game Boy's colours, the GBC of a GBA, the GBA BIOS,
+ * the Nintendo DS's screens and language, and the Nintendo 64 controller's
+ * accessory. */
 final class ConsoleSettingsPages {
     private final PlaybackSettingsActivity activity;
     private final SettingsWidgets widgets;
@@ -36,10 +39,11 @@ final class ConsoleSettingsPages {
     }
 
     /** The beta's Console page: the console that runs the games. Taken at the
-     * game's launch, except the Game Boy colors, which change at once. */
+     * game's launch, except what its page says changes at once. */
     void consolePage() {
         widgets.category("Game Boy et GBC", "Jeux Game Boy en couleurs et GBC d'une GBA", CONSOLE_GB, null);
         widgets.category("Game Boy Advance", "BIOS et son fichier", CONSOLE_GBA, null);
+        widgets.category("Nintendo DS", "Disposition des écrans et langue", CONSOLE_NDS, null);
         widgets.category("Nintendo 64", "Accessoire de la manette", CONSOLE_N64, null);
     }
 
@@ -57,10 +61,8 @@ final class ConsoleSettingsPages {
         widgets.description("Couleurs des jeux Game Boy",
                 "Les combinaisons sont celles que l'on tenait pendant le logo de la console. Changées aussitôt, "
                         + "même en jeu.");
-        String[] indices = new String[ConsoleSettings.GB_COLORS.length];
-        for (int i = 0; i < indices.length; i++) indices[i] = String.valueOf(i);
-        colors[0] = widgets.choices(ConsoleSettings.GB_COLORS, indices, String.valueOf(console.gbColors),
-                value -> updateConsole(console.withGbColors(Integer.parseInt(value))));
+        colors[0] = listed(ConsoleSettings.GB_COLORS, console.gbColors,
+                index -> updateConsole(console.withGbColors(index)));
         widgets.setChoicesEnabled(colors[0], console.gbInColor);
         widgets.settingSwitch("Game Boy Color d'une Game Boy Advance",
                 "La GBC intégrée à une Game Boy Advance : des jeux comme Zelda Oracle ou Shantae débloquent alors "
@@ -105,6 +107,27 @@ final class ConsoleSettingsPages {
                         String.valueOf(ConsoleSettings.NO_ACCESSORY)},
                 String.valueOf(console.n64Accessory),
                 value -> updateConsole(console.withN64Accessory(Integer.parseInt(value))));
+    }
+
+    void consoleNintendoDsPage() {
+        widgets.description("Disposition des écrans",
+                "Où vont les deux écrans dans l'image. Côte à côte remplit mieux un téléphone tenu en paysage. "
+                        + "L'écran tactile suit l'écran du bas : avec l'écran du haut seul, il ne répond pas. Changée "
+                        + "aussitôt, même en jeu. Un skin Delta place lui-même les deux écrans : ce choix ne "
+                        + "s'applique pas sous un skin.");
+        listed(ConsoleSettings.NDS_LAYOUTS, console.ndsLayout, index -> updateConsole(console.withNdsLayout(index)));
+        widgets.description("Langue de la console",
+                "La langue réglée dans la console, que suivent les jeux en plusieurs langues ; un jeu en une seule "
+                        + "langue n'en change pas. Prise en compte au lancement du jeu.");
+        listed(ConsoleSettings.NDS_LANGUAGES, console.ndsLanguage,
+                index -> updateConsole(console.withNdsLanguage(index)));
+    }
+
+    /** One choice per name; what is picked is its index. */
+    private LinearLayout listed(String[] names, int chosen, IntConsumer picked) {
+        String[] indices = new String[names.length];
+        for (int i = 0; i < indices.length; i++) indices[i] = String.valueOf(i);
+        return widgets.choices(names, indices, String.valueOf(chosen), value -> picked.accept(Integer.parseInt(value)));
     }
 
     private void updateConsole(ConsoleSettings updated) {

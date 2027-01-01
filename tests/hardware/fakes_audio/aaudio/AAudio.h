@@ -6,6 +6,7 @@ typedef struct AAudioStreamBuilderStruct AAudioStreamBuilder;
 typedef int32_t aaudio_result_t;
 typedef int32_t aaudio_stream_state_t;
 typedef int32_t aaudio_data_callback_result_t;
+typedef int32_t aaudio_usage_t;
 typedef aaudio_data_callback_result_t (*AAudioStream_dataCallback)(AAudioStream *, void *, void *, int32_t);
 typedef void (*AAudioStream_errorCallback)(AAudioStream *, void *, aaudio_result_t);
 #define AAUDIO_OK 0
@@ -15,6 +16,7 @@ typedef void (*AAudioStream_errorCallback)(AAudioStream *, void *, aaudio_result
 #define AAUDIO_FORMAT_PCM_I16 1
 #define AAUDIO_SHARING_MODE_SHARED 1
 #define AAUDIO_PERFORMANCE_MODE_LOW_LATENCY 12
+#define AAUDIO_USAGE_GAME 14
 #define AAUDIO_CALLBACK_RESULT_CONTINUE 0
 #define AAUDIO_STREAM_STATE_STARTING 3
 #define AAUDIO_STREAM_STATE_STARTED 4
@@ -41,6 +43,7 @@ int32_t AAudioStream_getFramesPerBurst(AAudioStream *);
 int32_t AAudioStream_getBufferCapacityInFrames(AAudioStream *);
 int32_t AAudioStream_getBufferSizeInFrames(AAudioStream *);
 aaudio_result_t AAudioStream_setBufferSizeInFrames(AAudioStream *, int32_t);
+int32_t AAudioStream_getXRunCount(AAudioStream *);
 aaudio_result_t AAudioStream_requestStart(AAudioStream *);
 aaudio_result_t AAudioStream_requestPause(AAudioStream *);
 aaudio_result_t AAudioStream_requestStop(AAudioStream *);

@@ -38,11 +38,16 @@
  * Modified for RavenEmu by GhostPunishR, 2026-12-27: an optional reserve, for
  * a core whose frames take uneven time, and silences with rounded edges when it
  * runs dry (RavenEmu code, not RetroArch's).
+ *
+ * Modified for RavenEmu by GhostPunishR, 2027-01-01: the stream says it plays a
+ * game, counts its cuts, and its two buffers can be lengthened while it plays
+ * (RavenEmu code too).
  */
 #include "aaudio_driver.h"
 
 #include <aaudio/AAudio.h>
 #include <android/log.h>
+#include <dlfcn.h>
 #include <stddef.h>
 #include <stdatomic.h>
 #include <stdint.h>
@@ -52,6 +57,8 @@
 #define AUDIO_CAPACITY 32768u
 #define AUDIO_MASK (AUDIO_CAPACITY - 1u)
 #define AUDIO_LATENCY_MS 64u
+/* How many bursts the device's buffer may gain while it plays. */
+#define DEVICE_MORE_BURSTS 4
 #define STOP_TIMEOUT_NS INT64_C(200000000)
 #define CONTROL_RUNNING (UINT64_C(1) << 32u)
 
@@ -59,7 +66,8 @@ _Static_assert(ATOMIC_LLONG_LOCK_FREE == 2, "Audio control requires lock-free 64
 
 static AAudioStream *stream;
 static int running; /* Emulation owner only, never read by the callback. */
-static uint32_t ring_limit;
+static uint32_t ring_limit;             /* owner only, as the device's buffer below */
+static int32_t device_burst, device_longest;
 static unsigned reserve_ms;      /* owner only, for the next open; 0: none */
 static uint32_t reserve_frames;  /* fixed before the callback starts */
 static int flowing;              /* consumer only */
@@ -75,6 +83,8 @@ static _Atomic uint32_t write_position;
 static _Atomic uint64_t control;
 static uint32_t control_generation; /* owner only */
 static uint64_t callback_control;   /* consumer only */
+/* Times the queue ran dry while it was feeding the device. */
+static _Atomic uint32_t dry_count;
 /* Each opened stream's number, and the last one AAudio reported lost. */
 static int stream_generation;       /* owner only */
 static _Atomic int lost_generation;
@@ -131,6 +141,7 @@ static aaudio_data_callback_result_t data_callback(
      * reserve is full: one short silence rather than a crackle a frame. */
     if (!flowing && available < reserve_frames) available = 0;
     uint32_t count = available < (uint32_t)frames ? available : (uint32_t)frames;
+    if (flowing && count < (uint32_t)frames) atomic_fetch_add_explicit(&dry_count, 1u, memory_order_relaxed);
     flowing = count == (uint32_t)frames;
     uint32_t first = AUDIO_CAPACITY - (read & AUDIO_MASK);
     if (first > count) first = count;
@@ -178,6 +189,18 @@ static void close_stream(AAudioStream *closing) {
 
 void raven_aaudio_set_reserve(unsigned milliseconds) { reserve_ms = milliseconds; }
 
+/* Android counts it as a game's sound, as the beta's AudioTrack did, and not
+ * as music. AAudio has it since Android 9 only: looked up, never linked. */
+static void declare_game(AAudioStreamBuilder *builder) {
+    typedef void (*set_usage)(AAudioStreamBuilder *, aaudio_usage_t);
+    void *library = dlopen("libaaudio.so", RTLD_NOW);
+    if (!library) return;
+    set_usage set = NULL;
+    *(void **)&set = dlsym(library, "AAudioStreamBuilder_setUsage");
+    if (set) set(builder, AAUDIO_USAGE_GAME);
+    dlclose(library); /* linked as well: it stays loaded */
+}
+
 int raven_aaudio_open(int *sample_rate) {
     raven_aaudio_close();
     if (!sample_rate) return 0;
@@ -193,6 +216,7 @@ int raven_aaudio_open(int *sample_rate) {
     AAudioStreamBuilder_setFormat(builder, AAUDIO_FORMAT_PCM_I16);
     AAudioStreamBuilder_setChannelCount(builder, 2);
     AAudioStreamBuilder_setSampleRate(builder, AAUDIO_UNSPECIFIED);
+    declare_game(builder);
     AAudioStreamBuilder_setDataCallback(builder, data_callback, NULL);
     ++stream_generation;
     AAudioStreamBuilder_setErrorCallback(builder, error_callback, (void *)(intptr_t)stream_generation);
@@ -220,6 +244,9 @@ int raven_aaudio_open(int *sample_rate) {
     if (wanted > 0) AAudioStream_setBufferSizeInFrames(stream, wanted);
     int32_t device_frames = AAudioStream_getBufferSizeInFrames(stream);
     if (device_frames < 0) device_frames = 0;
+    device_burst = burst;
+    device_longest = device_frames + burst * DEVICE_MORE_BURSTS;
+    if (device_longest > capacity) device_longest = capacity;
     size_t frames = (size_t)rate * AUDIO_LATENCY_MS / 1000u;
     frames = frames > (size_t)device_frames ? frames - (size_t)device_frames : 0;
     /* The rate control keeps the queue half full: the reserve is that half. */
@@ -235,6 +262,7 @@ int raven_aaudio_open(int *sample_rate) {
     last_frame[0] = last_frame[1] = 0;
     atomic_store_explicit(&read_position, 0u, memory_order_relaxed);
     atomic_store_explicit(&write_position, 0u, memory_order_relaxed);
+    atomic_store_explicit(&dry_count, 0u, memory_order_relaxed);
     callback_control = 0;
     control_generation = 0;
     publish_control(1);
@@ -259,6 +287,26 @@ void raven_aaudio_fill(uint32_t *queued, uint32_t *limit) {
     const uint32_t read = atomic_load_explicit(&read_position, memory_order_acquire);
     if (queued) *queued = stream ? write - read : 0;
     if (limit) *limit = stream ? ring_limit : 0;
+}
+
+uint32_t raven_aaudio_dry_count(void) { return atomic_load_explicit(&dry_count, memory_order_relaxed); }
+
+uint32_t raven_aaudio_late_count(void) {
+    const int32_t count = stream ? AAudioStream_getXRunCount(stream) : 0;
+    return count > 0 ? (uint32_t)count : 0;
+}
+
+int raven_aaudio_lengthen_device(void) {
+    if (!stream) return 0;
+    const int32_t size = AAudioStream_getBufferSizeInFrames(stream);
+    int32_t wanted = size + device_burst;
+    if (wanted > device_longest) wanted = device_longest;
+    return size > 0 && wanted > size && AAudioStream_setBufferSizeInFrames(stream, wanted) > size;
+}
+
+void raven_aaudio_lengthen_queue(uint32_t frames) {
+    if (!stream) return;
+    ring_limit = frames < AUDIO_CAPACITY - ring_limit ? ring_limit + frames : AUDIO_CAPACITY;
 }
 
 void raven_aaudio_flush(void) {

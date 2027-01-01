@@ -30,7 +30,7 @@ Le sélecteur de documents permet de choisir explicitement fichiers et dossiers.
 | Images RetroAchievements | Utilisation du profil et des badges | Requêtes HTTPS d'images et informations techniques de connexion ; images en cache |
 | Sauvegardes cloud (WebDAV) | Connexion volontaire à votre dossier | Sauvegardes de cartouche et liste `ravenemu-saves.json` (empreintes, tailles, dates, modèle du téléphone) ; le serveur reçoit aussi l'adresse IP |
 
-L'application ne télécharge aucune jaquette, n'a pas de câble link sans fil et ne propose pas encore Google Drive. Elle ne demande que deux permissions : Internet, pour les fonctions ci-dessus, et Vibration, pour les cartouches à vibreur.
+L'application ne télécharge aucune jaquette, n'a pas de câble link sans fil et ne propose pas encore Google Drive. Elle ne demande que trois permissions : Internet, pour les fonctions ci-dessus, Vibration, pour les cartouches à vibreur, et l'accès « Ne pas déranger », que vous seul pouvez autoriser dans Android, pour le réglage **Ne pas déranger pendant le jeu**. L'application ne lit pas vos notifications.
 
 Le mot de passe RetroAchievements n'est pas conservé ; le jeton est chiffré sur l'appareil. Pour les hôtes contactés, la conservation, les nouvelles tentatives et la déconnexion, référez-vous à la politique complète.
 

@@ -4,9 +4,10 @@ import android.graphics.Rect;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewParent;
+import com.ravenemu.app.settings.ConsoleSettings;
 
-/** The Nintendo DS's touch screen: the lower half of the game's picture,
- * touched by a finger as by the stylus. One point at a time, as the console
+/** The Nintendo DS's touch screen, wherever the game's picture shows it
+ * (DsScreens), touched by a finger as by the stylus. One point at a time, as the console
  * reads one. The lowest of GameControlsView's children and as large as it:
  * a button drawn over the screen wins, and a finger kept on the D-pad leaves
  * the other free to touch. Where the picture is follows RavenEmu's GLES2
@@ -15,13 +16,11 @@ import android.view.ViewParent;
 final class TouchScreenView extends View {
     interface Listener { void onTouch(boolean down, float x, float y); }
 
-    /** RavenCore's DS frame, its two screens one above the other. */
-    static final int FRAME_WIDTH = 256, FRAME_HEIGHT = 384;
-
     private final GameControlsView controls;
     private Listener listener;
     /** The view the renderer draws in; null before a DS game. */
     private View picture;
+    private DsScreens screens = DsScreens.of(ConsoleSettings.NDS_TOP_BOTTOM);
     private boolean integerScale;
     /** The finger on the screen, or -1; the picture where it went down. */
     private int pointer = -1;
@@ -37,10 +36,12 @@ final class TouchScreenView extends View {
 
     void setListener(Listener listener) { this.listener = listener; }
 
-    /** `view` is where the renderer draws; `integer` Settings → Vidéo →
-     * Pixels entiers. */
-    void setPicture(View view, boolean integer) {
+    /** `view` is where the renderer draws; `shown` where the two screens are
+     * in it; `integer` Settings → Vidéo → Pixels entiers. */
+    void setPicture(View view, DsScreens shown, boolean integer) {
+        release();
         picture = view;
+        screens = shown;
         integerScale = integer;
     }
 
@@ -90,14 +91,14 @@ final class TouchScreenView extends View {
 
     /** Within the lower screen of the picture as located. */
     private boolean onScreen(float x, float y) {
-        return x >= drawn.left && x < drawn.right && y >= drawn.exactCenterY() && y < drawn.bottom;
+        return screens.touch.contains((x - drawn.left) / drawn.width(), (y - drawn.top) / drawn.height());
     }
 
     /** A drag past the screen's edge stays on its edge, on the lower screen. */
     private void send(float x, float y) {
         float fx = (x - drawn.left) / drawn.width(), fy = (y - drawn.top) / drawn.height();
-        fx = Math.max(0f, Math.min(1f, fx));
-        fy = Math.max(0.5f, Math.min(1f, fy));
+        fx = Math.max(screens.touch.left, Math.min(screens.touch.right, fx));
+        fy = Math.max(screens.touch.top, Math.min(screens.touch.bottom, fy));
         if (listener != null) listener.onTouch(true, fx, fy);
     }
 
@@ -116,7 +117,7 @@ final class TouchScreenView extends View {
             step = parent instanceof View ? (View) parent : null;
         }
         if (step == null) return false;
-        Rect fit = AchievementOverlay.fit(view.getWidth(), view.getHeight(), FRAME_WIDTH, FRAME_HEIGHT, integerScale);
+        Rect fit = AchievementOverlay.fit(view.getWidth(), view.getHeight(), screens.width, screens.height, integerScale);
         fit.offset(x - controls.getLeft() - getLeft(), y - controls.getTop() - getTop());
         drawn.set(fit);
         return true;

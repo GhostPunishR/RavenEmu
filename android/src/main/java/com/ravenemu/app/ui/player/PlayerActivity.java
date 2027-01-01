@@ -15,6 +15,7 @@ import com.ravenemu.app.data.skins.DeltaSkin;
 import com.ravenemu.app.data.skins.DeltaSkinException;
 import com.ravenemu.app.data.skins.DeltaSkins;
 import com.ravenemu.app.platform.AchievementsHttp;
+import com.ravenemu.app.platform.DoNotDisturb;
 import com.ravenemu.app.platform.RetroUserAgent;
 import com.ravenemu.app.platform.SystemBarInsets;
 import com.ravenemu.app.settings.AchievementAccount;
@@ -42,6 +43,7 @@ import android.opengl.GLSurfaceView;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.Process;
 import android.view.Display;
 import android.view.Gravity;
 import android.view.KeyEvent;
@@ -513,6 +515,9 @@ public final class PlayerActivity extends Activity implements GLSurfaceView.Rend
 
     @Override
     public void onSurfaceCreated(GL10 gl, EGLConfig config) {
+        // The emulation thread, and the threads the cores start from it, before
+        // the work other apps do in the background, at a notification for one.
+        Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_DISPLAY);
         NativeBridge.initGl();
     }
 
@@ -591,6 +596,7 @@ public final class PlayerActivity extends Activity implements GLSurfaceView.Rend
     @Override protected void onResume() {
         super.onResume();
         foreground = true;
+        DoNotDisturb.begin(this);
         settingsLaunching = false;
         if (surface != null) surface.onResume();
         if (!heldForResume.isEmpty()) {
@@ -620,7 +626,7 @@ public final class PlayerActivity extends Activity implements GLSurfaceView.Rend
 
     private void applyPlaybackSettings() {
         final PlaybackSettings settings = PlaybackSettings.load(this);
-        final ConsoleSettings console = ConsoleSettings.load(this);
+        final ConsoleSettings console = ConsoleSettings.load(this).withNdsLayout(skinPart.dsLayout());
         final CartridgeSettings cartridge = CartridgeSettings.load(this);
         final LatencySettings latency = LatencySettings.load(this);
         rumbleEnabled = cartridge.rumble;
@@ -634,6 +640,7 @@ public final class PlayerActivity extends Activity implements GLSurfaceView.Rend
             achievementOverlay.setIntegerScale(settings.integerScale);
         }
         if (gameControls != null) gameControls.setIntegerScale(settings.integerScale);
+        if ("nds".equals(loadedSystem)) skinPart.showPictureTo(achievementOverlay, loadedSystem);
         if (surface != null) surface.queueEvent(() -> {
             if (disposed.get() || !foreground) return;
             NativeBridge.setPlaybackOptions(settings.audioEnabled, settings.audioVolume,
@@ -658,6 +665,7 @@ public final class PlayerActivity extends Activity implements GLSurfaceView.Rend
         controllerId = -1;
         rumble.setController(null);
         foreground = false;
+        DoNotDisturb.end(this);
         if (pauseState != null) pauseState.foreground(false);
         inputPart.releaseInput();
         // Wait for the GL/emulator thread to stop before touching session data.

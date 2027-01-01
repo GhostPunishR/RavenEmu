@@ -1,5 +1,6 @@
 package com.ravenemu.app.ui.player;
 import com.ravenemu.app.bridge.NativeBridge;
+import com.ravenemu.app.settings.ConsoleSettings;
 import com.ravenemu.app.settings.ControlLayout;
 import com.ravenemu.app.settings.ControlSettings;
 
@@ -666,7 +667,7 @@ public final class GameControlsViewTest {
         controls = new GameControlsView(host.get(), changes::add, () -> {});
         stage.addView(controls, new android.widget.FrameLayout.LayoutParams(-1, -1));
         controls.setConsole("nds");
-        controls.setTouchPicture(picture, false);
+        controls.setTouchPicture(picture, DsScreens.of(ConsoleSettings.NDS_TOP_BOTTOM), false);
         controls.setTouchListener((down, x, y) -> stylus.add(down
                 ? String.format(java.util.Locale.ROOT, "%.3f,%.3f", x, y) : "up"));
         controls.setEnabled(true);

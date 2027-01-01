@@ -66,6 +66,7 @@ int32_t AAudioStream_getFramesPerBurst(AAudioStream *s) { (void)s; return DEVICE
 int32_t AAudioStream_getBufferCapacityInFrames(AAudioStream *s) { (void)s; return 4096; }
 int32_t AAudioStream_getBufferSizeInFrames(AAudioStream *s) { (void)s; return device_buffer; }
 aaudio_result_t AAudioStream_setBufferSizeInFrames(AAudioStream *s, int32_t n) { (void)s; device_buffer = n; return n; }
+int32_t AAudioStream_getXRunCount(AAudioStream *s) { (void)s; return 0; }
 aaudio_result_t AAudioStream_requestStart(AAudioStream *s) { (void)s; state = AAUDIO_STREAM_STATE_STARTED; return AAUDIO_OK; }
 aaudio_result_t AAudioStream_requestPause(AAudioStream *s) { (void)s; state = AAUDIO_STREAM_STATE_PAUSED; return AAUDIO_OK; }
 aaudio_result_t AAudioStream_requestStop(AAudioStream *s) { (void)s; state = AAUDIO_STREAM_STATE_STOPPING; return AAUDIO_OK; }

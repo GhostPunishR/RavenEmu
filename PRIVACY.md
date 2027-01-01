@@ -27,10 +27,11 @@ Ces données restent sous le contrôle de l’utilisateur et peuvent être suppr
 
 ## Permissions Android
 
-RavenEmu ne demande que deux permissions, accordées à l’installation :
+RavenEmu ne demande que trois permissions. Les deux premières sont accordées à l’installation, la troisième n’a d’effet que si vous l’autorisez :
 
 - **Internet**, pour RetroAchievements et la synchronisation des sauvegardes, seulement quand l’utilisateur les a connectés ;
-- **Vibration**, pour les cartouches à vibreur (Game Boy MBC5 Rumble, Drill Dozer, WarioWare: Twisted!).
+- **Vibration**, pour les cartouches à vibreur (Game Boy MBC5 Rumble, Drill Dozer, WarioWare: Twisted!) ;
+- **Accès « Ne pas déranger »**, pour le réglage **Ne pas déranger pendant le jeu**, désactivé par défaut. Vous l’autorisez, et le retirez, dans les réglages d’Android. RavenEmu s’en sert pour activer ce mode tant que le jeu est à l’écran, puis le couper. Il ne lit pas vos notifications.
 
 Android affiche aussi une permission interne propre à RavenEmu, `com.ravenemu.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`, ajoutée par la bibliothèque AndroidX : elle empêche les autres applications d’envoyer des messages internes à RavenEmu et ne donne accès à aucune donnée. RavenEmu ne demande ni la localisation, ni les contacts, ni l’appareil photo, ni le micro, ni un accès global au stockage.
 

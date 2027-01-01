@@ -15,6 +15,7 @@ import com.ravenemu.app.data.skins.DeltaSkin;
 import com.ravenemu.app.data.skins.DeltaSkinFixtures;
 import com.ravenemu.app.data.skins.DeltaSkins;
 import com.ravenemu.app.settings.AchievementAccount;
+import com.ravenemu.app.settings.ConsoleSettings;
 import com.ravenemu.app.settings.PlaybackSettings;
 import com.ravenemu.app.platform.ClearSealer;
 import com.ravenemu.app.platform.FakeHttp;
@@ -59,7 +60,9 @@ public final class PlayerNintendoDsTest {
             assertEquals("nds", FakeNative.openCore);
             assertEquals(new File(app.getFilesDir(), "native-library/" + entry.key + ".rom").getAbsolutePath(),
                     FakeNative.openFile);
-            assertEquals("The core's defaults: two screens, one above the other", 0, FakeNative.openOptions.length);
+            assertArrayEquals("Two screens, one above the other, and a console in French",
+                    new String[]{"ravenemu_nds_screen_layout", "top_bottom", "ravenemu_nds_language", "fr"},
+                    FakeNative.openOptions);
             assertEquals("nds", activity.activeCore);
             assertEquals(View.VISIBLE, activity.gameControls.getVisibility());
             assertEquals("The bar over the classic controls", View.VISIBLE, activity.header.getVisibility());
@@ -73,6 +76,18 @@ public final class PlayerNintendoDsTest {
             activity.inputPart.setTouch(true, 0.5f, 0.75f);
             activity.inputPart.setTouch(false, 0f, 0f);
             assertEquals(java.util.List.of("0.500,0.750", "up"), FakeNative.touches);
+
+            // Side by side, chosen during the game: the overlay's corner follows.
+            layOut(activity);
+            android.graphics.Rect stacked = activity.achievementOverlay.pictureRect();
+            assertEquals(1.5, (double) stacked.height() / stacked.width(), 0.02);
+            ConsoleSettings.DEFAULTS.withNdsLayout(ConsoleSettings.NDS_LEFT_RIGHT).withNdsLanguage(1).save(app);
+            controller.pause().resume();
+            pump(activity.surface);
+            layOut(activity);
+            assertArrayEquals(new String[]{"ravenemu_nds_screen_layout", "left_right"}, FakeNative.liveOptions);
+            android.graphics.Rect wide = activity.achievementOverlay.pictureRect();
+            assertEquals(0.375, (double) wide.height() / wide.width(), 0.02);
         } finally {
             controller.pause().stop().destroy();
             SaveStorage.IO.submit(() -> {}).get(5, TimeUnit.SECONDS);
@@ -89,6 +104,7 @@ public final class PlayerNintendoDsTest {
         DeltaSkinFixtures.installDs(DeltaSkins.root(app), work, "DS");
         app.getSharedPreferences(PlaybackSettings.PREFERENCES, 0).edit()
                 .putString("skins.selected.nds", DeltaSkinFixtures.DS_IDENTIFIER).commit();
+        ConsoleSettings.DEFAULTS.withNdsLayout(ConsoleSettings.NDS_BOTTOM_TOP).save(app);
         DeltaSkinView.Renderer previous = DeltaSkinView.renderer;
         DeltaSkinView.renderer = (pdf, sha, kind, w, h) ->
                 android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888);
@@ -107,6 +123,9 @@ public final class PlayerNintendoDsTest {
             assertEquals("The skin replaces the touch controls", View.GONE, activity.gameControls.getVisibility());
             assertEquals("A DS skin with its own Menu takes the bar's place", View.GONE,
                     activity.header.getVisibility());
+            pump(activity.surface);
+            assertArrayEquals("The skin frames each screen: its own layout, whatever the settings say",
+                    new String[]{"ravenemu_nds_screen_layout", "top_bottom"}, FakeNative.liveOptions);
             DeltaSkinLayout layout = skin.layout();
             assertEquals("The two screens in the skin's frame", Math.round(layout.gameArea.height()),
                     activity.pictureFrame.getLayoutParams().height);
@@ -134,8 +153,18 @@ public final class PlayerNintendoDsTest {
             skin.setEnabled(false);
             assertEquals("up", FakeNative.touches.get(FakeNative.touches.size() - 1));
 
+            FakeNative.liveOptions = null;
+            controller.pause().resume();
+            pump(activity.surface);
+            settleSkin(activity);
+            assertArrayEquals("Still its own layout, back from the settings",
+                    new String[]{"ravenemu_nds_screen_layout", "top_bottom"}, FakeNative.liveOptions);
+
             activity.skinPart.showClassicControls();
             assertEquals("The bar back with the classic controls", View.VISIBLE, activity.header.getVisibility());
+            pump(activity.surface);
+            assertArrayEquals("And the chosen layout", new String[]{"ravenemu_nds_screen_layout", "bottom_top"},
+                    FakeNative.liveOptions);
         } finally {
             DeltaSkinView.renderer = previous;
             controller.pause().stop().destroy();
@@ -230,13 +259,17 @@ public final class PlayerNintendoDsTest {
         for (int i = 0; i < 3; i++) {
             skins.submit(() -> {}).get(5, TimeUnit.SECONDS);
             shadowOf(Looper.getMainLooper()).idle();
-            View decor = activity.getWindow().getDecorView();
-            decor.measure(View.MeasureSpec.makeMeasureSpec(320, View.MeasureSpec.EXACTLY),
-                    View.MeasureSpec.makeMeasureSpec(568, View.MeasureSpec.EXACTLY));
-            decor.layout(0, 0, 320, 568);
+            layOut(activity);
             DeltaSkinView.RENDER.submit(() -> {}).get(5, TimeUnit.SECONDS);
             shadowOf(Looper.getMainLooper()).idle();
         }
+    }
+
+    private static void layOut(PlayerActivity activity) {
+        View decor = activity.getWindow().getDecorView();
+        decor.measure(View.MeasureSpec.makeMeasureSpec(320, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(568, View.MeasureSpec.EXACTLY));
+        decor.layout(0, 0, 320, 568);
     }
 
     private static void touchSkin(View skin, int action, float x, float y) {

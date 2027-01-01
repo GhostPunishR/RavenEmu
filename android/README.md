@@ -234,8 +234,8 @@ de cartouche (type de sauvegarde, RTC) restent à porter.
 ## Paramètres en sous-pages
 
 À la demande du propriétaire, chaque catégorie des **Paramètres** liste ses
-sous-pages au lieu de tout empiler : **Général** (Émulation, Latence),
-**Audio** (Son du jeu, Qualité du son), **Vidéo** (Couleurs, Rendu, Taille et
+sous-pages au lieu de tout empiler : **Général** (Émulation, Notifications,
+Latence), **Audio** (Son du jeu, Qualité du son), **Vidéo** (Couleurs, Rendu, Taille et
 réglages, et « Rétablir l'affichage d'origine » pour les trois), **Console**
 (Game Boy et GBC, Game Boy Advance) et **Interface** (Commandes tactiles,
 Cartouche). Le retour, par la barre ou par Android, remonte d'un niveau ; la
@@ -401,7 +401,8 @@ sens des inclinaisons restent à vérifier sur téléphone.
 
 ## Console
 
-**Paramètres → Console** (sous-pages **Game Boy et GBC** et **Game Boy Advance**) reprend la page de la bêta. **Jeux Game Boy en
+**Paramètres → Console** (sous-pages **Game Boy et GBC**, **Game Boy Advance**,
+**Nintendo DS** et **Nintendo 64**) reprend la page de la bêta. **Jeux Game Boy en
 couleurs** ouvre les jeux Game Boy sur la Game Boy Color (le core Game Boy
 Color de RavenCore, un seul pour les deux consoles, reçoit `ravenemu_gbc_hardware`), avec les
 couleurs choisies (celles de la boot ROM ou une combinaison de touches),
@@ -425,7 +426,9 @@ GPLv3 ou ultérieure ; RavenEmu et RavenCore restent AGPLv3.
 
 AAudio demande la fréquence native du périphérique, deux bursts de buffer,
 et une file PCM16 stéréo bornée avec purge à la pause/reprise. Le producteur
-ne bloque pas ; un manque de données produit du silence. Le rééchantillonnage
+ne bloque pas ; un manque de données produit du silence. Quand le téléphone
+coupe le son, les deux s'allongent un peu, jusqu'au jeu suivant (`adapt()` dans
+`audio_pipeline.c`). Le rééchantillonnage
 (sinc ou linéaire) reste celui de RavenEmu. Le pilote GLES2 conserve une texture entre
 images et utilise `glTexSubImage2D` pour les nouvelles images de même taille,
 avec les shaders opaques de base adaptés. Aspect, orientation, nearest et

@@ -36,7 +36,7 @@ Cette page décrit l'application Android native, sans date de livraison promise.
 ## Travaux restants
 
 - Câble link sans fil entre deux téléphones, compatible avec la version PC.
-- Nintendo DS : disposition des écrans, langue et micro.
+- Nintendo DS : micro et fermeture de la console.
 - Nintendo 64 : vitesse sur téléphone, Transfer Pak, micro et disques du 64DD.
 - Import des états instantanés de la bêta, sur décision du propriétaire.
 - Étendre la matrice de résultats reproductibles et traiter les défauts observés.

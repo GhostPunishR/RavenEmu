@@ -26,8 +26,23 @@ public final class ConsoleSettings {
             "A + Droite : vert et bleu", "B + Droite : négatif",
     };
 
+    /** Where the Nintendo DS's two screens go in the picture, in RavenCore's order. */
+    public static final int NDS_TOP_BOTTOM = 0;
+    public static final int NDS_LEFT_RIGHT = 1;
+    public static final int NDS_BOTTOM_TOP = 2;
+    public static final int NDS_TOP_ONLY = 3;
+    public static final int NDS_BOTTOM_ONLY = 4;
+    public static final String[] NDS_LAYOUTS = {
+            "Haut, puis bas (défaut)", "Côte à côte", "Bas, puis haut", "Écran du haut seul", "Écran du bas seul",
+    };
+
+    /** The Nintendo DS's own language, which its games in several languages follow. */
+    public static final String[] NDS_LANGUAGES = {
+            "Français (défaut)", "Anglais", "Allemand", "Italien", "Espagnol", "Japonais",
+    };
+
     public static final ConsoleSettings DEFAULTS = new ConsoleSettings(false, 0, false, BIOS_RAVENCORE,
-            CONTROLLER_PAK);
+            CONTROLLER_PAK, NDS_TOP_BOTTOM, 0);
 
     /** Game Boy games run on the Game Boy Color, which colors them. */
     public final boolean gbInColor;
@@ -39,33 +54,46 @@ public final class ConsoleSettings {
     public final int gbaBios;
     /** CONTROLLER_PAK, RUMBLE_PAK or NO_ACCESSORY. */
     public final int n64Accessory;
+    /** An index in NDS_LAYOUTS, and one in NDS_LANGUAGES. */
+    public final int ndsLayout, ndsLanguage;
 
-    public ConsoleSettings(boolean gbInColor, int gbColors, boolean gbcOnGba, int gbaBios, int n64Accessory) {
+    private ConsoleSettings(boolean gbInColor, int gbColors, boolean gbcOnGba, int gbaBios, int n64Accessory,
+                            int ndsLayout, int ndsLanguage) {
         this.gbInColor = gbInColor;
         this.gbColors = clamp(gbColors, 0, GB_COLORS.length - 1);
         this.gbcOnGba = gbcOnGba;
         this.gbaBios = clamp(gbaBios, BIOS_RAVENCORE, BIOS_REAL_SKIP_INTRO);
         this.n64Accessory = clamp(n64Accessory, CONTROLLER_PAK, NO_ACCESSORY);
+        this.ndsLayout = clamp(ndsLayout, 0, NDS_LAYOUTS.length - 1);
+        this.ndsLanguage = clamp(ndsLanguage, 0, NDS_LANGUAGES.length - 1);
     }
 
     public ConsoleSettings withGbInColor(boolean value) {
-        return new ConsoleSettings(value, gbColors, gbcOnGba, gbaBios, n64Accessory);
+        return new ConsoleSettings(value, gbColors, gbcOnGba, gbaBios, n64Accessory, ndsLayout, ndsLanguage);
     }
 
     public ConsoleSettings withGbColors(int value) {
-        return new ConsoleSettings(gbInColor, value, gbcOnGba, gbaBios, n64Accessory);
+        return new ConsoleSettings(gbInColor, value, gbcOnGba, gbaBios, n64Accessory, ndsLayout, ndsLanguage);
     }
 
     public ConsoleSettings withGbcOnGba(boolean value) {
-        return new ConsoleSettings(gbInColor, gbColors, value, gbaBios, n64Accessory);
+        return new ConsoleSettings(gbInColor, gbColors, value, gbaBios, n64Accessory, ndsLayout, ndsLanguage);
     }
 
     public ConsoleSettings withGbaBios(int value) {
-        return new ConsoleSettings(gbInColor, gbColors, gbcOnGba, value, n64Accessory);
+        return new ConsoleSettings(gbInColor, gbColors, gbcOnGba, value, n64Accessory, ndsLayout, ndsLanguage);
     }
 
     public ConsoleSettings withN64Accessory(int value) {
-        return new ConsoleSettings(gbInColor, gbColors, gbcOnGba, gbaBios, value);
+        return new ConsoleSettings(gbInColor, gbColors, gbcOnGba, gbaBios, value, ndsLayout, ndsLanguage);
+    }
+
+    public ConsoleSettings withNdsLayout(int value) {
+        return new ConsoleSettings(gbInColor, gbColors, gbcOnGba, gbaBios, n64Accessory, value, ndsLanguage);
+    }
+
+    public ConsoleSettings withNdsLanguage(int value) {
+        return new ConsoleSettings(gbInColor, gbColors, gbcOnGba, gbaBios, n64Accessory, ndsLayout, value);
     }
 
     /** The RavenCore Libretro core that runs a game of this console: "gbc",
@@ -103,7 +131,8 @@ public final class ConsoleSettings {
                 .getAll();
         return new ConsoleSettings(bool(values, "console.gb_in_color"), integer(values, "console.gb_colors"),
                 bool(values, "console.gbc_on_gba"), integer(values, "console.gba_bios"),
-                integer(values, "console.n64_accessory"));
+                integer(values, "console.n64_accessory"), integer(values, "console.nds_layout"),
+                integer(values, "console.nds_language"));
     }
 
     public void save(Context context) {
@@ -111,6 +140,7 @@ public final class ConsoleSettings {
                 .putBoolean("console.gb_in_color", gbInColor).putInt("console.gb_colors", gbColors)
                 .putBoolean("console.gbc_on_gba", gbcOnGba).putInt("console.gba_bios", gbaBios)
                 .putInt("console.n64_accessory", n64Accessory)
+                .putInt("console.nds_layout", ndsLayout).putInt("console.nds_language", ndsLanguage)
                 .apply();
     }
 

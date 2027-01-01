@@ -423,18 +423,23 @@ Java_com_ravenemu_app_bridge_NativeBridge_setTouch(
     else raven_input_release_touch(&input);
 }
 
-/* The `due` frames of the normal speed, and more in fast forward. Returns how
- * many ran. */
+/* One more frame in this draw: fast forward catches up in its own way. */
+static int another_frame(unsigned due, unsigned done, uint64_t spent_ns) {
+    if (!fast_forward) return raven_frame_pacer_more(&frame_pacer, due, done, spent_ns);
+    return done < due || raven_fast_forward_more(due, done, spent_ns, frame_pacer.core_fps);
+}
+
+/* The `due` frames of the normal speed, as far as the phone keeps up, and more
+ * in fast forward. Returns how many ran. */
 static unsigned run_frames(unsigned due) {
     const uint64_t draw_started = monotonic_ns();
     unsigned done = 0;
-    while (done < due || (fast_forward && raven_fast_forward_more(due, done, monotonic_ns() - draw_started,
-                                                                 frame_pacer.core_fps))) {
+    while (another_frame(due, done, monotonic_ns() - draw_started)) {
         raven_input_begin_frame(&input);
         const uint64_t started = monotonic_ns();
         if (!raven_frontend_run_frame(session)) {
             raven_frame_pacer_reset(&frame_pacer);
-            break;
+            return done;
         }
         if (raven_frontend_replayed_frames(session))
             lower_preemption_if_slow(monotonic_ns() - started);
@@ -442,6 +447,7 @@ static unsigned run_frames(unsigned due) {
         raven_bridge_achievements_frame();
         ++done;
     }
+    raven_frame_pacer_ran(&frame_pacer, fast_forward ? done : due, done, monotonic_ns() - draw_started);
     return done;
 }
 

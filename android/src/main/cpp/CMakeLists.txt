@@ -37,7 +37,7 @@ add_library(raven_android SHARED
     media/state_thumbnail.c
     media/state_progress.c)
 target_compile_features(raven_android PRIVATE c_std_11)
-target_link_libraries(raven_android PRIVATE raven_frontend raven_achievements GLESv2 aaudio android log m)
+target_link_libraries(raven_android PRIVATE raven_frontend raven_achievements GLESv2 aaudio android log m ${CMAKE_DL_LIBS})
 target_include_directories(raven_android PRIVATE
     "${CMAKE_CURRENT_LIST_DIR}/hardware/audio"
     "${CMAKE_CURRENT_LIST_DIR}/hardware/audio/aaudio"
