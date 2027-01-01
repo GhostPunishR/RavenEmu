@@ -27,7 +27,7 @@ Dans **Paramètres** :
 - **Vidéo** : couleurs des jeux Game Boy (vert de la console ou gris de la Pocket), correction des couleurs LCD, luminosité, contraste et rendu de l'image ;
 - **Interface** : thème RavenEmu ou NVIDIA, retour haptique, taille, espacement et style des commandes, skin Delta ;
 - **Console** : jeux Game Boy en couleurs, GBC d'une Game Boy Advance, BIOS GBA facultatif ;
-- **Général** : pause automatique et latence.
+- **Général** : pause automatique, notifications et latence.
 
 Les profils DMG et Pocket s'appliquent uniquement aux jeux monochromes. Voir [Affichage et audio](https://github.com/GhostPunishR/RavenEmu/blob/main/wiki/Affichage-et-audio.md) et [Commandes](https://github.com/GhostPunishR/RavenEmu/blob/main/wiki/Commandes.md).
 

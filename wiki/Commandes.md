@@ -89,6 +89,15 @@ Le retour arrière de la bêta n'est pas repris dans l'application native, au ch
 
 ## Pause
 
-La pause automatique est fixe : le jeu et le son sont suspendus en arrière-plan et pendant l'ouverture du panneau de jeu. Elle n'est pas désactivable dans les paramètres.
+La pause automatique est fixe : le jeu et le son sont suspendus en arrière-plan et pendant l'ouverture du panneau de jeu. Elle n'est pas désactivable dans les paramètres. Abaisser le volet des notifications met aussi le jeu en pause.
+
+## Notifications du téléphone
+
+**Paramètres → Général → Notifications** propose **Ne pas déranger pendant le jeu** (après la version 1.3.0), désactivé par défaut. Tant que le jeu est à l'écran, le téléphone passe en mode « Ne pas déranger », puis redevient comme avant.
+
+1. Activez le réglage : la page d'Android s'ouvre.
+2. Autorisez-y RavenEmu, puis revenez dans l'application.
+
+Les exceptions de ce mode (alarmes, appels autorisés) et l'affichage des bannières se choisissent dans les réglages d'Android. Si votre mode coupe aussi les sons multimédias, RavenEmu ne l'active pas, car le jeu serait muet.
 
 Source : [réglages](https://github.com/GhostPunishR/RavenEmu/blob/main/android/src/main/java/com/ravenemu/app/ui/settings/PlaybackSettingsActivity.java).

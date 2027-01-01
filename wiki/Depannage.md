@@ -46,6 +46,10 @@ Après la version 1.3.0, quelques coupures au début d'une partie peuvent s'arr�
 
 Pour un défaut reproductible, indiquez s'il survient au lancement, après un état ou pendant toute la partie. Le menu du jeu permet d'exporter le diagnostic audio. Voir [Affichage et audio](https://github.com/GhostPunishR/RavenEmu/blob/main/wiki/Affichage-et-audio.md).
 
+## Une notification gêne le jeu
+
+Activez **Ne pas déranger pendant le jeu** dans **Paramètres → Général → Notifications** : voir [Commandes](https://github.com/GhostPunishR/RavenEmu/blob/main/wiki/Commandes.md). Si des bannières s'affichent encore, masquez-les dans les réglages « Ne pas déranger » d'Android.
+
 ## Progression absente ou état refusé
 
 Une sauvegarde normale du jeu et un état instantané sont distincts. Vérifiez que vous avez réimporté la **même ROM exacte**, pas une autre édition. Un état peut ne plus fonctionner après une évolution du moteur ou un reclassement GB vers GBC.

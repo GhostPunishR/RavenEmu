@@ -40,6 +40,7 @@ public final class PlaybackSettingsActivity extends Activity implements RavenThe
     /** Each category lists its sub-pages; "category/sub-page" goes back to its category. */
     public static final String GENERAL_EMULATION = "general/emulation";
     public static final String GENERAL_LATENCY = "general/latency";
+    public static final String GENERAL_NOTIFICATIONS = "general/notifications";
     public static final String AUDIO_SOUND = "audio/sound";
     public static final String AUDIO_QUALITY = "audio/quality";
     public static final String VIDEO_COLORS = "video/colors";
@@ -58,12 +59,13 @@ public final class PlaybackSettingsActivity extends Activity implements RavenThe
     private static final String[] PAGES = {HOME, AUDIO, VIDEO, CONSOLE, INTERFACE, GENERAL, ABOUT,
             GENERAL_EMULATION, GENERAL_LATENCY, AUDIO_SOUND, AUDIO_QUALITY, VIDEO_COLORS, VIDEO_RENDERING,
             VIDEO_PICTURE, CONSOLE_GB, CONSOLE_GBA, INTERFACE_CONTROLS, INTERFACE_CARTRIDGE, INTERFACE_SKINS, RETRO,
-            INTERFACE_THEME, CLOUD, VIDEO_SHADERS, VIDEO_SHADER_PARAMETERS, CONSOLE_N64, CONSOLE_NDS};
+            INTERFACE_THEME, CLOUD, VIDEO_SHADERS, VIDEO_SHADER_PARAMETERS, CONSOLE_N64, CONSOLE_NDS,
+            GENERAL_NOTIFICATIONS};
     private static final String[] TITLES = {"Paramètres", "Audio", "Vidéo", "Console", "Interface",
             "Général", "À propos", "Émulation", "Latence", "Son du jeu", "Qualité du son", "Couleurs",
             "Rendu", "Taille et réglages", "Game Boy et GBC", "Game Boy Advance", "Commandes tactiles",
             "Cartouche", "Skin Delta", "RetroAchievements", "Thème", "Sauvegardes cloud", "Shaders",
-            "Paramètres du shader", "Nintendo 64", "Nintendo DS"};
+            "Paramètres du shader", "Nintendo 64", "Nintendo DS", "Notifications"};
     static final int PICK_BIOS = 1;
     static final int PICK_SKIN = 2;
     static final int PICK_SHADER_ZIP = 3;
@@ -179,6 +181,7 @@ public final class PlaybackSettingsActivity extends Activity implements RavenThe
             case ABOUT: about.aboutPage(); break;
             case GENERAL_EMULATION: general.generalEmulationPage(); break;
             case GENERAL_LATENCY: general.generalLatencyPage(); break;
+            case GENERAL_NOTIFICATIONS: general.generalNotificationsPage(); break;
             case AUDIO_SOUND: audio.audioSoundPage(); break;
             case AUDIO_QUALITY: audio.audioQualityPage(); break;
             case VIDEO_COLORS: video.videoColorsPage(); break;
@@ -210,11 +213,11 @@ public final class PlaybackSettingsActivity extends Activity implements RavenThe
     /** The beta's categories, in its order. */
     private void homePage() {
         widgets.category("RetroAchievements", "Compte, succès et progression", RETRO, RavenIcon.Glyph.TROPHY);
-        widgets.category("Général", "Pause automatique et latence", GENERAL, RavenIcon.Glyph.SLIDERS);
+        widgets.category("Général", "Pause automatique, notifications et latence", GENERAL, RavenIcon.Glyph.SLIDERS);
         widgets.category("Audio", "Son du jeu, volume et qualité", AUDIO, RavenIcon.Glyph.SPEAKER);
         widgets.category("Vidéo", "Couleurs, rendu, taille, luminosité et contraste", VIDEO, RavenIcon.Glyph.MONITOR);
         // The beta drew Console with About's icon; the owner wanted its own: a handheld.
-        widgets.category("Console", "Jeux Game Boy en couleurs, GBC d'une GBA, BIOS GBA, manette N64", CONSOLE, RavenIcon.Glyph.GB);
+        widgets.category("Console", "Jeux Game Boy en couleurs, GBC d'une GBA, BIOS GBA, écrans DS, manette N64", CONSOLE, RavenIcon.Glyph.GB);
         // The beta says "Vibrations, capteurs, commandes, retour arrière, style et
         // Skin Delta": the owner left rewind out of the native player, and the
         // Delta skins wait for their port, so neither is announced.
@@ -237,6 +240,12 @@ public final class PlaybackSettingsActivity extends Activity implements RavenThe
     }
 
     @Override public void onBackPressed() { navigateBack(); }
+
+    /** Back from Android's own settings: the access may have been given there. */
+    @Override protected void onRestart() {
+        super.onRestart();
+        if (GENERAL_NOTIFICATIONS.equals(page)) showPage(page);
+    }
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);

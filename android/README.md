@@ -234,8 +234,8 @@ de cartouche (type de sauvegarde, RTC) restent à porter.
 ## Paramètres en sous-pages
 
 À la demande du propriétaire, chaque catégorie des **Paramètres** liste ses
-sous-pages au lieu de tout empiler : **Général** (Émulation, Latence),
-**Audio** (Son du jeu, Qualité du son), **Vidéo** (Couleurs, Rendu, Taille et
+sous-pages au lieu de tout empiler : **Général** (Émulation, Notifications,
+Latence), **Audio** (Son du jeu, Qualité du son), **Vidéo** (Couleurs, Rendu, Taille et
 réglages, et « Rétablir l'affichage d'origine » pour les trois), **Console**
 (Game Boy et GBC, Game Boy Advance) et **Interface** (Commandes tactiles,
 Cartouche). Le retour, par la barre ou par Android, remonte d'un niveau ; la

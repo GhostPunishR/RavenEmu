@@ -2310,6 +2310,34 @@ Reste à faire sur téléphone : écoute du son, surtout en GBA et en DS sur un
 appareil qui le coupait, et confort de chaque disposition en portrait et en
 paysage.
 
+## Notifications du téléphone, lot O-3
+
+Demande du propriétaire (1er janvier 2027) : les notifications du téléphone
+gênaient le jeu. L'effet exact (son, image ou pause) n'a pas été relevé, et
+rien n'est encore vérifié sur téléphone. L'architecture ne change pas.
+
+- **« Ne pas déranger » pendant le jeu** (`DoNotDisturb`, **Paramètres →
+  Général → Notifications**), désactivé par défaut : actif de `onResume` à
+  `onPause` du lecteur. Il demande l'accès spécial d'Android
+  (`ACCESS_NOTIFICATION_POLICY`), que seul le joueur peut donner.
+  - Un mode déjà actif n'est pas touché, et les exceptions du joueur restent
+    les siennes.
+  - Si ce mode coupe les sons multimédias (possible depuis Android 9), il n'est
+    pas activé, car le jeu serait muet ; la page le dit.
+  - À partir d'Android 15, l'appel ne fait qu'activer ou couper la règle propre
+    à RavenEmu. Avant, il change l'état du téléphone : un changement fait par
+    le joueur pendant la partie est gardé.
+  - Après un plantage, l'ouverture de la bibliothèque rend le téléphone.
+- **Priorité** : le fil d'émulation, et les fils que les cœurs créent depuis
+  lui, passent à `THREAD_PRIORITY_URGENT_DISPLAY`. Le travail des autres
+  applications à l'arrivée d'une notification ne doit plus le retarder.
+- **`android:appCategory="game"`** : le mode jeu du téléphone, s'il en a un,
+  peut reconnaître RavenEmu.
+- **Pause** : abaisser le volet des notifications met toujours le jeu en
+  pause, comme avant.
+- Tests : `DoNotDisturbTest`, `PlayerNotificationsTest` et
+  `NotificationSettingsPageTest`.
+
 ## Rotation du lecteur Android et session en mémoire
 
 Les constats antérieurs sur la recréation à chaque rotation décrivent
