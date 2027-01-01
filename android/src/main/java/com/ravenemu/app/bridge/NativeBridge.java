@@ -60,10 +60,16 @@ public final class NativeBridge {
     /** GL thread: one core frame every n display refreshes when the display
      * divides the core rate (the sound follows), otherwise native monotonic
      * pacing at the core's FPS; bounded catch-up. Also reopens a lost audio
-     * device. Returns the number of core frames actually executed (0..3). */
+     * device. Returns the number of core frames actually executed: 0 to 3, up to
+     * four times as many in fast forward. */
     public static native int drawFrame(int surfaceWidth, int surfaceHeight, boolean allowAdvance);
     /** GL thread: the display's refresh rate, on start and whenever it changes. */
     public static native void setDisplayRate(float hertz);
+    /** GL thread: the game alone runs up to four times faster, as far as the
+     * phone can, its sound played in pieces at their own pitch and without
+     * preemptive frames. Off for each game that opens; ignored without one and
+     * for linked games. */
+    public static native void setFastForward(boolean enabled);
     /** GL thread: preemptive frames, 0 (off) to 3; the player lowers them for a
      * game the phone cannot replay in time, and says so through takeMessage. */
     public static native void setPreemptiveFrames(int frames);
@@ -122,6 +128,9 @@ public final class NativeBridge {
     public static native byte[] saveState();
     /** GL thread: bounded width/height/ARGB copy, or null without a fresh frame. */
     public static native int[] capturePreview();
+    /** GL thread: the whole picture shown, as the game drew it: width, height,
+     * then its opaque ARGB pixels; null before the first one. */
+    public static native int[] capturePicture();
     public static native boolean restoreState(byte[] state);
     public static native void setAudioEnabled(boolean enabled);
     public static native void closeRom();

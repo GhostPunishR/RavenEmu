@@ -118,6 +118,8 @@ conclure à une parité avec la bêta.
   points; the picture is drawn by `hardware/video/gles2/gles2_renderer.c`.
 - `src/main/cpp/hardware/input/input_driver.c`: held/pending input masks and
   one stable joypad snapshot per emulated frame.
+- `src/main/cpp/media/game_picture.c`: the core's frame in any pixel format, or
+  half of a linked one's, as the RGBA picture drawn and captured.
 - `src/main/cpp/media/state_thumbnail.c`: bounded RGBA-to-ARGB frame copy for
   state thumbnails, with nearest-neighbor downscaling and preserved aspect ratio.
 - The C bridge gates emulated frames and native audio together during pause;
@@ -353,8 +355,16 @@ glisser chaque commande ; **Terminé** garde la disposition, **Rétablir** remet
 les places d'origine. Le portrait et le paysage ont chacun la leur
 (`ControlLayout`), chaque commande reste entière dans la zone de jeu (image
 comprise, en portrait comme en paysage). La réinitialisation des commandes
-remet aussi les places. Le retour arrière et l'avance rapide ne sont pas portés,
-au choix du propriétaire.
+remet aussi les places. Le retour arrière de la bêta n'est pas porté, au choix
+du propriétaire.
+
+**Avance rapide** (`PlayerSpeed`, `frontend/src/fast_forward.c`) : le **»** de la
+barre, l'interrupteur du menu du jeu ou le clic du stick droit d'une manette
+font passer jusqu'à quatre images de la console par image dessinée, selon ce que
+le téléphone peut calculer ; le son garde sa hauteur. **Capture d'écran**
+(`PlayerScreenshots`, `platform/PictureGallery`) range l'image du jeu dans
+Images/RavenEmu. **Paramètres → Vidéo → Taille et réglages → Compteur d'images
+par seconde** montre la vitesse réelle du jeu.
 
 **Paramètres → Interface → Skin Delta** importe un fichier `.deltaskin`
 (vérifié comme dans la bêta, stocké en privé), le choisit pour sa console ou le
@@ -594,7 +604,7 @@ This is an integration prototype, not a release candidate.
 - `src/main/cpp/hardware/audio/` : conversion PCM et pilote AAudio.
 - `src/main/cpp/hardware/video/gles2/` : pilote graphique GLES2.
 - `src/main/cpp/hardware/input/` : commandes natives.
-- `src/main/cpp/media/` : captures d'états.
+- `src/main/cpp/media/` : image du jeu et miniatures d'états.
 - `../../tests/hardware/` : tests hôtes des adaptateurs.
 - `../../legal/attributions/` : provenance des sources adaptées.
 

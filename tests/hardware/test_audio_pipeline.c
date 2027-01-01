@@ -417,6 +417,67 @@ static int a_late_game_keeps_its_sound(void) {
     return 1;
 }
 
+/* Fast forward: a 440 Hz note from a core giving `frames` of 800 samples in a
+ * row every `real_ms`, then the normal speed again. */
+static int fast_forward_scenario(int frames, int real_ms, int reserve, int resampler) {
+    int16_t samples[800 * 2], out[192 * 2];
+    int64_t position = 0;
+    int cuts = 0, full = 0, jump = 0, before = 0, rises = 0, heard = 0;
+    defaults();
+    raven_audio_set_rate_control(RAVEN_AUDIO_RATE_CONTROL);
+    raven_audio_set_resampler(resampler);
+    raven_audio_set_reserve(reserve);
+    CHECK(raven_audio_open(48000));
+    for (int ms = 4; ms < 12000; ms += 4) {
+        /* One second as usual, eight fast, and the usual again. */
+        const int fast = ms > 1000 && ms <= 9000;
+        raven_audio_set_fast_forward(fast);
+        if (fast ? ms % real_ms == 0 : ms * 60 / 1000 != (ms - 4) * 60 / 1000) {
+            for (int frame = 0; frame < (fast ? frames : 1); ++frame) {
+                for (int i = 0; i < 800; ++i, ++position) {
+                    const double value = 10000.0 * sin(2.0 * 3.14159265358979323846 * 440.0 * (double)position / 48000.0);
+                    samples[i * 2] = samples[i * 2 + 1] = (int16_t)lrint(value);
+                }
+                raven_audio_write(samples, 800);
+            }
+        }
+        uint32_t queued = 0, limit = 0;
+        raven_aaudio_fill(&queued, &limit);
+        consume(out, 192);
+        if (ms > 1200) {
+            if (queued < 192) ++cuts;
+            if (queued >= limit) ++full;
+            for (int i = 0; i < 192; ++i) {
+                const int previous = i ? out[i * 2 - 2] : before, step = abs(out[i * 2] - previous);
+                if (step > jump) jump = step;
+                if (ms <= 9000) { ++heard; rises += previous < 0 && out[i * 2] >= 0; }
+            }
+        }
+        before = out[191 * 2];
+    }
+    raven_audio_set_fast_forward(0);
+    const double hz = rises * 48000.0 / heard;
+    if (cuts || full || jump >= 700 || fabs(hz - 440.0) > 4.0)
+        fprintf(stderr, "fast forward %d frames every %d ms: %d cuts, %d full, jump %d, %.1f Hz\n",
+                frames, real_ms, cuts, full, jump, hz);
+    /* The note's own steps reach 576: lost samples, or a join out of tune, would show above them. */
+    return !cuts && !full && jump < 700 && fabs(hz - 440.0) <= 4.0;
+}
+
+static int fast_forward_plays_pieces_at_their_pitch(void) {
+    CHECK(fast_forward_scenario(4, 16, 0, RAVEN_AUDIO_RESAMPLER_LINEAR));
+    CHECK(fast_forward_scenario(4, 16, 0, RAVEN_AUDIO_RESAMPLER_SINC));
+    CHECK(fast_forward_scenario(2, 16, 0, RAVEN_AUDIO_RESAMPLER_LINEAR));
+    CHECK(fast_forward_scenario(8, 20, 0, RAVEN_AUDIO_RESAMPLER_LINEAR));
+    /* A Nintendo 64 game, its picture every other refresh and its reserve. */
+    CHECK(fast_forward_scenario(3, 32, 80, RAVEN_AUDIO_RESAMPLER_SINC));
+    CHECK(fast_forward_scenario(12, 48, 80, RAVEN_AUDIO_RESAMPLER_LINEAR));
+    /* One too heavy for it, at its speed or a little late: as without. */
+    CHECK(fast_forward_scenario(1, 16, 80, RAVEN_AUDIO_RESAMPLER_SINC));
+    CHECK(fast_forward_scenario(1, 20, 80, RAVEN_AUDIO_RESAMPLER_LINEAR));
+    return 1;
+}
+
 static int the_display_speed_reaches_the_resampler(void) {
     defaults(); CHECK(raven_audio_open(48000));
     // Locked on a 60 Hz screen, a GBA game runs 0.46 % fast: its 48000 core
@@ -585,13 +646,14 @@ int main(void) {
         a_reserve_rides_over_uneven_frames() &&
         the_stretch_starts_before_the_queue_runs_dry() &&
         a_late_game_keeps_its_sound() &&
+        fast_forward_plays_pieces_at_their_pitch() &&
         the_display_speed_reaches_the_resampler() &&
         a_lost_device_is_reopened_with_its_pause_state() &&
         the_sinc_keeps_the_cadence_the_level_and_the_gain() &&
         the_start_fade_rises_from_the_first_sound();
     raven_audio_close();
     if (!okay) return 1;
-    puts("AAudio subset: 16 scenarios passed (negotiation, resampling, pause, bounds, output settings, SPSC, "
-         "rate control, reserve, uneven frames, late game, display speed, device loss, sinc, start fade)");
+    puts("AAudio subset: 17 scenarios passed (negotiation, resampling, pause, bounds, output settings, SPSC, "
+         "rate control, reserve, uneven frames, late game, fast forward, display speed, device loss, sinc, start fade)");
     return 0;
 }

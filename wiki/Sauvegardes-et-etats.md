@@ -114,6 +114,6 @@ Lorsqu'un ancien jeu GB est reclassé comme GBC d'après son en-tête, sa sauveg
 
 ## Précautions
 
-La capture d'écran de la bêta n'est pas encore dans l'application native. Les états de la bêta ne s'importent pas ; ses sauvegardes de cartouche, si. Avant de désinstaller, vérifiez vos exports et gardez-les hors du stockage privé de RavenEmu. Ne publiez pas vos sauvegardes personnelles dans une issue.
+Les états de la bêta ne s'importent pas ; ses sauvegardes de cartouche, si. Avant de désinstaller, vérifiez vos exports et gardez-les hors du stockage privé de RavenEmu. Ne publiez pas vos sauvegardes personnelles dans une issue.
 
 Sources : [transfert de sauvegardes](https://github.com/GhostPunishR/RavenEmu/blob/main/android/src/main/java/com/ravenemu/app/data/saves/SaveTransfer.java) et [gestion des emplacements](https://github.com/GhostPunishR/RavenEmu/blob/main/android/src/main/java/com/ravenemu/app/data/saves/StateSlotRepository.java).

@@ -17,7 +17,7 @@ FetchContent_Declare(ravencore
 FetchContent_MakeAvailable(ravencore)
 
 add_library(raven_frontend STATIC src/libretro_host.c src/core_options.c src/preemptive_frames.c
-    src/frame_clock.c src/frame_pacer.c)
+    src/frame_clock.c src/frame_pacer.c src/fast_forward.c)
 target_compile_features(raven_frontend PUBLIC c_std_11)
 # RavenCore's own version, for the User-Agent RetroAchievements asks clients to send.
 get_directory_property(RAVEN_CORE_VERSION DIRECTORY "${ravencore_SOURCE_DIR}" DEFINITION PROJECT_VERSION)
@@ -61,6 +61,12 @@ if(RAVEN_FRONTEND_TESTS AND NOT ANDROID)
         target_compile_options(raven_frame_pacer_test PRIVATE -Wall -Wextra -Wpedantic)
     endif()
     add_test(NAME raven_frame_pacer COMMAND raven_frame_pacer_test)
+    add_executable(raven_fast_forward_test tests/test_fast_forward.c)
+    target_link_libraries(raven_fast_forward_test PRIVATE raven_frontend)
+    if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+        target_compile_options(raven_fast_forward_test PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+    add_test(NAME raven_fast_forward COMMAND raven_fast_forward_test)
     # Host-only hardware tests are maintained outside of the frontend library.
     add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../tests/hardware"
                      "${CMAKE_CURRENT_BINARY_DIR}/hardware-tests")

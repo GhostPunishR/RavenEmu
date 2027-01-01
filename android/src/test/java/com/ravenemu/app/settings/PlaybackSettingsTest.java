@@ -62,6 +62,20 @@ public final class PlaybackSettingsTest {
         assertTrue(image.lcdCorrectionGba);
     }
 
+    @Test public void theFrameCounterPersistsAndNoOtherChangeTurnsItOff() {
+        assertFalse(PlaybackSettings.load(context).frameCounter);
+        PlaybackSettings.DEFAULTS.withFrameCounter(true).save(context);
+        PlaybackSettings saved = PlaybackSettings.load(context);
+        assertTrue(saved.frameCounter);
+        assertTrue(saved.withAudio(false, 10).withPicture(true, 1, 90)
+                .withImage(PlaybackSettings.PALETTE_GRAY, true, true, PlaybackSettings.BLENDING_MIX)
+                .withEffect(PlaybackSettings.EFFECT_LCD).withResampler(PlaybackSettings.RESAMPLER_LINEAR).frameCounter);
+        assertEquals(PlaybackSettings.EFFECT_LCD,
+                saved.withEffect(PlaybackSettings.EFFECT_LCD).withFrameCounter(false).screenEffect);
+        preferences.edit().putString("video.frame_counter", "true").commit();
+        assertFalse(PlaybackSettings.load(context).frameCounter);
+    }
+
     @Test public void unknownOrMalformedImageOptionsFallBackToTheirDefaults() {
         preferences.edit().putString("video.gb_palette", "sepia").putString("video.frame_blending", "blur")
                 .putString("video.lcd_gbc", "true").putBoolean("video.lcd_gba", true).commit();

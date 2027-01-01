@@ -1,10 +1,12 @@
 #include <jni.h>
 #include <android/log.h>
 #include <libretro.h>
+#include <ravenemu/fast_forward.h>
 #include <ravenemu/frontend.h>
 #include <ravenemu/frame_pacer.h>
 #include "audio_pipeline.h"
 #include "bridge_internal.h"
+#include "game_picture.h"
 #include "gles2_renderer.h"
 #include "input_driver.h"
 #include "sensor_driver.h"
@@ -19,7 +21,6 @@
 
 #define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, "RavenNative", __VA_ARGS__)
 #define MAX_ROM_BYTES (64u * 1024u * 1024u)
-#define MAX_FRAME_SIZE (2048u * 2048u)
 #define MAX_CORE_OPTIONS 64u
 #define MAX_PREEMPT_STATE_BYTES (2u * 1024u * 1024u)
 /* One Nintendo 64 field in three or so draws the picture and takes several
@@ -30,11 +31,7 @@ static raven_frontend *session;
 static raven_input input = RAVEN_INPUT_INITIALIZER;
 /* Owned by the GL/emulation thread; Java combines the reasons to pause. */
 static int playback_paused = 1;
-static uint8_t *rgba_pixels;
-static size_t rgba_capacity;
-static int image_width, image_height;
-static int image_dirty, image_ready;
-static int preview_valid;
+static raven_game_picture picture;
 /* Locked on the display when it divides the core rate, else the console clock. */
 static raven_frame_pacer frame_pacer;
 /* The display's refresh rate, as Android reports it; kept across games. */
@@ -45,18 +42,14 @@ static uint16_t rumble_strength[2];
  * lowers when the phone cannot replay that many in time. */
 static unsigned preempt_wanted, preempt_cap = RAVEN_FRONTEND_PREEMPT_MAX;
 static raven_replay_guard replay_guard;
+/* As the player asks; never for linked games, nor kept for the next one. */
+static int fast_forward;
 /* Linked games: the player shown, heard by the touch controls and the
  * controller, and given the phone's motor and sensors (0 or 1). GL thread. */
 static unsigned link_focus;
 /* A message from the player itself, shown like the core's. */
 static char player_message[RAVEN_FRONTEND_MESSAGE_MAX];
 static int player_message_pending;
-static uint8_t stretch5(uint32_t value) {
-    return (uint8_t)((value << 3u) | (value >> 2u));
-}
-static uint8_t stretch6(uint32_t value) {
-    return (uint8_t)((value << 2u) | (value >> 4u));
-}
 
 /* The port of the player the phone plays: the only one, or the shown one. */
 static unsigned focus_port(void) {
@@ -73,55 +66,7 @@ static double shown_aspect_ratio(void) {
 
 static void on_video(const raven_video_frame *frame, void *userdata) {
     (void)userdata;
-    if (!frame || !frame->pixels) return;  /* Libretro frame duplication. */
-    unsigned w = frame->width, h = frame->height;
-    /* Linked games come side by side: only the shown player's half. */
-    unsigned first = 0;
-    if (session && raven_frontend_players(session) == 2) {
-        w /= 2;
-        first = link_focus ? w : 0;
-    }
-    if (!w || !h || (size_t)w * h > MAX_FRAME_SIZE) return;
-    const size_t required = (size_t)w * h * 4;
-    if (required > rgba_capacity) {
-        uint8_t *expanded = (uint8_t *)realloc(rgba_pixels, required);
-        if (!expanded) return;
-        rgba_pixels = expanded;
-        rgba_capacity = required;
-    }
-    const unsigned bytes_per_pixel = frame->pixel_format == RETRO_PIXEL_FORMAT_XRGB8888 ? 4 : 2;
-    if (frame->pitch < (size_t)(first + w) * bytes_per_pixel) return;
-    for (unsigned y = 0; y < h; ++y) {
-        const uint8_t *line = (const uint8_t *)frame->pixels + y * frame->pitch + (size_t)first * bytes_per_pixel;
-        for (unsigned x = 0; x < w; ++x) {
-            uint8_t r, g, b;
-            if (frame->pixel_format == RETRO_PIXEL_FORMAT_XRGB8888) {
-                uint32_t px;
-                memcpy(&px, line + x * 4u, 4);
-                r = (uint8_t)(px >> 16u);
-                g = (uint8_t)(px >> 8u);
-                b = (uint8_t)px;
-            } else {
-                uint16_t px;
-                memcpy(&px, line + x * 2u, 2);
-                if (frame->pixel_format == RETRO_PIXEL_FORMAT_RGB565) {
-                    r = stretch5((px >> 11u) & 31u);
-                    g = stretch6((px >> 5u) & 63u);
-                    b = stretch5(px & 31u);
-                } else {
-                    r = stretch5((px >> 10u) & 31u);
-                    g = stretch5((px >> 5u) & 31u);
-                    b = stretch5(px & 31u);
-                }
-            }
-            uint8_t *dest = rgba_pixels + ((size_t)y * w + x) * 4;
-            dest[0] = r; dest[1] = g; dest[2] = b; dest[3] = 255;
-        }
-    }
-    image_width = (int)w;
-    image_height = (int)h;
-    image_ready = image_dirty = 1;
-    preview_valid = 1;
+    raven_game_picture_take(&picture, frame, session ? raven_frontend_players(session) : 0, link_focus);
 }
 
 static void on_audio(const int16_t *samples, size_t count, void *userdata) {
@@ -164,8 +109,10 @@ static uint64_t monotonic_ns(void) {
 }
 
 static void apply_preemption(void) {
-    if (session)
-        raven_frontend_set_preemptive_frames(session, preempt_wanted < preempt_cap ? preempt_wanted : preempt_cap);
+    if (!session) return;
+    const unsigned frames = preempt_wanted < preempt_cap ? preempt_wanted : preempt_cap;
+    /* No lag to hide at four times the speed, and no time to replay frames. */
+    raven_frontend_set_preemptive_frames(session, fast_forward ? 0 : frames);
 }
 
 /* After a frame that replayed: too slow too often, one frame less for this
@@ -187,10 +134,8 @@ static void lower_preemption_if_slow(uint64_t cost_ns) {
 }
 
 static void clear_frame(void) {
-    image_ready = image_dirty = 0;
-    preview_valid = 0;
+    raven_game_picture_clear(&picture);
     raven_video_reset();
-    image_width = image_height = 0;
 }
 
 /* Core options from Java as alternating keys and values. A key the open core
@@ -241,7 +186,7 @@ Java_com_ravenemu_app_bridge_NativeBridge_initGl(
     (void)clazz;
     raven_video_init_gl();
     raven_frame_pacer_reset(&frame_pacer);
-    image_dirty = image_ready;
+    picture.dirty = picture.ready;
 }
 
 /* The path of one of RavenCore's cores in the app's native directory; 0 for
@@ -252,6 +197,12 @@ static int core_library(char *path, size_t size, const char *lib, const char *co
             !strcmp(core, "n64"))
         length = snprintf(path, size, "%s/libravenemu_%s_libretro.so", lib, core);
     return length > 0 && (size_t)length < size;
+}
+
+static void set_fast_forward(int enabled) {
+    fast_forward = enabled && session && raven_frontend_players(session) == 1;
+    raven_audio_set_fast_forward(fast_forward);
+    apply_preemption();
 }
 
 /* The core opened in the session, its callbacks set and the drivers reset
@@ -279,7 +230,7 @@ static const char *open_session(const char *library_path, const char *files) {
     raven_frontend_set_callbacks(session, &callbacks);
     preempt_cap = RAVEN_FRONTEND_PREEMPT_MAX;
     replay_guard = (raven_replay_guard){0};
-    apply_preemption();
+    set_fast_forward(0);
     return NULL;
 }
 
@@ -472,6 +423,35 @@ Java_com_ravenemu_app_bridge_NativeBridge_setTouch(
     else raven_input_release_touch(&input);
 }
 
+/* The `due` frames of the normal speed, and more in fast forward. Returns how
+ * many ran. */
+static unsigned run_frames(unsigned due) {
+    const uint64_t draw_started = monotonic_ns();
+    unsigned done = 0;
+    while (done < due || (fast_forward && raven_fast_forward_more(due, done, monotonic_ns() - draw_started,
+                                                                 frame_pacer.core_fps))) {
+        raven_input_begin_frame(&input);
+        const uint64_t started = monotonic_ns();
+        if (!raven_frontend_run_frame(session)) {
+            raven_frame_pacer_reset(&frame_pacer);
+            break;
+        }
+        if (raven_frontend_replayed_frames(session))
+            lower_preemption_if_slow(monotonic_ns() - started);
+        /* The frame run, never those replayed behind it. */
+        raven_bridge_achievements_frame();
+        ++done;
+    }
+    return done;
+}
+
+/* GL thread: fast forward, on or off; not for linked games. */
+JNIEXPORT void JNICALL
+Java_com_ravenemu_app_bridge_NativeBridge_setFastForward(JNIEnv *env, jclass clazz, jboolean enabled) {
+    (void)env; (void)clazz;
+    set_fast_forward(enabled == JNI_TRUE);
+}
+
 JNIEXPORT jint JNICALL
 Java_com_ravenemu_app_bridge_NativeBridge_drawFrame(
     JNIEnv *env, jclass clazz, jint surface_width, jint surface_height,
@@ -497,26 +477,13 @@ Java_com_ravenemu_app_bridge_NativeBridge_drawFrame(
             /* Locked on the display, the game runs at its pace: so does the sound. */
             raven_audio_set_speed(raven_frame_pacer_speed(&frame_pacer));
             if (due) raven_sensors_poll();
-            for (unsigned i = 0; i < due; ++i) {
-                raven_input_begin_frame(&input);
-                const uint64_t started = monotonic_ns();
-                if (!raven_frontend_run_frame(session)) {
-                    raven_frame_pacer_reset(&frame_pacer);
-                    break;
-                }
-                if (raven_frontend_replayed_frames(session))
-                    lower_preemption_if_slow(monotonic_ns() - started);
-                /* The frame shown, never those replayed behind it. */
-                raven_bridge_achievements_frame();
-                ++advanced;
-            }
+            advanced = run_frames(due);
         }
     }
     raven_video_set_aspect_ratio(shown_aspect_ratio());
-    raven_video_draw(image_ready ? rgba_pixels : NULL,
-        (unsigned)image_width, (unsigned)image_height, image_dirty,
-        surface_width, surface_height);
-    image_dirty = 0;
+    raven_video_draw(picture.ready ? picture.rgba : NULL, picture.width, picture.height, picture.dirty,
+                     surface_width, surface_height);
+    picture.dirty = 0;
     return (jint)advanced;
 }
 
@@ -740,7 +707,7 @@ Java_com_ravenemu_app_bridge_NativeBridge_restoreState(
     if (result) raven_bridge_achievements_progress_loaded(progress, progress_size);
     // Keep displaying the previous frame, but never attach its pixels to a
     // restored state until the core has supplied a fresh video callback.
-    preview_valid = 0;
+    picture.current = 0;
     (*env)->ReleaseByteArrayElements(env, saved, bytes, JNI_ABORT);
     return result ? JNI_TRUE : JNI_FALSE;
 }
@@ -748,15 +715,30 @@ Java_com_ravenemu_app_bridge_NativeBridge_restoreState(
 JNIEXPORT jintArray JNICALL
 Java_com_ravenemu_app_bridge_NativeBridge_capturePreview(JNIEnv *env, jclass clazz) {
     (void)clazz;
-    if (!preview_valid || !image_ready || image_width <= 0 || image_height <= 0) return NULL;
+    if (!picture.current || !picture.ready) return NULL;
     uint32_t *pixels = malloc(RAVEN_PREVIEW_CAPACITY * sizeof(*pixels));
     if (!pixels) return NULL;
-    size_t count = raven_preview_argb(rgba_pixels, rgba_capacity,
-        (unsigned)image_width, (unsigned)image_height, pixels, RAVEN_PREVIEW_CAPACITY);
+    size_t count = raven_preview_argb(picture.rgba, picture.capacity, picture.width, picture.height,
+                                      pixels, RAVEN_PREVIEW_CAPACITY);
     jintArray result = count ? (*env)->NewIntArray(env, (jsize)count) : NULL;
     if (result) (*env)->SetIntArrayRegion(env, result, 0, (jsize)count, (const jint *)pixels);
     free(pixels);
     return result;
+}
+
+JNIEXPORT jintArray JNICALL
+Java_com_ravenemu_app_bridge_NativeBridge_capturePicture(JNIEnv *env, jclass clazz) {
+    (void)clazz;
+    if (!picture.ready) return NULL;
+    const size_t count = (size_t)picture.width * picture.height;
+    jintArray result = (*env)->NewIntArray(env, (jsize)(count + 2u));
+    jint *values = result ? (*env)->GetIntArrayElements(env, result, NULL) : NULL;
+    if (!values) return NULL;
+    values[0] = (jint)picture.width;
+    values[1] = (jint)picture.height;
+    const int copied = raven_game_picture_argb(&picture, (uint32_t *)values + 2, count);
+    (*env)->ReleaseIntArrayElements(env, result, values, 0);
+    return copied ? result : NULL;
 }
 
 JNIEXPORT void JNICALL
@@ -783,7 +765,5 @@ Java_com_ravenemu_app_bridge_NativeBridge_closeRom(
     rumble_strength[0] = rumble_strength[1] = 0;
     raven_input_clear_buttons(&input);
     clear_frame();
-    free(rgba_pixels);
-    rgba_pixels = NULL;
-    rgba_capacity = 0;
+    raven_game_picture_free(&picture);
 }

@@ -24,6 +24,10 @@ void raven_audio_write(const int16_t *stereo, size_t frames);
 /* The game's speed against the console, 0.9 to 1.1, 1.0 otherwise: the
  * display lock makes it 1.0046 on a 60 Hz screen. */
 void raven_audio_set_speed(double speed);
+/* Fast forward: the game's sound comes faster than it plays. Pieces of it are
+ * joined at their own pitch, as many as keep the queue at its level, instead of
+ * losing samples here and there. Emulation owner; survives close/open. */
+void raven_audio_set_fast_forward(int enabled);
 /* 0 turns the rate control off; RAVEN_AUDIO_RATE_CONTROL by default. */
 void raven_audio_set_rate_control(double delta);
 /* Ratio correction for a queue holding `queued` of `limit` frames. */

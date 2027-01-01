@@ -214,6 +214,9 @@ public final class PlaybackSettingsActivityTest {
         assertTrue(changed.integerScale);
         assertEquals(22, changed.brightness);
         assertEquals(132, changed.contrast);
+        assertFalse(changed.frameCounter);
+        toggle(activity, "Compteur d'images par seconde").performClick();
+        assertTrue(PlaybackSettings.load(activity).frameCounter);
         // The reset sits on the Vidéo page, for every one of its sub-pages.
         activity.onBackPressed();
         text(activity, "Rétablir l'affichage d'origine").performClick();
@@ -221,6 +224,7 @@ public final class PlaybackSettingsActivityTest {
         assertFalse(restored.integerScale);
         assertEquals(0, restored.brightness);
         assertEquals(100, restored.contrast);
+        assertFalse(restored.frameCounter);
         assertFalse(restored.audioEnabled);
         assertEquals(23, restored.audioVolume);
         described(activity, "Ouvrir les réglages taille et réglages").performClick();

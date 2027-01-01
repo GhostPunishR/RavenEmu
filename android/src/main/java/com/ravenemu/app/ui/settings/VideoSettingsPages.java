@@ -27,14 +27,15 @@ final class VideoSettingsPages {
     void videoPage() {
         widgets.category("Couleurs", "Profil Game Boy et correction LCD", VIDEO_COLORS, null);
         widgets.category("Rendu", "Mélange d'images et effet d'écran", VIDEO_RENDERING, null);
-        widgets.category("Taille et réglages", "Pixels entiers, luminosité et contraste", VIDEO_PICTURE, null);
+        widgets.category("Taille et réglages", "Pixels entiers, luminosité, contraste et vitesse du jeu", VIDEO_PICTURE, null);
         // A native addition after RetroArch: presets the player imports.
         widgets.category("Shaders", "Presets .glslp importés : CRT, LCD, xBR…", VIDEO_SHADERS, null);
         Button reset = widgets.button("Rétablir l'affichage d'origine");
         reset.setTextColor(theme.accent);
         reset.setOnClickListener(view -> {
             activity.update(activity.settings.withPicture(false, 0, 100).withImage(PlaybackSettings.PALETTE_ORIGINAL,
-                    false, false, PlaybackSettings.BLENDING_OFF).withEffect(PlaybackSettings.EFFECT_NONE));
+                    false, false, PlaybackSettings.BLENDING_OFF).withEffect(PlaybackSettings.EFFECT_NONE)
+                    .withFrameCounter(false));
             ShaderSettings.choose(activity, "");
             activity.showPage(VIDEO);
         });
@@ -98,5 +99,10 @@ final class VideoSettingsPages {
                 activity.update(activity.settings.withPicture(activity.settings.integerScale, value, activity.settings.contrast)));
         widgets.slider("Contraste", activity.settings.contrast, 50, 150, true, value ->
                 activity.update(activity.settings.withPicture(activity.settings.integerScale, activity.settings.brightness, value)));
+        widgets.group("Vitesse du jeu");
+        widgets.settingSwitch("Compteur d'images par seconde",
+                "Affiche sur l'image le nombre d'images de la console jouées chaque seconde et la vitesse du jeu : "
+                        + "100 % est celle de la vraie console. En dessous, le téléphone n'arrive pas à suivre.",
+                activity.settings.frameCounter, shown -> activity.update(activity.settings.withFrameCounter(shown)));
     }
 }

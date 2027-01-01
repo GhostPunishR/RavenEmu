@@ -72,10 +72,19 @@ final class PlayerInput {
 
     /** A controller key, while the game runs: the buttons it holds reach the core. */
     boolean gamepadKey(int keyCode, KeyEvent event) {
-        if (activity.gamePaused || !activity.gamepad.handles(keyCode)) return false;
+        if (activity.gamePaused) return false;
+        if (!activity.gamepad.handles(keyCode)) return fastForwardKey(keyCode, event);
         controllerUsed(event.getDevice());
         if (activity.gamepad.key(keyCode, event.getAction(), event.getRepeatCount())) publish();
         return true;
+    }
+
+    /** As in the beta, the right stick's click, where the console leaves it
+     * free: the Nintendo 64 uses it. */
+    private boolean fastForwardKey(int keyCode, KeyEvent event) {
+        if (keyCode != KeyEvent.KEYCODE_BUTTON_THUMBR) return false;
+        return event.getAction() != KeyEvent.ACTION_DOWN || event.getRepeatCount() > 0
+                || activity.speedPart.toggle();
     }
 
     /** A controller's sticks and triggers, and its D-pad when it comes as hat
