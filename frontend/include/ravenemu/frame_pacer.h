@@ -27,6 +27,11 @@ extern "C" {
 /* Agreeing intervals needed to lock, and disagreeing ones that unlock. */
 #define RAVEN_FRAME_PACER_LOCK_DRAWS 30u
 #define RAVEN_FRAME_PACER_UNLOCK_DRAWS 8u
+/* Catching up (raven_frame_pacer_more), in console frames: what one draw may
+ * run without costing a picture, and the wait that says the display, not the
+ * phone, holds the game back. */
+#define RAVEN_FRAME_PACER_FREE 0.9
+#define RAVEN_FRAME_PACER_WAITED 0.25
 
 typedef struct raven_frame_pacer {
     raven_frame_clock clock;    /* At the core rate, kept running when locked. */
@@ -41,6 +46,12 @@ typedef struct raven_frame_pacer {
     uint64_t previous_ns;
     int started;
     int locked;
+    uint64_t tick_ns;           /* The previous tick, 0 before the first. */
+    uint64_t spent_ns;          /* Spent in frames by the draw after it. */
+    uint64_t waited_ns;         /* And the rest of the time until this tick. */
+    double frame_ns;            /* A frame's cost, averaged over about sixteen. */
+    unsigned owed;              /* Due frames left for a later draw. */
+    int caught_up;              /* The last draw gave up a picture to catch up. */
 } raven_frame_pacer;
 
 /* Refreshes per core frame, 1..RAVEN_FRAME_PACER_MAX_VSYNCS, or 0 when the
@@ -54,8 +65,21 @@ int raven_frame_pacer_configure(raven_frame_pacer *pacer, double core_fps);
 void raven_frame_pacer_set_display(raven_frame_pacer *pacer, double display_hz);
 /* After a pause, a surface change or a restored state. */
 void raven_frame_pacer_reset(raven_frame_pacer *pacer);
-/* Core frames to run now, 0..RAVEN_FRAME_CLOCK_MAX_CATCHUP. */
+/* Core frames due now, those left behind included, 0..RAVEN_FRAME_CLOCK_MAX_CATCHUP. */
 unsigned raven_frame_pacer_tick(raven_frame_pacer *pacer, uint64_t now_ns);
+
+/* A draw that runs several heavy frames to catch up ends late itself, and
+ * the next one owes as many again: a phone 10 % too slow, when a notification
+ * takes some of its time for one, would show 20 pictures a second where it can
+ * show 50. So a draw runs its `due` frames one by one, and asks before each
+ * whether to go on: `done` were run, in `spent_ns`. Beyond the first, one more
+ * runs when it
+ * - still fits in the frame's time: no picture is lost;
+ * - or the display made the last draw wait: that time is free;
+ * - or, one draw in two and once, when the phone is fast enough to catch up. */
+int raven_frame_pacer_more(const raven_frame_pacer *pacer, unsigned due, unsigned done, uint64_t spent_ns);
+/* After the draw's last frame, none included: those left are owed. */
+void raven_frame_pacer_ran(raven_frame_pacer *pacer, unsigned due, unsigned done, uint64_t spent_ns);
 int raven_frame_pacer_locked(const raven_frame_pacer *pacer);
 /* The game's speed against the console: 1.0, or the display's when locked. */
 double raven_frame_pacer_speed(const raven_frame_pacer *pacer);

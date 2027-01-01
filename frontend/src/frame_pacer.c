@@ -25,6 +25,9 @@ void raven_frame_pacer_reset(raven_frame_pacer *pacer) {
     raven_frame_clock_reset(&pacer->clock);
     pacer->started = 0;
     pacer->previous_ns = 0;
+    pacer->tick_ns = pacer->spent_ns = pacer->waited_ns = 0;
+    pacer->owed = 0;
+    pacer->caught_up = 0;
     unlock(pacer);
 }
 
@@ -32,6 +35,8 @@ int raven_frame_pacer_configure(raven_frame_pacer *pacer, double core_fps) {
     if (!pacer) return 0;
     const int valid = raven_frame_clock_configure(&pacer->clock, core_fps);
     pacer->core_fps = valid ? core_fps : 0.0;
+    pacer->frame_ns = 0.0;
+    pacer->owed = 0;
     raven_frame_pacer_set_display(pacer, pacer->display_hz);
     return valid;
 }
@@ -58,8 +63,8 @@ static unsigned whole_refreshes(const raven_frame_pacer *pacer, uint64_t elapsed
     return count > RAVEN_FRAME_PACER_MAX_VSYNCS ? RAVEN_FRAME_PACER_MAX_VSYNCS : (unsigned)count;
 }
 
-unsigned raven_frame_pacer_tick(raven_frame_pacer *pacer, uint64_t now_ns) {
-    if (!pacer || !pacer->clock.period_ns) return 0;
+/* The frames the time since the last tick calls for. */
+static unsigned frames_called(raven_frame_pacer *pacer, uint64_t now_ns) {
     /* The clock always runs, so that unlocking continues from its epoch. */
     const unsigned clocked = raven_frame_clock_tick(&pacer->clock, now_ns);
     if (!pacer->vsyncs_per_frame || !pacer->vsync_ns) return clocked;
@@ -92,6 +97,32 @@ unsigned raven_frame_pacer_tick(raven_frame_pacer *pacer, uint64_t now_ns) {
     unsigned frames = pacer->pending / pacer->vsyncs_per_frame;
     pacer->pending %= pacer->vsyncs_per_frame;
     return frames > RAVEN_FRAME_CLOCK_MAX_CATCHUP ? RAVEN_FRAME_CLOCK_MAX_CATCHUP : frames;
+}
+
+unsigned raven_frame_pacer_tick(raven_frame_pacer *pacer, uint64_t now_ns) {
+    if (!pacer || !pacer->clock.period_ns) return 0;
+    const uint64_t since = pacer->tick_ns && now_ns > pacer->tick_ns ? now_ns - pacer->tick_ns : 0;
+    pacer->waited_ns = since > pacer->spent_ns ? since - pacer->spent_ns : 0;
+    pacer->tick_ns = now_ns;
+    const unsigned due = frames_called(pacer, now_ns) + pacer->owed;
+    return due > RAVEN_FRAME_CLOCK_MAX_CATCHUP ? RAVEN_FRAME_CLOCK_MAX_CATCHUP : due;
+}
+
+int raven_frame_pacer_more(const raven_frame_pacer *pacer, unsigned due, unsigned done, uint64_t spent_ns) {
+    if (!pacer || done >= due) return 0;
+    if (!done) return 1;
+    const double period = (double)pacer->clock.period_ns, spent = (double)spent_ns;
+    if (spent + spent / done <= RAVEN_FRAME_PACER_FREE * period) return 1;
+    if ((double)pacer->waited_ns >= RAVEN_FRAME_PACER_WAITED * period) return 1;
+    return done == 1 && !pacer->caught_up && pacer->frame_ns < period;
+}
+
+void raven_frame_pacer_ran(raven_frame_pacer *pacer, unsigned due, unsigned done, uint64_t spent_ns) {
+    if (!pacer) return;
+    pacer->spent_ns = spent_ns;
+    pacer->owed = due > done ? due - done : 0;
+    pacer->caught_up = done > 1 && (double)spent_ns > RAVEN_FRAME_PACER_FREE * (double)pacer->clock.period_ns;
+    for (unsigned i = 0; i < done; ++i) pacer->frame_ns += ((double)spent_ns / done - pacer->frame_ns) / 16.0;
 }
 
 int raven_frame_pacer_locked(const raven_frame_pacer *pacer) {

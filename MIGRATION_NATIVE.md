@@ -2313,8 +2313,8 @@ paysage.
 ## Notifications du téléphone, lot O-3
 
 Demande du propriétaire (1er janvier 2027) : les notifications du téléphone
-gênaient le jeu. L'effet exact (son, image ou pause) n'a pas été relevé, et
-rien n'est encore vérifié sur téléphone. L'architecture ne change pas.
+ralentissaient le jeu. Rien n'est encore vérifié sur téléphone.
+L'architecture ne change pas.
 
 - **« Ne pas déranger » pendant le jeu** (`DoNotDisturb`, **Paramètres →
   Général → Notifications**), désactivé par défaut : actif de `onResume` à
@@ -2329,14 +2329,39 @@ rien n'est encore vérifié sur téléphone. L'architecture ne change pas.
     le joueur pendant la partie est gardé.
   - Après un plantage, l'ouverture de la bibliothèque rend le téléphone.
 - **Priorité** : le fil d'émulation, et les fils que les cœurs créent depuis
-  lui, passent à `THREAD_PRIORITY_URGENT_DISPLAY`. Le travail des autres
-  applications à l'arrivée d'une notification ne doit plus le retarder.
+  lui, passent à `THREAD_PRIORITY_URGENT_DISPLAY` (-8). Le travail des autres
+  applications à l'arrivée d'une notification doit moins le retarder. Sur un
+  ordinateur à quatre cœurs occupés par quatre calculs, une image de 11 ms en
+  prend 19 en moyenne sans cette priorité (232 images sur 300 en retard) et
+  12,5 avec (aucune).
+- **Rattrapage** (`raven_frame_pacer_more`, `raven_frame_pacer_ran`) : un tracé
+  en retard calculait jusqu'à trois images d'un coup, finissait donc en retard
+  lui-même, et le suivant recommençait. Une image due ne partage désormais un
+  tracé que si elle tient dans le temps d'une image, si l'écran a fait attendre
+  le tracé précédent, ou un tracé sur deux quand le téléphone est assez rapide
+  pour rattraper. Les autres restent dues, trois au plus. Simulation d'une
+  surcharge d'une seconde et demie, écran à 60 Hz :
+
+  | Durée d'une image, surcharge | Images affichées par seconde, avant → après | Vitesse du jeu, avant → après |
+  | --- | --- | --- |
+  | 11 ms, × 1,6 | 24 → 49 | 93 % → 91 % |
+  | 13 ms, × 1,3 | 28 → 50 | 97 % → 94 % |
+  | 15 ms, × 1,3 | 20 → 49 | 86 % → 82 % |
+  | 13 ms, × 2 | 13 → 36 | 63 % → 62 % |
+
+  La vitesse du jeu reste celle que permet le processeur ; elle perd quelques
+  points parce que plus d'images sont tracées. Quand le
+  téléphone a de la marge, rien ne change. À la limite de ses moyens, avec des
+  images très inégales (10 et 20 ms), la simulation en affiche 45 au lieu de
+  55 par seconde, à la même vitesse. L'avance rapide garde sa règle.
 - **`android:appCategory="game"`** : le mode jeu du téléphone, s'il en a un,
   peut reconnaître RavenEmu.
 - **Pause** : abaisser le volet des notifications met toujours le jeu en
   pause, comme avant.
-- Tests : `DoNotDisturbTest`, `PlayerNotificationsTest` et
-  `NotificationSettingsPageTest`.
+- Tests : `DoNotDisturbTest`, `PlayerNotificationsTest`,
+  `NotificationSettingsPageTest` et `raven_frame_pacer` (téléphone en retard à
+  60, 90 et 120 Hz, téléphone assez rapide, écran qui fait attendre, blocage
+  d'une image).
 
 ## Rotation du lecteur Android et session en mémoire
 
