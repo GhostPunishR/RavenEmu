@@ -7,6 +7,7 @@ import android.view.View;
 import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
+import android.view.WindowManager;
 import android.graphics.Insets;
 
 /**
@@ -16,9 +17,23 @@ import android.graphics.Insets;
  *
  * The padding is always recomputed from the original values: dispatching
  * insets repeatedly must not shift the toolbar or footer twice.
+ *
+ * A game's skin made for the whole screen takes it instead: setFullScreen.
  */
 public final class SystemBarInsets {
-    private SystemBarInsets() {}
+    /** Android 8-10: measured edge-to-edge, as Android 15 does. */
+    private static final int LAYOUT_FLAGS = View.SYSTEM_UI_FLAG_LAYOUT_STABLE |
+            View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN |
+            View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION;
+
+    private final Window window;
+    private final View root;
+    private boolean fullScreen;
+
+    private SystemBarInsets(Window window, View root) {
+        this.window = window;
+        this.root = root;
+    }
 
     static int[] contentPadding(int[] base, int[] bars, int[] ime) {
         if (base == null || bars == null || ime == null ||
@@ -33,7 +48,7 @@ public final class SystemBarInsets {
     }
 
     /** Must be called before setContentView, once per Activity root. */
-    public static void install(Activity activity, View root) {
+    public static SystemBarInsets install(Activity activity, View root) {
         Window window = activity.getWindow();
         // install runs before setContentView: create the decor before asking
         // PhoneWindow for its insets controller (API 30+).
@@ -52,17 +67,21 @@ public final class SystemBarInsets {
                         WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
             }
         } else {
-            // Consistent edge-to-edge measurement on Android 8-10, too.
-            decor.setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE |
-                    View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN |
-                    View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+            decor.setSystemUiVisibility(LAYOUT_FLAGS);
         }
 
         final int[] original = {
                 root.getPaddingLeft(), root.getPaddingTop(),
                 root.getPaddingRight(), root.getPaddingBottom()
         };
+        final SystemBarInsets installed = new SystemBarInsets(window, root);
         root.setOnApplyWindowInsetsListener((view, insets) -> {
+            if (installed.fullScreen) {
+                // Whatever shows for a moment, a swipe's bars or a menu's,
+                // goes over the game without moving it.
+                view.setPadding(original[0], original[1], original[2], original[3]);
+                return insets;
+            }
             final int[] bars;
             final int[] ime;
             if (Build.VERSION.SDK_INT >= 30) {
@@ -83,5 +102,45 @@ public final class SystemBarInsets {
             return insets; // Preserve Insets for children and Android system views.
         });
         root.requestApplyInsets();
+        return installed;
+    }
+
+    /** The whole screen, the cutout's side included: the system bars hide, and
+     * come back over the game for a moment at a swipe from the edge. Off, the
+     * root keeps clear of them again. */
+    public void setFullScreen(boolean on) {
+        if (on == fullScreen) return;
+        fullScreen = on;
+        if (Build.VERSION.SDK_INT >= 28) {
+            WindowManager.LayoutParams attributes = window.getAttributes();
+            attributes.layoutInDisplayCutoutMode = !on
+                    ? WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_DEFAULT
+                    : Build.VERSION.SDK_INT >= 30
+                    ? WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+                    : WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            window.setAttributes(attributes);
+        }
+        applyVisibility();
+        root.requestApplyInsets();
+    }
+
+    /** The window is in front again: a dialog over it had shown the bars. */
+    public void focused() {
+        if (fullScreen) applyVisibility();
+    }
+
+    private void applyVisibility() {
+        if (Build.VERSION.SDK_INT >= 30) {
+            WindowInsetsController controller = window.getInsetsController();
+            if (controller == null) return;
+            if (fullScreen) {
+                controller.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                controller.hide(WindowInsets.Type.systemBars());
+            } else controller.show(WindowInsets.Type.systemBars());
+        } else {
+            window.getDecorView().setSystemUiVisibility(!fullScreen ? LAYOUT_FLAGS : LAYOUT_FLAGS |
+                    View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION |
+                    View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+        }
     }
 }

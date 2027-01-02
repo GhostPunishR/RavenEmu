@@ -1,10 +1,14 @@
 package com.ravenemu.app.ui.player;
 
 import android.content.Intent;
+import android.graphics.Insets;
 import android.opengl.GLSurfaceView;
 import android.os.Looper;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
+import android.view.WindowManager;
 import com.ravenemu.app.bridge.FakeAchievements;
 import com.ravenemu.app.bridge.NativeAchievements;
 import com.ravenemu.app.bridge.NativeBridge;
@@ -123,6 +127,15 @@ public final class PlayerNintendoDsTest {
             assertEquals("The skin replaces the touch controls", View.GONE, activity.gameControls.getVisibility());
             assertEquals("A DS skin with its own Menu takes the bar's place", View.GONE,
                     activity.header.getVisibility());
+            View root = (View) activity.skinStage.getParent();
+            phoneBars(root);
+            assertEquals("And the phone's bars' place", 0, root.getPaddingTop() + root.getPaddingBottom());
+            assertEquals(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE,
+                    activity.getWindow().getInsetsController().getSystemBarsBehavior());
+            assertEquals("Under the camera too", WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS,
+                    activity.getWindow().getAttributes().layoutInDisplayCutoutMode);
+            assertEquals("The D-pad and the touch screen are kept from the back gesture", 2,
+                    skin.getSystemGestureExclusionRects().size());
             pump(activity.surface);
             assertArrayEquals("The skin frames each screen: its own layout, whatever the settings say",
                     new String[]{"ravenemu_nds_screen_layout", "top_bottom"}, FakeNative.liveOptions);
@@ -162,6 +175,9 @@ public final class PlayerNintendoDsTest {
 
             activity.skinPart.showClassicControls();
             assertEquals("The bar back with the classic controls", View.VISIBLE, activity.header.getVisibility());
+            phoneBars(root);
+            assertEquals("Under the phone's status bar", 24, root.getPaddingTop());
+            assertEquals("Above its navigation", 48, root.getPaddingBottom());
             pump(activity.surface);
             assertArrayEquals("And the chosen layout", new String[]{"ravenemu_nds_screen_layout", "bottom_top"},
                     FakeNative.liveOptions);
@@ -251,6 +267,13 @@ public final class PlayerNintendoDsTest {
             if (name.contentEquals(child.getContentDescription())) return child;
         }
         throw new AssertionError("Missing control: " + name);
+    }
+
+    /** A phone's status bar, 24 high, and its three-button navigation, 48. */
+    private static void phoneBars(View root) {
+        root.dispatchApplyWindowInsets(new WindowInsets.Builder()
+                .setInsets(WindowInsets.Type.statusBars(), Insets.of(0, 24, 0, 0))
+                .setInsets(WindowInsets.Type.navigationBars(), Insets.of(0, 0, 0, 48)).build());
     }
 
     /** The skin read, laid out on the whole screen and drawn. */

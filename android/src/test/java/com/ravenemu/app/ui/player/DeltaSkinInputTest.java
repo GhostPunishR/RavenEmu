@@ -135,6 +135,11 @@ public final class DeltaSkinInputTest {
         DeltaSkinLayout tall = DeltaSkinLayout.calculateWithScreens(1080, 2154, edge, false, 256, 384);
         assertEquals(994.6, tall.gameScreen.width(), 0.1);
         assertEquals("Fitted whole, without room above", 0, tall.panel.top, 0.001);
+        // The phone's bars hidden too: no black band left on the sides.
+        DeltaSkinLayout full = DeltaSkinLayout.calculateWithScreens(1080, 2400, edge, false, 256, 384);
+        assertEquals(1080.0, full.gameScreen.width(), 0.001);
+        assertEquals(0, full.panel.left, 0.001);
+        assertEquals("At the bottom, the room left under the camera", 2400, full.panel.bottom, 0.001);
 
         // A standard kind whose screens come out larger keeps them, on a tall phone too.
         DeltaSkin.Representation roomy = DeltaSkin.parse(standardManifest.replace(

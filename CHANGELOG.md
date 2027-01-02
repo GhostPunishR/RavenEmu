@@ -1,5 +1,10 @@
 # Journal des modifications de RavenEmu
 
+## Non publié
+
+- **Skins Nintendo DS bord à bord** : un skin DS qui a son propre bouton MENU prend maintenant tout l'écran du téléphone, la place de la barre d'état, des boutons de navigation et de l'encoche comprise. RavenEmu gardait ces barres, ce qui rétrécissait le skin entre deux bandes noires. Un glissement depuis le bord de l'écran les fait revenir un instant par-dessus le jeu. Elles reviennent pour de bon avec les commandes classiques, en paysage si le skin n'a pas cette orientation, et hors du jeu.
+- **Skins et geste de retour** : glisser le doigt sur la croix, le stick ou l'écran tactile d'un skin, près du bord de l'écran, ne déclenche plus le retour d'Android (à partir d'Android 10).
+
 ## 1.4.0 - 2027-01-02
 
 Mise à jour majeure : elle ajoute l'avance rapide, la capture d'écran et des réglages pour la Nintendo DS (règles de numérotation d'[AGENTS.md](AGENTS.md#numéros-de-version)).

@@ -1,6 +1,7 @@
 package com.ravenemu.app.ui.player;
 
 import com.ravenemu.app.data.skins.DeltaSkin.Console;
+import com.ravenemu.app.data.skins.DeltaSkin.Item;
 import com.ravenemu.app.data.skins.DeltaSkin.Kind;
 import com.ravenemu.app.data.skins.DeltaSkin.Representation;
 import com.ravenemu.app.data.skins.DeltaSkinException;
@@ -12,13 +13,17 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.graphics.Rect;
 import android.graphics.RectF;
+import android.os.Build;
 import android.os.SystemClock;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -325,6 +330,7 @@ final class DeltaSkinView extends View {
                 this::stickTilted);
         stick = placed;
         menuInput = DeltaSkinInput.hasMenu(chosenAsset.representation);
+        keepFromGestures(chosenAsset.representation, next.panel);
         int width = Math.max(1, (int) next.panel.width()), height = Math.max(1, (int) next.panel.height());
         if (chosen == kind && chosenAsset == asset && page != null && page.getWidth() == width
                 && page.getHeight() == height) {
@@ -360,6 +366,21 @@ final class DeltaSkinView extends View {
                 post(() -> { if (token == generation) fail(DeltaSkinException.Code.PDF_INVALID); });
             }
         });
+    }
+
+    /** Where a finger slides, on a D-pad, a stick or the DS's touch screen, up
+     * to the screen's edge: never Android's back gesture, which would leave
+     * the game. */
+    private void keepFromGestures(Representation representation, DeltaSkinLayout.Box panel) {
+        if (Build.VERSION.SDK_INT < 29) return;
+        List<Rect> kept = new ArrayList<>();
+        for (Item item : representation.items) {
+            if (!item.directional() && !item.stick && !item.touchScreen) continue;
+            DeltaSkinLayout.Box reach = DeltaSkinInput.reach(item, representation, panel);
+            if (reach != null) kept.add(new Rect((int) reach.left, (int) reach.top,
+                    (int) Math.ceil(reach.right), (int) Math.ceil(reach.bottom)));
+        }
+        setSystemGestureExclusionRects(kept);
     }
 
     private void stickTilted(float x, float y) {

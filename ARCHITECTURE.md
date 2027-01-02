@@ -175,6 +175,10 @@ cible est définie par la séparation des responsabilités.
   les marges ; tester barres d'état, boutons de navigation Android,
   navigation par gestes, portrait, paysage et clavier. Les marges ne
   doivent pas s'accumuler lors des relayouts.
+  Seule exception, demandée par le propriétaire le 2 janvier 2027 : un skin
+  Delta de Nintendo DS qui a son propre bouton MENU prend tout l'écran. Les
+  barres du téléphone sont alors masquées, et non recouvertes ; un glissement
+  depuis le bord les rappelle.
 - Les éléments tactiles ont une zone suffisante, un contraste adéquat,
   des descriptions accessibles, et restent navigables au contrôleur.
   Reprendre les fonctionnalités d'origine au lieu d'installer des
