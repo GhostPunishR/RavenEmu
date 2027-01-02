@@ -287,6 +287,7 @@ public final class PlaybackSettingsActivity extends Activity implements RavenThe
     }
 
     @Override protected void onDestroy() {
+        widgets.dismiss();
         skinPage.dismiss();
         achievements.dismiss();
         cloud.dismiss();

@@ -61,7 +61,7 @@ final class ConsoleSettingsPages {
         widgets.description("Couleurs des jeux Game Boy",
                 "Les combinaisons sont celles que l'on tenait pendant le logo de la console. Changées aussitôt, "
                         + "même en jeu.");
-        colors[0] = listed(ConsoleSettings.GB_COLORS, console.gbColors,
+        colors[0] = listed("Couleurs des jeux Game Boy", ConsoleSettings.GB_COLORS, console.gbColors,
                 index -> updateConsole(console.withGbColors(index)));
         widgets.setChoicesEnabled(colors[0], console.gbInColor);
         widgets.settingSwitch("Game Boy Color d'une Game Boy Advance",
@@ -115,19 +115,21 @@ final class ConsoleSettingsPages {
                         + "L'écran tactile suit l'écran du bas : avec l'écran du haut seul, il ne répond pas. Changée "
                         + "aussitôt, même en jeu. Un skin Delta place lui-même les deux écrans : ce choix ne "
                         + "s'applique pas sous un skin.");
-        listed(ConsoleSettings.NDS_LAYOUTS, console.ndsLayout, index -> updateConsole(console.withNdsLayout(index)));
+        listed("Disposition des écrans", ConsoleSettings.NDS_LAYOUTS, console.ndsLayout,
+                index -> updateConsole(console.withNdsLayout(index)));
         widgets.description("Langue de la console",
                 "La langue réglée dans la console, que suivent les jeux en plusieurs langues ; un jeu en une seule "
                         + "langue n'en change pas. Prise en compte au lancement du jeu.");
-        listed(ConsoleSettings.NDS_LANGUAGES, console.ndsLanguage,
+        listed("Langue de la console", ConsoleSettings.NDS_LANGUAGES, console.ndsLanguage,
                 index -> updateConsole(console.withNdsLanguage(index)));
     }
 
     /** One choice per name; what is picked is its index. */
-    private LinearLayout listed(String[] names, int chosen, IntConsumer picked) {
+    private LinearLayout listed(String title, String[] names, int chosen, IntConsumer picked) {
         String[] indices = new String[names.length];
         for (int i = 0; i < indices.length; i++) indices[i] = String.valueOf(i);
-        return widgets.choices(names, indices, String.valueOf(chosen), value -> picked.accept(Integer.parseInt(value)));
+        return widgets.selector(title, names, indices, String.valueOf(chosen),
+                value -> picked.accept(Integer.parseInt(value)));
     }
 
     private void updateConsole(ConsoleSettings updated) {

@@ -277,6 +277,24 @@ public final class RomLibrary {
         }
     }
 
+    /** Takes a game out of the library: its copy of the ROM, its entry and its
+     * cover. What the player made with it, saves, states and cheats, stays and
+     * comes back with the same ROM. The ROM goes first: an index that could not
+     * be written still lists the game, to be removed again, rather than leave
+     * up to 512 MiB behind unseen. False if no such game is listed. */
+    public static boolean remove(File files, String key) throws IOException {
+        synchronized (INDEX) {
+            List<Entry> games = readIndex(files);
+            if (!games.removeIf(entry -> entry.key.equals(key))) return false;
+            File path = romFile(files, key);
+            new AtomicFile(path).delete();
+            if (path.exists()) throw new IOException("fichier du jeu non supprimé");
+            writeIndex(files, games);
+        }
+        CoverRepository.remove(files, key);
+        return true;
+    }
+
     private static ImportResult addToIndex(File files, String name, byte[] rom, String system, String key)
             throws IOException {
         List<Entry> games = readIndex(files);

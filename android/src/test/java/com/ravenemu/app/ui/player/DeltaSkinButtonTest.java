@@ -60,9 +60,12 @@ public final class DeltaSkinButtonTest {
             shown.eraseColor(GAME);
             skin.draw(new Canvas(shown));
             assertEquals("L over the lower screen", PURPLE, shown.getPixel(40, 470));
-            assertEquals("Without the page's white around it", GAME, shown.getPixel(2, 470));
+            assertEquals("Without the page's white around it", GAME, shown.getPixel(0, 470));
+            assertNotEquals("but with its own soft edge", GAME, shown.getPixel(2, 470));
             assertEquals("The game beside it", GAME, shown.getPixel(160, 470));
             assertEquals("The game above it", GAME, shown.getPixel(40, 455));
+            for (int x = 0; x < 97; x++) for (int y = 455; y < 480; y++)
+                assertTrue("The page's light left at " + x + ", " + y, green(shown.getPixel(x, y)) <= green(GAME));
             assertEquals("L below the screen", PURPLE, shown.getPixel(40, 485));
             assertEquals("The page below the screen", WHITE, shown.getPixel(160, 485));
 
@@ -79,11 +82,18 @@ public final class DeltaSkinButtonTest {
         }
     }
 
-    /** White but for L, inside its frame (0, 463, 97 × 29) by 4 on the sides and 2 above. */
+    private static int green(int pixel) { return pixel >> 8 & 0xFF; }
+
+    /** White but for L, one pixel inside its frame (0, 463, 97 × 29) on the
+     * sides, and whose soft edge goes one pixel out of that frame above. */
     private static Bitmap whitePageWithL(int width, int height) {
         Bitmap page = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
         page.eraseColor(WHITE);
-        for (int y = 465; y < 492; y++) for (int x = 4; x < 93; x++) page.setPixel(x, y, PURPLE);
+        int[] soft = {0xFFCDCDCD, 0xFF7B7B7B, 0xFF303030};
+        for (int y = 462; y < 492; y++) for (int x = 1; x < 96; x++) {
+            int into = Math.min(y - 462, Math.min(x - 1, 95 - x));
+            page.setPixel(x, y, into < soft.length ? soft[into] : PURPLE);
+        }
         return page;
     }
 

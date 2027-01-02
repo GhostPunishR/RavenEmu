@@ -2074,9 +2074,21 @@ c'est une nouveauté, pas un travail de parité.
     dans ce cas passe maintenant par-dessus le jeu et prend le doigt avant
     l'écran tactile (`DeltaSkinLayout.overPicture`, `DeltaSkinButton`). Cela
     vaut en portrait, pour la DS et la Nintendo 64. L'image de ce skin est
-    peinte en blanc sous les écrans : ce blanc est retiré autour du bouton,
-    depuis ses bords (`DeltaSkinTransparency.clearWhiteAround`). Le jeu perd
-    en échange les deux coins du bas de l'écran tactile.
+    peinte en blanc sous les écrans : ce blanc est retiré autour du bouton.
+    Le jeu perd en échange les deux coins du bas de l'écran tactile.
+  - Résidus autour de L et R (retour du propriétaire du 2 janvier 2027, sur la
+    1.4.1 : visibles sur un écran noir). Le premier découpage ne
+    reconnaissait que le blanc, à partir du cadre du bouton, et n'adoucissait
+    qu'un point de son bord. Or ce cadre commence au milieu du bord, l'image
+    de 740 points agrandie à 1080 donne un bord de quatre points, et la page
+    passe du blanc au lavande du panneau six lignes avant la fin du jeu.
+    `DeltaSkinCutout` lit la page un peu au-delà du bouton, prend sa couleur
+    ligne par ligne, et ne garde de tout le bord que la part du bouton.
+    Mesuré avec ce skin sur fond noir, de 480 à 1440 points de large et avec
+    quatre méthodes d'agrandissement : plus aucun point clair, et l'intérieur
+    des boutons inchangé. Une page sombre sous les écrans laisse le bouton
+    dans son cadre, comme avant. Tests : `DeltaSkinCutoutTest` et
+    `DeltaSkinButtonTest`. À vérifier sur téléphone.
   - La croix, le stick et l'écran tactile d'un skin sont exclus du geste de
     retour (`View.setSystemGestureExclusionRects`, à partir d'Android 10).
     Android limite cette zone à 200 dp par bord tant que ses barres sont
@@ -2391,6 +2403,29 @@ L'architecture ne change pas.
   `NotificationSettingsPageTest` et `raven_frame_pacer` (téléphone en retard à
   60, 90 et 120 Hz, téléphone assez rapide, écran qui fait attendre, blocage
   d'une image).
+
+## Retirer un jeu et sélecteurs des paramètres, lot O-4
+
+Demandes du propriétaire du 2 janvier 2027.
+
+- **Retirer de la bibliothèque** : bouton de la fiche du jeu, après « Jouer »
+  et « Jouer à deux » (`GameRemovalUi`), avec confirmation.
+  `RomLibrary.remove` supprime la copie de la ROM, l'entrée de l'index et la
+  jaquette. Sauvegardes, états et codes de triche restent, rangés par
+  empreinte de ROM : le même jeu importé de nouveau les retrouve. La
+  synchronisation cloud ne suit que les jeux de la bibliothèque et ne supprime
+  rien sur le serveur.
+- L'ordre est voulu : la ROM d'abord, l'index ensuite. Après un échec, le jeu
+  reste listé et se retire de nouveau ; l'ordre inverse laisserait jusqu'à
+  512 Mio hors de vue.
+- **Sélecteurs** (`ChoiceSelector`) : un réglage de plus de trois choix montre
+  le choix fait sur une ligne et ouvre les autres dans une fenêtre. Écart
+  voulu avec la bêta, dont les listes étaient toujours dépliées. Concerne les
+  couleurs des jeux Game Boy, la langue et la disposition de la Nintendo DS,
+  la position des popups et les images préventives. Les réglages de deux ou
+  trois choix restent visibles d'un coup d'oeil.
+- Tests : `RomRemovalTest`, `GameRemovalUiTest`, `ChoiceSelectorTest` et
+  `PlaybackSettingsActivityTest`. À vérifier sur téléphone.
 
 ## Rotation du lecteur Android et session en mémoire
 

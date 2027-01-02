@@ -1,5 +1,11 @@
 # Journal des modifications de RavenEmu
 
+## Non publié
+
+- **Retirer un jeu de la bibliothèque** : un bouton **Retirer de la bibliothèque** dans la fiche du jeu, sous les boutons pour jouer, après confirmation. La copie de la ROM gardée par RavenEmu et la jaquette sont supprimées, ce qui libère leur place. Le fichier d'origine n'est pas touché. Les sauvegardes, les états et les codes de triche restent : ils reviennent si vous ajoutez de nouveau la même ROM.
+- **Paramètres plus courts** : un réglage qui a beaucoup de choix tient sur une ligne, avec le choix fait ; touchez-la pour ouvrir les autres. C'est le cas des couleurs des jeux Game Boy, de la langue et de la disposition des écrans de la Nintendo DS, de la position des popups RetroAchievements et des images préventives.
+- **Boutons L et R des skins Nintendo DS** : plus de filet gris ni de coins clairs autour d'eux. Ils se voyaient dès que le jeu affichait du noir.
+
 ## 1.4.1 - 2027-01-02
 
 Correctif : les skins Nintendo DS retrouvent leurs boutons L et R et prennent tout l'écran (règles de numérotation d'[AGENTS.md](AGENTS.md#numéros-de-version)).
