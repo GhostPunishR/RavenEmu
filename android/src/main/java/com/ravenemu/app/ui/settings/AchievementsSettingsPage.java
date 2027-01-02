@@ -91,7 +91,7 @@ final class AchievementsSettingsPage {
         widgets.description("Position des popups",
                 "Les six emplacements de RetroArch, pour le lancement d'un jeu, les succès et les avis. "
                         + "La progression, les défis et les classements restent en bas à droite.");
-        widgets.choices(new String[]{"En haut à gauche", "En haut au centre (défaut)", "En haut à droite",
+        widgets.selector("Position des popups", new String[]{"En haut à gauche", "En haut au centre (défaut)", "En haut à droite",
                         "En bas à gauche", "En bas au centre", "En bas à droite"},
                 AchievementSettings.POSITIONS.toArray(new String[0]), achievementSettings.position,
                 value -> updateAchievements(achievementSettings.withPosition(value)));

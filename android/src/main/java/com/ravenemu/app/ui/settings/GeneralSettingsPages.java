@@ -79,7 +79,8 @@ final class GeneralSettingsPages {
                         + "répond une à trois images plus tôt (environ 17 ms chacune). Chaque appui fait émuler "
                         + "ces images en plus ; si le téléphone ne suit pas, le réglage baisse de lui-même pour "
                         + "le jeu en cours. Au-delà du retard propre au jeu, l'image saute : commencez par une.");
-        widgets.choices(new String[]{"Désactivées (défaut)", "1 image", "2 images", "3 images"},
+        widgets.selector("Images préventives",
+                new String[]{"Désactivées (défaut)", "1 image", "2 images", "3 images"},
                 new String[]{"0", "1", "2", "3"}, String.valueOf(LatencySettings.load(activity).preemptiveFrames),
                 value -> new LatencySettings(Integer.parseInt(value)).save(activity));
     }

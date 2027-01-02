@@ -32,6 +32,7 @@ final class SettingsWidgets {
     private final Activity activity;
     private final RavenTheme theme;
     private final Navigator navigator;
+    private final ChoiceSelector selector;
     /** The column of the page shown: every row goes there. */
     LinearLayout content;
 
@@ -39,13 +40,28 @@ final class SettingsWidgets {
         this.activity = activity;
         this.theme = theme;
         this.navigator = navigator;
+        this.selector = new ChoiceSelector(activity, theme, this);
     }
+
+    void dismiss() { selector.dismiss(); }
 
     void description(String label, String summary) {
         LinearLayout block = column();
         block.addView(text(label, 15, theme.text));
         add(block, text(summary, 13, theme.muted), 4);
         add(block, 14);
+    }
+
+    /** More than three choices: the one made, the others in a dialog under
+     * `title`. In a column, as the rows of choices(), for setChoicesEnabled. */
+    LinearLayout selector(String title, String[] labels, String[] values, String selected, StringChange change) {
+        LinearLayout list = column();
+        list.addView(selector.row(title, labels, values, selected, value -> {
+            change.accept(value);
+            navigator.showPage(navigator.page());
+        }), new LinearLayout.LayoutParams(-1, -2));
+        add(list, 8);
+        return list;
     }
 
     /** The beta's ChoiceRow: a radio mark then the label, the chosen row on the surface color. */
@@ -78,9 +94,12 @@ final class SettingsWidgets {
         return list;
     }
 
-    /** Like the beta's ChoiceRow, a disabled row looks the same and ignores taps. */
+    /** A disabled row ignores taps, and looks so. */
     static void setChoicesEnabled(LinearLayout list, boolean enabled) {
-        for (int i = 0; i < list.getChildCount(); i++) list.getChildAt(i).setEnabled(enabled);
+        for (int i = 0; i < list.getChildCount(); i++) {
+            list.getChildAt(i).setEnabled(enabled);
+            list.getChildAt(i).setAlpha(enabled ? 1f : .5f);
+        }
     }
 
     Switch settingSwitch(String label, String summary, boolean checked, SwitchRow.Change change) {

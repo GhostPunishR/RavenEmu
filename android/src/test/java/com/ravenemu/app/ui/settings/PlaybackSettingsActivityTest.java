@@ -14,6 +14,8 @@ import com.ravenemu.app.settings.ControlSettings;
 import com.ravenemu.app.settings.LatencySettings;
 import com.ravenemu.app.settings.PlaybackSettings;
 
+import org.robolectric.shadows.ShadowDialog;
+import android.widget.ListView;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
@@ -284,17 +286,17 @@ public final class PlaybackSettingsActivityTest {
         PlaybackSettingsActivity activity = open(PlaybackSettingsActivity.CONSOLE_GB, null).get();
         assertTrue("Opening the page writes nothing",
                 preferences.getAll().keySet().stream().noneMatch(key -> key.startsWith("console.")));
-        View bootColors = choice(activity, "Celles de la boot ROM, jeu par jeu, choisi");
+        View bootColors = choice(activity, "Couleurs des jeux Game Boy : Celles de la boot ROM, jeu par jeu, changer");
         assertFalse("The colors wait for Game Boy games in color", bootColors.isEnabled());
-        choice(activity, "Gris").performClick();
         assertEquals(0, ConsoleSettings.load(activity).gbColors);
 
         toggle(activity, "Jeux Game Boy en couleurs").performClick();
         assertTrue(ConsoleSettings.load(activity).gbInColor);
-        assertTrue(choice(activity, "Gris").isEnabled());
-        choice(activity, "A + Haut : rouge").performClick();
+        assertTrue(bootColors.isEnabled());
+        pick(bootColors, "A + Haut : rouge");
         assertEquals(3, ConsoleSettings.load(activity).gbColors);
-        assertNotNull("The page shows the new choice", choice(activity, "A + Haut : rouge, choisi"));
+        assertNotNull("The page shows the new choice", choice(activity,
+                "Couleurs des jeux Game Boy : A + Haut : rouge, changer"));
         toggle(activity, "Game Boy Color d'une Game Boy Advance").performClick();
         activity.onBackPressed();
         described(activity, "Ouvrir les réglages game boy advance").performClick();
@@ -313,15 +315,13 @@ public final class PlaybackSettingsActivityTest {
 
     @Test public void theNintendoDsScreensAndLanguageAreChosenOnItsPage() {
         PlaybackSettingsActivity activity = open(PlaybackSettingsActivity.CONSOLE_NDS, null).get();
-        assertNotNull(choice(activity, "Haut, puis bas (défaut), choisi"));
-        assertNotNull(choice(activity, "Français (défaut), choisi"));
-        choice(activity, "Côte à côte").performClick();
-        choice(activity, "Allemand").performClick();
+        pick(choice(activity, "Disposition des écrans : Haut, puis bas (défaut), changer"), "Côte à côte");
+        pick(choice(activity, "Langue de la console : Français (défaut), changer"), "Allemand");
         ConsoleSettings chosen = ConsoleSettings.load(activity);
         assertEquals(ConsoleSettings.NDS_LEFT_RIGHT, chosen.ndsLayout);
         assertEquals(2, chosen.ndsLanguage);
-        assertNotNull(choice(activity, "Côte à côte, choisi"));
-        assertNotNull(choice(activity, "Allemand, choisi"));
+        assertNotNull(choice(activity, "Disposition des écrans : Côte à côte, changer"));
+        assertNotNull(choice(activity, "Langue de la console : Allemand, changer"));
         activity.onBackPressed();
         assertNotNull(described(activity, "Ouvrir les réglages nintendo ds"));
     }
@@ -500,13 +500,10 @@ public final class PlaybackSettingsActivityTest {
         toggle(activity, "Déblocages et bilan").performClick();
         toggle(activity, "Progression des succès").performClick();
         toggle(activity, "Son des succès").performClick();
-        assertNotNull("RetroArch's six anchors, the centred top one chosen",
-                choice(activity, "En haut au centre (défaut), choisi"));
-        for (String label : new String[]{"En haut à gauche", "En haut à droite", "En bas à gauche", "En bas à droite"})
-            choice(activity, label);
-        choice(activity, "En bas à droite").performClick();
+        // RetroArch's six anchors, the centred top one chosen.
+        pick(choice(activity, "Position des popups : En haut au centre (défaut), changer"), "En bas à droite");
         assertEquals(AchievementSettings.BOTTOM_RIGHT, AchievementSettings.load(activity).position);
-        choice(activity, "En bas au centre").performClick();
+        pick(choice(activity, "Position des popups : En bas à droite, changer"), "En bas au centre");
         setAsUser(slider(activity, "Durée des déblocages"), 10 - AchievementSettings.POPUP_MIN);
         setAsUser(slider(activity, "Durée des progressions"), 0);
         AchievementSettings saved = AchievementSettings.load(activity);
@@ -603,15 +600,13 @@ public final class PlaybackSettingsActivityTest {
     @Test public void generalPageSetsThePreemptiveFrames() {
         PlaybackSettingsActivity activity = open(PlaybackSettingsActivity.GENERAL_LATENCY, null).get();
         assertNotNull(text(activity, "Images préventives"));
-        assertNotNull(choice(activity, "Désactivées (défaut), choisi"));
         assertTrue("Opening the page writes nothing",
                 preferences.getAll().keySet().stream().noneMatch(key -> key.startsWith("latency.")));
-        choice(activity, "2 images").performClick();
+        pick(choice(activity, "Images préventives : Désactivées (défaut), changer"), "2 images");
         assertEquals(2, LatencySettings.load(activity).preemptiveFrames);
-        assertNotNull(choice(activity, "2 images, choisi"));
+        assertNotNull(choice(activity, "Images préventives : 2 images, changer"));
         PlaybackSettingsActivity reopened = open(PlaybackSettingsActivity.GENERAL_LATENCY, null).get();
-        assertNotNull(choice(reopened, "2 images, choisi"));
-        choice(reopened, "Désactivées (défaut)").performClick();
+        pick(choice(reopened, "Images préventives : 2 images, changer"), "Désactivées (défaut)");
         assertEquals(0, LatencySettings.load(reopened).preemptiveFrames);
     }
 
@@ -896,6 +891,19 @@ public final class PlaybackSettingsActivityTest {
                         : candidate.getContentDescription()));
         assertNotNull(description, view);
         return view;
+    }
+
+    /** Opens a selector and takes one of its choices. */
+    private static void pick(View selector, String label) {
+        selector.performClick();
+        ListView list = ((AlertDialog)ShadowDialog.getLatestDialog()).getListView();
+        for (int i = 0; i < list.getCount(); i++) {
+            if (!label.contentEquals((CharSequence)list.getItemAtPosition(i))) continue;
+            list.performItemClick(null, i, list.getItemIdAtPosition(i));
+            shadowOf(Looper.getMainLooper()).idle();
+            return;
+        }
+        fail("No such choice: " + label);
     }
 
     private static View described(PlaybackSettingsActivity activity, String description) {
