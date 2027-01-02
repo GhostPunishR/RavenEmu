@@ -77,6 +77,7 @@ public final class HomeActivity extends Activity implements RavenTheme.Host {
     private String restoredDetailsKey;
     private SaveTransferUi saves;
     private FolderImportUi folders;
+    private GameRemovalUi removal;
     /** Settings → Interface → Thème, as it was when the library was created. */
     private RavenTheme theme;
 
@@ -96,6 +97,10 @@ public final class HomeActivity extends Activity implements RavenTheme.Host {
         DoNotDisturb.end(this);
         saves = new SaveTransferUi(this, state);
         folders = new FolderImportUi(this, io, this::reload);
+        removal = new GameRemovalUi(this, io, key -> {
+            adapter.invalidateCover(key);
+            reload();
+        });
         getWindow().setStatusBarColor(Color.BLACK);
         getWindow().setNavigationBarColor(Color.BLACK);
         createLibrary();
@@ -415,6 +420,7 @@ public final class HomeActivity extends Activity implements RavenTheme.Host {
 
         addCoverRow(panel, entry, dialog);
         addPlayButtons(panel, entry, dialog, density);
+        removal.addButton(panel, entry, dialog::dismiss);
         saves.addSection(panel, entry, () -> {
             GameDetailsSheet sheet = details;
             if (sheet != null) sheet.dismiss();
@@ -659,6 +665,7 @@ public final class HomeActivity extends Activity implements RavenTheme.Host {
         if (partnerDialog != null) partnerDialog.dismiss();
         saves.destroy();
         folders.destroy();
+        removal.destroy();
         io.shutdown();
         super.onDestroy();
     }
