@@ -28,7 +28,7 @@ Le parcours est borné à :
 
 Un jeu Nintendo DS ou Nintendo 64 n'est copié que s'il reste au moins 256 Mio libres sur l'appareil après lui. Le bilan distingue jeux ajoutés, ROM réparées, doublons, ROM invalides, éléments illisibles et fichiers ignorés. Une limite atteinte est signalée. Importez un sous-dossier séparément si nécessaire.
 
-L'application n'obtient pas d'accès global au stockage ni d'autorisation permanente sur le dossier : elle garde ses propres copies. Déplacer ou supprimer l'original ne retire donc pas automatiquement le jeu importé.
+L'application n'obtient pas d'accès global au stockage ni d'autorisation permanente sur le dossier : elle garde ses propres copies. Déplacer ou supprimer l'original ne retire donc pas automatiquement le jeu importé : voir [Retirer un jeu](#retirer-un-jeu).
 
 ## Parcourir les jeux
 
@@ -46,6 +46,14 @@ Ne supposez pas que les tris, surveillances de dossiers ou options de la bêta r
 Dans la fiche, **Image manuelle (facultatif)** ou **Changer l'image** permet de choisir une image. Elle est redimensionnée et copiée dans le stockage privé ; elle reste visible après redémarrage. **Retirer la jaquette** ne supprime ni ROM ni sauvegarde.
 
 L'application native ne télécharge aucune jaquette : la recherche en ligne de la bêta n'est pas reprise. Sans image, le jeu montre le pictogramme et le nom de sa console. Aucun téléchargement de ROM n'est effectué. Voir [Légalité et confidentialité](https://github.com/GhostPunishR/RavenEmu/blob/main/wiki/Legalite-et-confidentialite.md).
+
+## Retirer un jeu
+
+Dans la prochaine version, la fiche du jeu a un bouton **Retirer de la bibliothèque**, sous les boutons pour jouer. Après confirmation :
+
+- la copie de la ROM gardée par RavenEmu et la jaquette sont supprimées, ce qui libère leur place ;
+- le fichier que vous aviez importé n'est pas touché ;
+- les sauvegardes, les états et les codes de triche restent sur l'appareil. Ils reviennent si vous ajoutez de nouveau la **même ROM**, même sous un autre nom. Pour garder une copie ailleurs, exportez la sauvegarde avant de retirer le jeu.
 
 ## Conservation
 

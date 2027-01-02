@@ -175,7 +175,9 @@ La fiche présente le titre de cartouche et les informations du jeu.
 Select **Image manuelle (facultatif)** to choose a JPEG/PNG or another Android-decodable
 image from your phone. The app downscales and stores it privately; **Retirer
 la jaquette** removes only that local image. This does not download box art or
-change game ROMs and saves. Android can display the cover next to the title,
+change game ROMs and saves. **Retirer de la bibliothèque**, under the play
+buttons, asks first, then deletes the app's copy of the ROM and its cover; the
+saves, states and cheats stay and come back with the same ROM. Android can display the cover next to the title,
 with an offline placeholder for games without artwork.
 Header metadata is read locally without any online API.
 **⋮ / Menu du jeu** ouvre le panneau glissant et met image émulée et audio en

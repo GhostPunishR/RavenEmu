@@ -23,7 +23,7 @@ Les données suivantes peuvent être créées ou analysées localement sur l’a
 - codes de triche saisis par l’utilisateur ;
 - préférences d’affichage, d’audio et de commandes.
 
-Ces données restent sous le contrôle de l’utilisateur et peuvent être supprimées en retirant les fichiers concernés, en effaçant les données de l’application ou en désinstallant RavenEmu. Elles sont exclues des sauvegardes Android de l’appareil.
+Ces données restent sous le contrôle de l’utilisateur et peuvent être supprimées en retirant les fichiers concernés (retirer un jeu de la bibliothèque supprime sa copie de la ROM et sa jaquette, et garde ses sauvegardes), en effaçant les données de l’application ou en désinstallant RavenEmu. Elles sont exclues des sauvegardes Android de l’appareil.
 
 ## Permissions Android
 
