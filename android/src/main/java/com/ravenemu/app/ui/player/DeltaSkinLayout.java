@@ -1,11 +1,15 @@
 package com.ravenemu.app.ui.player;
 
 import com.ravenemu.app.data.skins.DeltaSkin.Frame;
+import com.ravenemu.app.data.skins.DeltaSkin.Item;
 import com.ravenemu.app.data.skins.DeltaSkin.Kind;
 import com.ravenemu.app.data.skins.DeltaSkin.Representation;
 import com.ravenemu.app.data.skins.DeltaSkin.Screen;
 import com.ravenemu.app.data.skins.DeltaSkin.Size;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -25,12 +29,26 @@ final class DeltaSkinLayout {
 
     final Box panel, gameArea, gameScreen;
     final double scale;
+    /** The buttons drawn across the picture's bottom edge, L and R often:
+     * they go over the picture, which would hide part of them. */
+    final List<Box> overPicture;
 
     private DeltaSkinLayout(Box panel, Box gameArea, Box gameScreen, double scale) {
+        this(panel, gameArea, gameScreen, scale, Collections.emptyList());
+    }
+
+    private DeltaSkinLayout(Box panel, Box gameArea, Box gameScreen, double scale, List<Box> overPicture) {
         this.panel = panel;
         this.gameArea = gameArea;
         this.gameScreen = gameScreen;
         this.scale = scale;
+        this.overPicture = overPicture;
+    }
+
+    /** One of these buttons is at this point, rather than the picture. */
+    boolean buttonOverPicture(double x, double y) {
+        for (Box button : overPicture) if (button.contains(x, y)) return true;
+        return false;
     }
 
     static final class Box {
@@ -166,7 +184,20 @@ final class DeltaSkinLayout {
         double gameWidth = screenWidth * gameScale, gameHeight = screenHeight * gameScale;
         double gameLeft = area.left + (area.width() - gameWidth) / 2, gameTop = area.top + (area.height() - gameHeight) / 2;
         return new DeltaSkinLayout(panel, area, new Box(gameLeft, gameTop, gameLeft + gameWidth, gameTop + gameHeight),
-                scale);
+                scale, bottom && frame != null ? buttonsAcross(representation, panel, area) : Collections.emptyList());
+    }
+
+    /** None on a translucent skin: its whole page already goes over the picture. */
+    private static List<Box> buttonsAcross(Representation representation, Box panel, Box area) {
+        List<Box> result = new ArrayList<>();
+        if (representation.translucent) return result;
+        for (Item item : representation.items) {
+            if (item.directional() || item.stick || item.touchScreen) continue;
+            Box button = map(item.frame, panel, representation.mapping);
+            if (button.top > area.top && button.top < area.bottom && button.bottom > area.bottom
+                    && button.intersect(area) != null) result.add(button);
+        }
+        return result;
     }
 
     /** A frame of the skin, in the panel's place. */

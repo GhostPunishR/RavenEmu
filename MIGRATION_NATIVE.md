@@ -2054,8 +2054,7 @@ c'est une nouveauté, pas un travail de parité.
     quand elles se valent : même sans la barre, un téléphone atteint rarement
     le format haut (deux fois plus haut que large). Avec le skin de la
     capture, les écrans passent à 92 % de la largeur ; la version bord à bord
-    est ajustée entière, avec de fines bandes sur ses côtés, et ses L et R
-    passent en partie sous l'écran du bas, que le jeu recouvre. Les skins
+    est ajustée entière, avec de fines bandes sur ses côtés. Les skins
     GB/GBC et GBA gardent la barre et leur choix.
   - Plein écran (demande du propriétaire du 2 janvier 2027 : « lui remettre le
     edge to edge »). Les fines bandes venaient des barres du téléphone, que
@@ -2069,13 +2068,23 @@ c'est une nouveauté, pas un travail de parité.
     mode manette. Calcul pour le téléphone de la capture (1080 × 2400) : les
     écrans passent de 92 à 100 % de la largeur, et 61 pixels restent libres
     en haut. L'appareil photo peut donc mordre sur le haut de l'écran du haut.
+  - L et R par-dessus le jeu (retour du propriétaire du 2 janvier 2027, avec
+    la capture de l'auteur du skin). Le skin les dessine à cheval sur le bord
+    du bas des écrans, et le jeu en recouvrait 17 unités sur 29. Un bouton
+    dans ce cas passe maintenant par-dessus le jeu et prend le doigt avant
+    l'écran tactile (`DeltaSkinLayout.overPicture`, `DeltaSkinButton`). Cela
+    vaut en portrait, pour la DS et la Nintendo 64. L'image de ce skin est
+    peinte en blanc sous les écrans : ce blanc est retiré autour du bouton,
+    depuis ses bords (`DeltaSkinTransparency.clearWhiteAround`). Le jeu perd
+    en échange les deux coins du bas de l'écran tactile.
   - La croix, le stick et l'écran tactile d'un skin sont exclus du geste de
     retour (`View.setSystemGestureExclusionRects`, à partir d'Android 10).
     Android limite cette zone à 200 dp par bord tant que ses barres sont
     affichées.
   - Tests : `PlayerNintendoDsTest` (barres masquées sous le skin, réservées
-    de nouveau avec les commandes classiques) et `DeltaSkinInputTest`
-    (largeur entière). À vérifier sur téléphone : navigation à trois boutons
+    de nouveau avec les commandes classiques), `DeltaSkinInputTest` (largeur
+    entière, boutons à cheval), `DeltaSkinButtonTest` (L dessiné et pressé
+    par-dessus l'écran du bas) et `DeltaSkinTransparencyTest`. À vérifier sur téléphone : navigation à trois boutons
     et par gestes, encoche, menu du jeu, rotation.
   - Les skins GB/GBC et GBA gardent leur mise en page.
   - Pour toutes les consoles, une représentation paysage dont l'archive n'a

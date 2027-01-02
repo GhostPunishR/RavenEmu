@@ -79,6 +79,8 @@ final class DeltaSkinView extends View {
     /** The representation shown has a "menu" item: the bar needs no ⋮. */
     private boolean menuInput;
     private Bitmap page;
+    /** The page's buttons that go over the picture: see DeltaSkinLayout.overPicture. */
+    private List<DeltaSkinButton> overPicture = Collections.emptyList();
     private long generation;
     private boolean ready;
     private Set<DeltaSkinInput.Target> active = Collections.emptySet(), fading = Collections.emptySet();
@@ -179,6 +181,7 @@ final class DeltaSkinView extends View {
         }
         canvas.drawBitmap(page, null, destination, null);
         if (clip) canvas.restore();
+        for (DeltaSkinButton button : overPicture) button.draw(canvas, destination.left, destination.top);
         feedback(1f);
         if (stick != null) stick.draw(canvas, stickImage, feedbackFill, feedbackLine);
         for (DeltaSkinInput.Target target : active) mark(canvas, target, 1f);
@@ -203,7 +206,8 @@ final class DeltaSkinView extends View {
                 }
                 int index = event.getActionIndex();
                 float x = event.getX(index), y = event.getY(index);
-                if (stylus == -1 && touchScreen != null && touchScreen.contains(x, y)) {
+                if (stylus == -1 && touchScreen != null && touchScreen.contains(x, y)
+                        && !layout.buttonOverPicture(x, y)) {
                     stylus = event.getPointerId(index);
                     touch(x, y);
                 } else if (stick != null && stick.take(event.getPointerId(index), x, y, input)) {
@@ -353,9 +357,11 @@ final class DeltaSkinView extends View {
                 Bitmap rendered = renderer.render(chosenAsset.pdf, config.sha256, renderKind, width, height);
                 Bitmap knob = placed == null || chosenAsset.stick == null ? null : renderer.render(chosenAsset.stick,
                         config.sha256, renderKind, placed.imageWidth, placed.imageHeight);
+                List<DeltaSkinButton> buttons = DeltaSkinButton.cut(rendered, next);
                 post(() -> {
                     if (token != generation || configuration != config) return;
                     page = rendered;
+                    overPicture = buttons;
                     stickImage = knob;
                     becomeReady();
                     invalidate();

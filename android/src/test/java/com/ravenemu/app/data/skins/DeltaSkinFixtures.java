@@ -97,6 +97,18 @@ public final class DeltaSkinFixtures {
                 + "\"frame\":{\"x\":51,\"y\":164,\"width\":218,\"height\":164}}]}}}}}";
     }
 
+    /** Its edge-to-edge kind, 320 × 693: taller screens, L and R across their
+     * bottom edge, the touch screen the whole lower one. */
+    public static String dsEdgeManifest(String name) {
+        return dsManifest(name).replace("\"standard\"", "\"edgeToEdge\"")
+                .replace("\"height\":568}", "\"height\":693}")
+                .replace("\"width\":320,\"height\":328}", "\"width\":320,\"height\":480}")
+                .replace("\"x\":0,\"y\":328", "\"x\":0,\"y\":463")
+                .replace("\"x\":224,\"y\":328", "\"x\":224,\"y\":463")
+                .replace("{\"x\":51,\"y\":164,\"width\":218,\"height\":164}",
+                        "{\"x\":0,\"y\":240,\"width\":320,\"height\":240}");
+    }
+
     public static Map<String, byte[]> dsSkin(String name) {
         Map<String, byte[]> entries = new LinkedHashMap<>();
         entries.put("info.json", dsManifest(name).getBytes(StandardCharsets.UTF_8));
@@ -107,6 +119,16 @@ public final class DeltaSkinFixtures {
     /** An installed Nintendo DS skin. */
     public static DeltaSkinRepository.Installed installDs(File root, File work, String name) throws Exception {
         File archive = zip(work, name.replace(' ', '_') + "-ds.deltaskin", dsSkin(name));
+        DeltaSkinArchive.Prepared prepared = new DeltaSkinArchive(root, INSPECTOR).prepare(archive, archive.getName());
+        return new DeltaSkinRepository(root).install(prepared, true).skin;
+    }
+
+    /** An installed Nintendo DS skin with its edge-to-edge kind alone. */
+    public static DeltaSkinRepository.Installed installDsEdge(File root, File work, String name) throws Exception {
+        Map<String, byte[]> entries = dsSkin(name);
+        entries.put("info.json", dsEdgeManifest(name).getBytes(StandardCharsets.UTF_8));
+        entries.put("ds.pdf", pdf(1, 640, 1386));
+        File archive = zip(work, name.replace(' ', '_') + "-ds-edge.deltaskin", entries);
         DeltaSkinArchive.Prepared prepared = new DeltaSkinArchive(root, INSPECTOR).prepare(archive, archive.getName());
         return new DeltaSkinRepository(root).install(prepared, true).skin;
     }
