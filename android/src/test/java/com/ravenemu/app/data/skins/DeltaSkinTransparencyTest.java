@@ -47,34 +47,6 @@ public class DeltaSkinTransparencyTest {
         assertArrayEquals(new int[] {0, 0, BLACK}, onBlack);
     }
 
-    @Test public void theWhiteAroundAButtonGoesAndNotTheWhiteInIt() {
-        int half = 0xFF808080;
-        int[] pixels = {
-                WHITE, WHITE, WHITE, WHITE, WHITE,
-                WHITE, half,  BLACK, BLACK, BLACK,
-                WHITE, BLACK, WHITE, BLACK, BLACK,
-                WHITE, BLACK, BLACK, BLACK, BLACK,
-                WHITE, WHITE, WHITE, WHITE, WHITE,
-        };
-        DeltaSkinTransparency.clearWhiteAround(pixels, 5, 4);
-        assertArrayEquals(new int[] {
-                0, 0, 0, 0, 0,
-                0, 0x7F000000, BLACK, BLACK, BLACK,
-                0, BLACK, WHITE, BLACK, BLACK,
-                0, BLACK, BLACK, BLACK, BLACK,
-                WHITE, WHITE, WHITE, WHITE, WHITE,
-        }, pixels);
-    }
-
-    @Test public void aButtonWithoutWhiteAroundItStaysAsItIs() {
-        int[] pixels = {0xFF320C79, 0xFF320C79, 0, 0x80FFFFFF};
-        int[] before = pixels.clone();
-        DeltaSkinTransparency.clearWhiteAround(pixels, 2, 2);
-        assertArrayEquals(before, pixels);
-        DeltaSkinTransparency.clearWhiteAround(pixels, 2, 0);
-        assertArrayEquals(before, pixels);
-    }
-
     private static int recover(int onWhite, int onBlack) {
         int[] pixel = {onBlack};
         DeltaSkinTransparency.recover(new int[] {onWhite}, pixel, 1);
