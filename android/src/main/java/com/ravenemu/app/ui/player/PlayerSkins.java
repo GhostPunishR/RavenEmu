@@ -195,7 +195,7 @@ final class PlayerSkins {
         activity.headerMenu.setVisibility(touchMenu ? View.GONE : View.VISIBLE);
     }
 
-    /** The bar over the skin, or none: see takesTheBar. */
+    /** The bar over the skin, or none, nor the phone's: see takesTheBar. */
     private void placeHeader(DeltaSkins.Configuration configuration) {
         if (activity.header == null) return;
         java.util.List<DeltaSkin.Representation> representations = new java.util.ArrayList<>();
@@ -204,12 +204,15 @@ final class PlayerSkins {
             for (DeltaSkins.Asset asset : configuration.assets(landscape).values()) representations.add(asset.representation);
         boolean hidden = configuration != null && takesTheBar(configuration.console, representations);
         activity.header.setVisibility(hidden ? View.GONE : View.VISIBLE);
+        activity.systemBars.setFullScreen(hidden);
     }
 
-    /** As in Delta, a DS skin takes the whole screen, the bar's place too,
-     * when every representation of the orientation has its own Menu: the
-     * game menu stays a touch away, and Android's back still leaves the
-     * game. Decided by the skin, not by the representation the area picks,
+    /** As in Delta, a DS skin takes the whole screen, the place of the bar and
+     * of the phone's own, when every representation of the orientation has
+     * its own Menu: the game menu stays a touch away, and Android's back,
+     * after a swipe from the edge, still leaves the game. Between the phone's
+     * bars, a skin made for a tall screen kept a black band on each side.
+     * Decided by the skin, not by the representation the area picks,
      * so that the room the bar frees cannot bring it back. */
     static boolean takesTheBar(DeltaSkin.Console console, java.util.List<DeltaSkin.Representation> representations) {
         if (console != DeltaSkin.Console.NDS || representations.isEmpty()) return false;

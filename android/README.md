@@ -45,6 +45,12 @@ recherche. La barre de titre et le champ de recherche restent sous l'heure et
 les icônes Android ; le pied de page « RavenEmu By GhostPunishR » et les
 boutons tactiles restent au-dessus de la barre de navigation du téléphone.
 
+Exception : un skin Delta de Nintendo DS qui a son propre bouton MENU prend
+tout l'écran. `SystemBarInsets.setFullScreen` masque alors les barres du
+téléphone et occupe la zone de l'encoche ; un glissement depuis le bord les
+montre un instant par-dessus le jeu. Les marges reviennent dès que les
+commandes classiques remplacent le skin.
+
 Les marges sont recalculées depuis les valeurs initiales, sans double décalage
 lors des changements d'orientation, d'affichage du clavier ou du retour dans
 l'application. Des tests JVM valident cette géométrie. Les tests visuels

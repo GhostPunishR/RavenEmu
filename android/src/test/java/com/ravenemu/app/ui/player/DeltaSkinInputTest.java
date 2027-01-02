@@ -121,9 +121,7 @@ public final class DeltaSkinInputTest {
      * 68 % of the width, between two black bars. */
     @Test public void aDsSkinTakesTheKindThatShowsItsScreensTheLargest() throws Exception {
         String standardManifest = DeltaSkinFixtures.dsManifest("DS");
-        String edgeManifest = standardManifest.replace("\"standard\"", "\"edgeToEdge\"")
-                .replace("\"height\":568}", "\"height\":693}")
-                .replace("\"width\":320,\"height\":328}", "\"width\":320,\"height\":480}");
+        String edgeManifest = DeltaSkinFixtures.dsEdgeManifest("DS");
         DeltaSkin.Representation standard = DeltaSkin.parse(standardManifest).portrait(DeltaSkin.Kind.STANDARD);
         DeltaSkin.Representation edge = DeltaSkin.parse(edgeManifest).portrait(DeltaSkin.Kind.EDGE_TO_EDGE);
         Map<DeltaSkin.Kind, DeltaSkin.Representation> both = new EnumMap<>(DeltaSkin.Kind.class);
@@ -135,6 +133,11 @@ public final class DeltaSkinInputTest {
         DeltaSkinLayout tall = DeltaSkinLayout.calculateWithScreens(1080, 2154, edge, false, 256, 384);
         assertEquals(994.6, tall.gameScreen.width(), 0.1);
         assertEquals("Fitted whole, without room above", 0, tall.panel.top, 0.001);
+        // The phone's bars hidden too: no black band left on the sides.
+        DeltaSkinLayout full = DeltaSkinLayout.calculateWithScreens(1080, 2400, edge, false, 256, 384);
+        assertEquals(1080.0, full.gameScreen.width(), 0.001);
+        assertEquals(0, full.panel.left, 0.001);
+        assertEquals("At the bottom, the room left under the camera", 2400, full.panel.bottom, 0.001);
 
         // A standard kind whose screens come out larger keeps them, on a tall phone too.
         DeltaSkin.Representation roomy = DeltaSkin.parse(standardManifest.replace(
@@ -148,6 +151,29 @@ public final class DeltaSkinInputTest {
         both.remove(DeltaSkin.Kind.EDGE_TO_EDGE);
         assertEquals(DeltaSkin.Kind.STANDARD, DeltaSkinLayout.selectLargestPicture(both, 900, 1900, false, 256, 384));
         assertNull(DeltaSkinLayout.selectLargestPicture(new EnumMap<>(DeltaSkin.Kind.class), 900, 1900, false, 256, 384));
+    }
+
+    /** L and R across the two screens' bottom edge, 17 of their 29 units on
+     * them: the owner's phone showed them cut, the skin's author whole. */
+    @Test public void aButtonAcrossTheScreensBottomEdgeGoesOverThem() throws Exception {
+        String manifest = DeltaSkinFixtures.dsEdgeManifest("DS");
+        DeltaSkin.Representation skin = DeltaSkin.parse(manifest).portrait(DeltaSkin.Kind.EDGE_TO_EDGE);
+        DeltaSkinLayout layout = DeltaSkinLayout.calculateWithScreens(1080, 2400, skin, false, 256, 384);
+        assertEquals("The screens keep their frame", 480 * 3.375, layout.gameScreen.height(), 0.001);
+        assertEquals(2, layout.overPicture.size());
+        double y = layout.panel.top + 465 * 3.375;
+        assertTrue("L", layout.buttonOverPicture(50, y));
+        assertTrue("R", layout.buttonOverPicture(1000, y));
+        assertFalse("The touch screen between them", layout.buttonOverPicture(540, y));
+        assertFalse("And above them", layout.buttonOverPicture(50, layout.panel.top + 460 * 3.375));
+
+        DeltaSkin.Representation translucent = DeltaSkin.parse(manifest.replace("\"mappingSize\"",
+                "\"translucent\":true,\"mappingSize\"")).portrait(DeltaSkin.Kind.EDGE_TO_EDGE);
+        assertTrue("Its whole page goes over them already", DeltaSkinLayout.calculateWithScreens(1080, 2400,
+                translucent, false, 256, 384).overPicture.isEmpty());
+        assertTrue("Under the screens, nothing to do", DeltaSkinLayout.calculateWithScreens(1080, 2400,
+                DeltaSkin.parse(DeltaSkinFixtures.dsManifest("DS")).portrait(DeltaSkin.Kind.STANDARD), false, 256, 384)
+                .overPicture.isEmpty());
     }
 
     @Test public void touchesPressTheSkinsButtonsAsTheBetaDoes() throws Exception {

@@ -83,6 +83,8 @@ public final class PlayerActivity extends Activity implements GLSurfaceView.Rend
     View headerMenu;
     /** The bar: a DS skin with its own Menu takes its place. */
     LinearLayout header;
+    /** The phone's bars: the same skin takes their place too. */
+    SystemBarInsets systemBars;
     int width = 1, height = 1, touchButtons;
     /** UI thread: a physical controller's keys and axes. */
     final GamepadMapper gamepad = new GamepadMapper();
@@ -274,7 +276,7 @@ public final class PlayerActivity extends Activity implements GLSurfaceView.Rend
         attachPlayerStage(root, screen);
         // Reserve actual status bar, cutout, nav buttons and keyboard space.
         // Android 15 edge-to-edge would otherwise overlay the toolbar/footer.
-        SystemBarInsets.install(this, root);
+        systemBars = SystemBarInsets.install(this, root);
         setContentView(root);
         openLaunchedGame(linkKey);
     }
@@ -711,6 +713,7 @@ public final class PlayerActivity extends Activity implements GLSurfaceView.Rend
     @Override public void onWindowFocusChanged(boolean focused) {
         super.onWindowFocusChanged(focused);
         if (pauseState != null && !disposed.get()) pauseState.focused(focused);
+        if (focused && systemBars != null) systemBars.focused();
         if (!focused && !disposed.get()) inputPart.releaseInput();
     }
 }
