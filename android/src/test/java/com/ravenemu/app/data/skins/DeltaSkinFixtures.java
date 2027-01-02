@@ -98,11 +98,14 @@ public final class DeltaSkinFixtures {
     }
 
     /** Its edge-to-edge kind, 320 × 693: taller screens, L and R across their
-     * bottom edge, the touch screen the whole lower one. */
+     * bottom edge, the touch screen the whole lower one, the other buttons
+     * as far below as the skin is taller. */
     public static String dsEdgeManifest(String name) {
         return dsManifest(name).replace("\"standard\"", "\"edgeToEdge\"")
                 .replace("\"height\":568}", "\"height\":693}")
                 .replace("\"width\":320,\"height\":328}", "\"width\":320,\"height\":480}")
+                .replace("\"y\":384", "\"y\":509").replace("\"y\":424", "\"y\":549")
+                .replace("\"y\":378", "\"y\":503").replace("\"y\":533", "\"y\":658")
                 .replace("\"x\":0,\"y\":328", "\"x\":0,\"y\":463")
                 .replace("\"x\":224,\"y\":328", "\"x\":224,\"y\":463")
                 .replace("{\"x\":51,\"y\":164,\"width\":218,\"height\":164}",
